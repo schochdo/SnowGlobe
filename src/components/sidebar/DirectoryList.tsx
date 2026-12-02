@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, X, Sliders } from 'lucide-react';
+import { Search, X, Sliders, ArrowLeft } from 'lucide-react';
 import type { SkiResort, SortBy, SortOrder, DirectoryScope, MajorPeak, FireLookout, PassNetwork } from '../../types';
 import { ResortCard } from './ResortCard';
 import { FilterPanel } from '../header/FilterModal';
@@ -392,14 +392,26 @@ export const DirectoryList: React.FC<DirectoryListProps> = ({
           <div className="flex-1 min-h-0 overflow-y-auto bg-[#F7F4ED] p-3 pb-8 animate-slide-down">
             {/* Filters Subheader */}
             <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#D6D0C2]">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#1C1B18] uppercase tracking-wider">
-                <Sliders className="w-3.5 h-3.5 text-[#1C1B18]" />
-                <span>Filters</span>
-                {activeFiltersCount > 0 && (
-                  <span className="bg-[#B84A39] text-[#FAF8F3] text-[10px] px-1.5 py-0.2 rounded-full font-bold tabular-nums">
-                    {activeFiltersCount}
-                  </span>
-                )}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCloseFilters}
+                  className="inline-flex items-center gap-1 px-2 py-1 -ml-1 text-xs font-bold text-[#1C1B18] hover:bg-[#EAE5D9] rounded-md cursor-pointer transition-colors"
+                  aria-label="Back to directory"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back</span>
+                </button>
+                <span className="h-3.5 w-px bg-[#D6D0C2]" aria-hidden="true" />
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#1C1B18] uppercase tracking-wider">
+                  <Sliders className="w-3.5 h-3.5 text-[#1C1B18]" />
+                  <span>Filters</span>
+                  {activeFiltersCount > 0 && (
+                    <span className="bg-[#B84A39] text-[#FAF8F3] text-[10px] px-1.5 py-0.2 rounded-full font-bold tabular-nums">
+                      {activeFiltersCount}
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className="flex items-center gap-1.5">
@@ -431,13 +443,6 @@ export const DirectoryList: React.FC<DirectoryListProps> = ({
                     {unitsMetric ? '°C/m' : '°F/ft'}
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={handleCloseFilters}
-                  className="px-2.5 py-1 text-xs font-bold text-[#1C1B18] bg-[#FAF8F3] hover:bg-[#EAE5D9] border border-[#2C2A27] rounded-md cursor-pointer transition-colors"
-                >
-                  Done
-                </button>
               </div>
             </div>
 

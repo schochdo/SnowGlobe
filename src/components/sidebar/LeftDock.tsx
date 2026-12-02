@@ -13,7 +13,7 @@ export const LeftDock: React.FC<LeftDockProps> = ({
 }) => {
   return (
     <div
-      className={`hidden md:flex absolute top-[calc(44px+max(0px,env(safe-area-inset-top,0px)))] bottom-[max(0px,env(safe-area-inset-bottom,0px))] left-0 z-30 flex-col transition-transform duration-200 ease-out pointer-events-none w-[calc(20rem+env(safe-area-inset-left,0px))] lg:w-[calc(24rem+env(safe-area-inset-left,0px))] ${
+      className={`flex absolute top-[calc(44px+max(0px,env(safe-area-inset-top,0px)))] bottom-[max(0px,env(safe-area-inset-bottom,0px))] left-0 z-30 flex-col transition-transform duration-200 ease-out pointer-events-none w-[calc(20rem+env(safe-area-inset-left,0px))] lg:w-[calc(24rem+env(safe-area-inset-left,0px))] ${
         isOpen ? 'translate-x-0' : '-translate-x-full'
       }`}
     >

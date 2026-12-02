@@ -40,7 +40,7 @@ export const CartographicLegend: React.FC<CartographicLegendProps> = ({
   return (
     <div
       ref={mapLegendRef}
-      className={`hidden md:block absolute bottom-5 ${
+      className={`block absolute bottom-5 ${
         leftDockOpen ? 'left-88 md:left-106' : 'left-8'
       } z-20 transition-[left] duration-200 ease-out select-none`}
     >

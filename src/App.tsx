@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
-import { Search, Sliders, Layers, X } from 'lucide-react';
+import { Search, Sliders, Layers, X, ArrowLeft } from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
 import type { Map as MapLibreMap, GeoJSONSource } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -147,6 +147,9 @@ import {
   syncResortPointFilters,
 } from './layers';
 
+const isPhoneViewport = (): boolean =>
+  typeof window !== 'undefined' && (window.innerWidth < 768 || window.innerHeight < 500);
+
 export default function App() {
   const [resorts, setResorts] = useState<SkiResort[]>(buildInitialResorts);
 
@@ -159,11 +162,11 @@ export default function App() {
   const mobileFilterBtnRef = useRef<HTMLButtonElement | null>(null);
   const [userLocation, setUserLocation] = useState<{ lng: number; lat: number; accuracy: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
-  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
+  const [isMobile, setIsMobile] = useState(isPhoneViewport);
 
   useEffect(() => {
     const handleResize = () => {
-      setIsMobile(window.innerWidth < 768);
+      setIsMobile(isPhoneViewport());
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
@@ -749,11 +752,11 @@ export default function App() {
     setShowPeaks(true);
     handleDeselectTrail();
     setSelectedResortId(null);
-    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+    if (isPhoneViewport()) {
       setMobileSheetState('peek');
     }
 
-    const isMob = typeof window !== 'undefined' && window.innerWidth < 768;
+    const isMob = isPhoneViewport();
     const leftPad = isMob ? 0 : (leftDockOpen ? 404 : 20);
     const bottomPad = 0;
     const topPad = isMob ? 0 : 60;
@@ -896,11 +899,11 @@ export default function App() {
     setShowLookouts(true);
     handleDeselectTrail();
     setSelectedResortId(null);
-    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+    if (isPhoneViewport()) {
       setMobileSheetState('peek');
     }
 
-    const isMob = typeof window !== 'undefined' && window.innerWidth < 768;
+    const isMob = isPhoneViewport();
     const leftPad = isMob ? 0 : (leftDockOpen ? 404 : 20);
     const bottomPad = 0;
     const topPad = isMob ? 0 : 60;
@@ -1392,7 +1395,7 @@ export default function App() {
   useEffect(() => {
     if (!mapContainerRef.current) return;
 
-    const initialIsMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    const initialIsMobile = isPhoneViewport();
     const initialLeftPad = initialIsMobile ? 0 : (leftDockOpen ? 404 : 20);
     const initialRightPad = 0;
     const initialTopPad = 44;
@@ -2105,7 +2108,7 @@ export default function App() {
         if (!e.features || !e.features[0]) return;
         const coords = (e.features[0].geometry as any).coordinates as [number, number];
         if (!coords) return;
-        const isMob = typeof window !== 'undefined' && window.innerWidth < 768;
+        const isMob = isPhoneViewport();
         const leftPad = isMob ? 0 : (leftDockOpen ? 404 : 20);
         const bottomPad = 0;
         const topPad = isMob ? 0 : 60;
@@ -2138,7 +2141,7 @@ export default function App() {
         const feat = e.features[0];
         const coords = (feat.geometry as any).coordinates as [number, number];
         if (!coords) return;
-        const isMob = typeof window !== 'undefined' && window.innerWidth < 768;
+        const isMob = isPhoneViewport();
         const leftPad = isMob ? 0 : (leftDockOpen ? 404 : 20);
         const bottomPad = 0;
         const topPad = isMob ? 0 : 60;
@@ -2464,7 +2467,7 @@ export default function App() {
   useEffect(() => {
     if (!mapRef.current || !mapLoaded) return;
     if (isProgrammaticFlightActive) return;
-    const isMob = typeof window !== 'undefined' && window.innerWidth < 768;
+    const isMob = isPhoneViewport();
     const leftPad = isMob ? 0 : (leftDockOpen ? 404 : 20);
     const rightPad = 0;
     const bottomPad = isMob ? 56 : 0;
@@ -3076,13 +3079,13 @@ export default function App() {
   const handleSelectResort = async (id: string) => {
     handleDeselectTrail();
     setSelectedResortId(id);
-    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+    if (isPhoneViewport()) {
       setMobileSheetState((prev) => (prev === 'full' ? 'full' : 'peek'));
     }
     const resort = displayedResorts.find((r) => r.id === id) || resorts.find((r) => r.id === id);
     if (!resort || !mapRef.current) return;
 
-    const isMob = typeof window !== 'undefined' && window.innerWidth < 768;
+    const isMob = isPhoneViewport();
     const leftPad = isMob ? 0 : (leftDockOpen ? 404 : 20);
     const rightPad = 0;
     const bottomPad = 0;
@@ -3168,7 +3171,7 @@ export default function App() {
     handleDeselectTrail();
     const id = p.id || `global-${Math.round(coords[0] * 1000)}-${Math.round(coords[1] * 1000)}`;
     setSelectedResortId(id);
-    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+    if (isPhoneViewport()) {
       setMobileSheetState((prev) => (prev === 'full' ? 'full' : 'peek'));
     }
 
@@ -3179,7 +3182,7 @@ export default function App() {
       return;
     }
 
-    const isMob = typeof window !== 'undefined' && window.innerWidth < 768;
+    const isMob = isPhoneViewport();
     const leftPad = isMob ? 0 : (leftDockOpen ? 404 : 20);
     const rightPad = 0;
     const bottomPad = 0;
@@ -3233,7 +3236,7 @@ export default function App() {
     setSelectedResortId(null);
     setPanelView('directory');
     setSearchQuery('');
-    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+    if (isPhoneViewport()) {
       setMobileSheetState('peek');
     }
     try {
@@ -3242,7 +3245,7 @@ export default function App() {
       }
     } catch (_) {}
     if (mapRef.current) {
-      const isMob = typeof window !== 'undefined' && window.innerWidth < 768;
+      const isMob = isPhoneViewport();
       const winW = typeof window !== 'undefined' ? window.innerWidth : 1440;
       const winH = typeof window !== 'undefined' ? window.innerHeight : 900;
       const targetZoom = earthProjection === 'globe'
@@ -3269,7 +3272,7 @@ export default function App() {
     handleDeselectTrail();
     setSelectedResortId(null);
     setPanelView('directory');
-    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+    if (isPhoneViewport()) {
       setMobileSheetState('peek');
     }
     try {
@@ -3278,7 +3281,7 @@ export default function App() {
       // ignore
     }
     if (mapRef.current) {
-      const isMob = typeof window !== 'undefined' && window.innerWidth < 768;
+      const isMob = isPhoneViewport();
       const leftPad = isMob ? 0 : (leftDockOpen ? 404 : 20);
       const bottomPad = 0;
       const topPad = isMob ? 0 : 44;
@@ -3379,17 +3382,20 @@ export default function App() {
         className="absolute inset-0 w-full h-full z-0 bg-[#E8EFF2]"
       />
 
-      {/* EDITORIAL TOP BAR */}
-      <TopNavBar
-        onResetToGlobal={handleResetToGlobalExtent}
-        isFullscreen={isFullscreen}
-        onToggleFullscreen={toggleFullscreen}
-        earthProjection={earthProjection}
-        onToggleProjection={handleToggleProjection}
-      />
+      {/* EDITORIAL TOP BAR (Desktop / iPad) */}
+      {!isMobile && (
+        <TopNavBar
+          onResetToGlobal={handleResetToGlobalExtent}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={toggleFullscreen}
+          earthProjection={earthProjection}
+          onToggleProjection={handleToggleProjection}
+        />
+      )}
 
-      {/* MOBILE FULL-WIDTH TOP TITLE BAR (< 768px) */}
-      <header className="md:hidden fixed top-0 inset-x-0 z-20 h-[calc(44px+max(0px,env(safe-area-inset-top,0px)))] pt-[max(0px,env(safe-area-inset-top,0px))] pl-[max(16px,env(safe-area-inset-left,0px))] pr-[max(16px,env(safe-area-inset-right,0px))] bg-[#F7F4ED] border-b border-[#D6D0C2] flex items-center justify-between select-none">
+      {/* MOBILE FULL-WIDTH TOP TITLE BAR (Phone portrait & landscape) */}
+      {isMobile && (
+      <header className="fixed top-0 inset-x-0 z-20 h-[calc(44px+max(0px,env(safe-area-inset-top,0px)))] pt-[max(0px,env(safe-area-inset-top,0px))] pl-[max(16px,env(safe-area-inset-left,0px))] pr-[max(16px,env(safe-area-inset-right,0px))] bg-[#F7F4ED] border-b border-[#D6D0C2] flex items-center justify-between select-none">
         <button
           type="button"
           onClick={handleResetToGlobalExtent}
@@ -3437,23 +3443,36 @@ export default function App() {
           </button>
         </div>
       </header>
+      )}
 
       {/* MOBILE COMPACT FILTER POPOVER (LIGHT SLIDING, SIMPLE EDITORIAL APPEARANCE) */}
-      {mobileFilterPopoverOpen && mobileSheetState !== 'full' && (
+      {isMobile && mobileFilterPopoverOpen && mobileSheetState !== 'full' && (
         <div
           ref={mobileFilterPopoverRef}
-          className="md:hidden fixed top-[calc(max(12px,env(safe-area-inset-top,0px))+86px)] left-[max(12px,env(safe-area-inset-left,0px))] right-[max(12px,env(safe-area-inset-right,0px))] sm:left-auto sm:right-3 sm:w-92 z-30 bg-[#FAF8F3] border border-[#2C2A27] rounded-md p-3.5 shadow-xl max-h-[calc(100dvh-7.5rem-max(0px,env(safe-area-inset-top,0px)))] overflow-y-auto animate-slide-down select-none"
+          className="fixed top-[calc(max(12px,env(safe-area-inset-top,0px))+86px)] left-[max(12px,env(safe-area-inset-left,0px))] right-[max(12px,env(safe-area-inset-right,0px))] sm:left-auto sm:right-3 sm:w-92 z-30 bg-[#FAF8F3] border border-[#2C2A27] rounded-md p-3.5 shadow-xl max-h-[calc(100dvh-7.5rem-max(0px,env(safe-area-inset-top,0px)))] overflow-y-auto animate-slide-down select-none"
         >
           {/* Header */}
           <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#D6D0C2]">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-[#1C1B18] uppercase tracking-wider">
-              <Sliders className="w-3.5 h-3.5 text-[#1C1B18]" />
-              <span>Filters</span>
-              {activeFiltersCount > 0 && (
-                <span className="bg-[#B84A39] text-[#FAF8F3] text-[10px] px-1.5 py-0.2 rounded-full font-bold tabular-nums">
-                  {activeFiltersCount}
-                </span>
-              )}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setMobileFilterPopoverOpen(false)}
+                className="inline-flex items-center gap-1 px-2 py-1 -ml-1 text-xs font-bold text-[#1C1B18] hover:bg-[#EAE5D9] rounded-md cursor-pointer transition-colors"
+                aria-label="Back to map"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back</span>
+              </button>
+              <span className="h-3.5 w-px bg-[#D6D0C2]" aria-hidden="true" />
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#1C1B18] uppercase tracking-wider">
+                <Sliders className="w-3.5 h-3.5 text-[#1C1B18]" />
+                <span>Filters</span>
+                {activeFiltersCount > 0 && (
+                  <span className="bg-[#B84A39] text-[#FAF8F3] text-[10px] px-1.5 py-0.2 rounded-full font-bold tabular-nums">
+                    {activeFiltersCount}
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -3482,13 +3501,6 @@ export default function App() {
                 }
               >
                 {unitsMetric ? '°C/m' : '°F/ft'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setMobileFilterPopoverOpen(false)}
-                className="px-2.5 py-1 text-xs font-bold text-[#1C1B18] bg-[#FAF8F3] hover:bg-[#EAE5D9] border border-[#2C2A27] rounded-md cursor-pointer transition-colors"
-              >
-                Done
               </button>
             </div>
           </div>
@@ -3528,7 +3540,8 @@ export default function App() {
         </div>
       )}
 
-      {/* DESKTOP DIRECTORY DOCK */}
+      {/* DESKTOP / IPAD DIRECTORY DOCK */}
+      {!isMobile && (
       <LeftDock isOpen={leftDockOpen} onToggle={() => setLeftDockOpen(!leftDockOpen)}>
         {panelView === 'profile' && selectedResort ? (
           <MountainProfile
@@ -3589,8 +3602,10 @@ export default function App() {
           />
         )}
       </LeftDock>
+      )}
 
-      {/* MOBILE UNIFIED MOUNTAIN GUIDE (BOTTOM SHEET) */}
+      {/* MOBILE UNIFIED MOUNTAIN GUIDE (BOTTOM SHEET - Phone portrait & landscape) */}
+      {isMobile && (
       <MobileSheet
         mobileSheetState={mobileSheetState}
         onSetMobileSheetState={setMobileSheetState}
@@ -3665,29 +3680,34 @@ export default function App() {
           />
         )}
       </MobileSheet>
+      )}
 
       {/* FLOATING TOP-LEFT REGIONAL LOCATOR & DESKTOP NAVIGATION CONTROLS */}
       <div
-        className={`fixed md:absolute top-[calc(max(0px,env(safe-area-inset-top,0px))+56px)] left-[max(12px,env(safe-area-inset-left,0px))] ${
-          leftDockOpen
-            ? 'md:left-[calc(max(0px,env(safe-area-inset-left,0px))+408px)]'
-            : 'md:left-[calc(max(12px,env(safe-area-inset-left,0px))+24px)]'
+        className={`${isMobile ? 'fixed' : 'absolute'} top-[calc(max(0px,env(safe-area-inset-top,0px))+56px)] ${
+          isMobile
+            ? 'left-[max(12px,env(safe-area-inset-left,0px))]'
+            : leftDockOpen
+            ? 'left-[calc(max(0px,env(safe-area-inset-left,0px))+408px)]'
+            : 'left-[calc(max(12px,env(safe-area-inset-left,0px))+24px)]'
         } z-20 flex items-start gap-2 transition-[left,opacity] duration-200 ease-out select-none ${
           mobileSheetState === 'full' ? 'opacity-0 pointer-events-none' : 'opacity-100'
         }`}
       >
-        {/* On Desktop: Navigation Controls pair on the left */}
-        <div className="hidden md:block">
-          <NavigationControls
-            onZoomIn={handleZoomIn}
-            onZoomOut={handleZoomOut}
-            onResetNorth={handleResetNorth}
-            mapBearing={mapBearing}
-            onLocateUser={handleLocateUser}
-            isLocating={isLocating}
-            hasLocation={!!userLocation}
-          />
-        </div>
+        {/* On Desktop / iPad: Navigation Controls pair on the left */}
+        {!isMobile && (
+          <div>
+            <NavigationControls
+              onZoomIn={handleZoomIn}
+              onZoomOut={handleZoomOut}
+              onResetNorth={handleResetNorth}
+              mapBearing={mapBearing}
+              onLocateUser={handleLocateUser}
+              isLocating={isLocating}
+              hasLocation={!!userLocation}
+            />
+          </div>
+        )}
         <div className="[@media(max-height:500px)]:hidden">
           <RegionalLocator
             locatorOpen={locatorOpen}
@@ -3707,21 +3727,23 @@ export default function App() {
       </div>
 
       {/* MOBILE FLOATING TOP-RIGHT NAVIGATION CONTROLS (ZOOM, NORTH, LOCATE) */}
-      <div
-        className={`md:hidden fixed top-[calc(max(0px,env(safe-area-inset-top,0px))+56px)] right-[max(12px,env(safe-area-inset-right,0px))] z-20 transition-opacity duration-200 select-none ${
-          mobileSheetState === 'full' ? 'opacity-0 pointer-events-none' : 'opacity-100'
-        }`}
-      >
-        <NavigationControls
-          onZoomIn={handleZoomIn}
-          onZoomOut={handleZoomOut}
-          onResetNorth={handleResetNorth}
-          mapBearing={mapBearing}
-          onLocateUser={handleLocateUser}
-          isLocating={isLocating}
-          hasLocation={!!userLocation}
-        />
-      </div>
+      {isMobile && (
+        <div
+          className={`fixed top-[calc(max(0px,env(safe-area-inset-top,0px))+56px)] right-[max(12px,env(safe-area-inset-right,0px))] z-20 transition-opacity duration-200 select-none ${
+            mobileSheetState === 'full' ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          }`}
+        >
+          <NavigationControls
+            onZoomIn={handleZoomIn}
+            onZoomOut={handleZoomOut}
+            onResetNorth={handleResetNorth}
+            mapBearing={mapBearing}
+            onLocateUser={handleLocateUser}
+            isLocating={isLocating}
+            hasLocation={!!userLocation}
+          />
+        </div>
+      )}
 
       {/* FLOATING TOP-RIGHT CARTO & MAP SETTINGS */}
       <BasemapMenu
@@ -3755,40 +3777,45 @@ export default function App() {
         onSelectTerrainOverlay={setTerrainOverlay}
         terrainOverlayOpacity={terrainOverlayOpacity}
         onChangeTerrainOverlayOpacity={setTerrainOverlayOpacity}
+        isMobile={isMobile}
       />
 
       {/* CARTOGRAPHIC MAP FURNITURE: ALTERNATING BAR SCALE & LEGEND */}
-      <CartographicLegend
-        mapLegendOpen={mapLegendOpen}
-        onToggleLegend={() => setMapLegendOpen(!mapLegendOpen)}
-        onCloseLegend={() => setMapLegendOpen(false)}
-        leftDockOpen={leftDockOpen}
-        mapScale={mapScale}
-        cameraAltitudeMeters={cameraAltitudeMeters}
-        unitsMetric={unitsMetric}
-      />
+      {!isMobile && (
+        <CartographicLegend
+          mapLegendOpen={mapLegendOpen}
+          onToggleLegend={() => setMapLegendOpen(!mapLegendOpen)}
+          onCloseLegend={() => setMapLegendOpen(false)}
+          leftDockOpen={leftDockOpen}
+          mapScale={mapScale}
+          cameraAltitudeMeters={cameraAltitudeMeters}
+          unitsMetric={unitsMetric}
+        />
+      )}
 
       {/* UNIFIED CARTOGRAPHIC NAVIGATION GIMBAL & COMPASS INSTRUMENT */}
-      <CompassGimbal
-        mapBearing={mapBearing}
-        mapPitch={mapPitch}
-        is3D={is3D}
-        isCompassDragging={isCompassDragging}
-        isTiltDragging={isTiltDragging}
-        onCompassMouseDown={handleCompassMouseDown}
-        onResetNorth={handleResetNorth}
-        onTiltMouseDown={handleTiltMouseDown}
-        onToggle3D={handleToggle3D}
-        onFlattenMap={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (!mapRef.current) return;
-          safeEaseTo(mapRef.current, { bearing: 0, pitch: 0, duration: 400 });
-          setMapBearing(0);
-          setMapPitch(0);
-          mapRef.current.setRenderWorldCopies(false);
-        }}
-      />
+      {!isMobile && (
+        <CompassGimbal
+          mapBearing={mapBearing}
+          mapPitch={mapPitch}
+          is3D={is3D}
+          isCompassDragging={isCompassDragging}
+          isTiltDragging={isTiltDragging}
+          onCompassMouseDown={handleCompassMouseDown}
+          onResetNorth={handleResetNorth}
+          onTiltMouseDown={handleTiltMouseDown}
+          onToggle3D={handleToggle3D}
+          onFlattenMap={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!mapRef.current) return;
+            safeEaseTo(mapRef.current, { bearing: 0, pitch: 0, duration: 400 });
+            setMapBearing(0);
+            setMapPitch(0);
+            mapRef.current.setRenderWorldCopies(false);
+          }}
+        />
+      )}
 
       {/* MAP DATA ATTRIBUTION */}
       <AttributionBadge

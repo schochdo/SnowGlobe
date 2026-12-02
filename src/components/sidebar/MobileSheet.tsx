@@ -130,13 +130,22 @@ export const MobileSheet: React.FC<MobileSheetProps> = ({
 
   return (
     <>
+      {/* Tap-outside scrim to dismiss expanded sheet */}
+      {isFull && (
+        <div
+          onClick={() => onSetMobileSheetState('peek')}
+          className="fixed inset-0 z-25 bg-black/20 transition-opacity duration-200"
+          aria-hidden="true"
+        />
+      )}
+
       {/* 1. COLLAPSED FLOATING PEEK PILL (Visible when peek, hides when full) */}
       <div
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onClick={handlePeekClick}
-        className={`md:hidden fixed bottom-0 left-1/2 -translate-x-1/2 z-30 h-11 px-4 mb-[calc(max(12px,env(safe-area-inset-bottom,0px)))] bg-[#FAF8F3] border border-[#2C2A27] rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.18)] flex items-center justify-between gap-3 cursor-pointer select-none max-w-[calc(100vw-24px)] whitespace-nowrap active:scale-98 transition-all duration-200 ${
+        className={`fixed bottom-0 left-1/2 -translate-x-1/2 z-30 h-11 px-4 mb-[calc(max(12px,env(safe-area-inset-bottom,0px)))] bg-[#FAF8F3] border border-[#2C2A27] rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.18)] flex items-center justify-between gap-3 cursor-pointer select-none max-w-[calc(100vw-24px-env(safe-area-inset-left,0px)-env(safe-area-inset-right,0px))] whitespace-nowrap active:scale-98 transition-all duration-200 ${
           isFull
             ? 'opacity-0 translate-y-6 pointer-events-none'
             : 'opacity-100 translate-y-0 pointer-events-auto'
@@ -205,7 +214,7 @@ export const MobileSheet: React.FC<MobileSheetProps> = ({
           transform: sheetTransform,
           transition: isSwiping ? 'none' : 'transform 240ms cubic-bezier(0.32, 0.72, 0, 1)',
         }}
-        className={`md:hidden fixed inset-x-0 bottom-0 z-30 flex flex-col bg-[#F7F4ED] rounded-t-2xl border-t border-[#D6D0C2] shadow-[0_-4px_24px_rgba(0,0,0,0.2)] pb-[max(12px,env(safe-area-inset-bottom,0px))] h-[88dvh] max-h-[calc(100dvh-16px)] min-h-[280px] will-change-transform ${
+        className={`fixed inset-x-0 bottom-0 z-30 flex flex-col bg-[#F7F4ED] rounded-t-2xl border-t border-[#D6D0C2] shadow-[0_-4px_24px_rgba(0,0,0,0.2)] pb-[max(12px,env(safe-area-inset-bottom,0px))] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] h-[88dvh] max-h-[calc(100dvh-16px)] min-h-[260px] will-change-transform ${
           isFull ? 'pointer-events-auto' : 'pointer-events-none'
         }`}
         aria-hidden={!isFull}

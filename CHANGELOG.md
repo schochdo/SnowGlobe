@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+### Fixed & Feat
+- **Unified Phone Touch Shell Across Portrait & Landscape, `← Back` Navigation & Tap-Outside Sheet Dismiss**:
+  - **What was wrong**:
+    1. *Phone Landscape Shell Flip*: `isMobile` (`window.innerWidth < 768`) and Tailwind `md:` classes flipped landscape phones (~844–932px × ~390–430px) into the desktop `LeftDock` + `TopNavBar` + `CompassGimbal` shell, causing cramped sidebars and notch collisions.
+    2. *Mismatched `Done` Buttons & Sheet Dismissal*: Filters in `DirectoryList.tsx` and the mobile filter popover in `src/App.tsx` required clicking a right-aligned `Done` button instead of a consistent `← Back` button, and tapping the dimmed map strip above the expanded `MobileSheet` did not dismiss it.
+  - **The fix**:
+    - Added `isPhoneViewport()` (`window.innerWidth < 768 || window.innerHeight < 500`) in `src/App.tsx` and drove mobile vs. desktop/iPad shell mounting (`TopNavBar`, `LeftDock`, `MobileSheet`, `BasemapMenu`, `NavigationControls`, `CartographicLegend`, `CompassGimbal`) from `isMobile` so phones stay on the unified touch shell in both portrait and landscape while iPads (`≥ 768 × 500`) and desktops keep the side-dock shell.
+    - Replaced `Done` buttons with left-aligned `← Back` buttons in `DirectoryList.tsx` and `src/App.tsx`.
+    - Added a tap-outside backdrop scrim and horizontal safe-area padding (`pl/pr env(safe-area-inset-*)`) to `MobileSheet.tsx`.
+
 ### Fixed
 - **Added Safe-Area Insets to `CompassGimbal` (`src/components/map/CompassGimbal.tsx`)**:
   - **What was wrong**: `CompassGimbal` used fixed `bottom-8 right-6` without `env(safe-area-inset-bottom)` or `env(safe-area-inset-right)`, allowing the rotary compass/tilt gimbal to be clipped by rounded screen corners, the home indicator, or a right-side notch/Dynamic Island on iPads and landscape phones.
