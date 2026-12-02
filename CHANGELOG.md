@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **Added Safe-Area Insets to `CompassGimbal` (`src/components/map/CompassGimbal.tsx`)**:
+  - **What was wrong**: `CompassGimbal` used fixed `bottom-8 right-6` without `env(safe-area-inset-bottom)` or `env(safe-area-inset-right)`, allowing the rotary compass/tilt gimbal to be clipped by rounded screen corners, the home indicator, or a right-side notch/Dynamic Island on iPads and landscape phones.
+  - **The fix**: Updated positioning to `bottom-[calc(2rem+env(safe-area-inset-bottom,0px))] right-[calc(1.5rem+env(safe-area-inset-right,0px))]`.
+
+### Fixed
 - **Fixed Collapsed `LeftDock` Tray Peeking Out in Mobile Landscape**:
   - **What was wrong**: `LeftDock` (`src/components/sidebar/LeftDock.tsx`) positioned its outer container at `left-[max(0px,env(safe-area-inset-left,0px))]` and collapsed with `-translate-x-full`. On landscape iPhones with a Dynamic Island/notch (`env(safe-area-inset-left) ≈ 59px`), `-translate-x-full` stopped at `x = safe-area-inset-left`, leaving a ~59px sliver of collapsed tray content (filters, sort pill, resort cards) sticking out on the left side of the screen.
   - **The fix**: Anchored `LeftDock` at `left-0` with `w-[calc(20rem+env(safe-area-inset-left,0px))] lg:w-[calc(24rem+env(safe-area-inset-left,0px))]` and `pl-[env(safe-area-inset-left,0px)]` on the inner panel, so `-translate-x-full` hides 100% of the tray offscreen while the collapsed pull tab extends cleanly across `env(safe-area-inset-left)` to keep its chevron clear of the notch.
