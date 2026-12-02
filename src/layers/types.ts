@@ -14,6 +14,7 @@ export const SOURCE_IDS = {
   GLOBAL_SKI_AREAS: 'global-ski-areas-source',
   MAJOR_PEAKS: 'major-peaks-source',
   FIRE_LOOKOUTS: 'fire-lookouts-source',
+  USER_LOCATION: 'user-location-source',
 } as const;
 
 export const LAYER_IDS = {
@@ -77,6 +78,10 @@ export const LAYER_IDS = {
   FIRE_LOOKOUTS_TIER2: 'fire-lookouts-marker-tier2',
   FIRE_LOOKOUTS_TIER1: 'fire-lookouts-marker-tier1',
   FIRE_LOOKOUTS_LABEL: 'fire-lookouts-label',
+
+  // User GPS Location (WebGL terrain-draped)
+  USER_LOCATION_HALO: 'user-location-halo',
+  USER_LOCATION_DOT: 'user-location-dot',
 } as const;
 
 export interface VectorLayerRegistrationOptions {

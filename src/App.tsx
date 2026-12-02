@@ -138,6 +138,7 @@ export {
 import { getStaticDataUrl } from './utils/url';
 export { getStaticDataUrl };
 import {
+  SOURCE_IDS,
   registerAllVectorLayers,
   syncGeoReferenceTheme,
   syncPeakLayers,
@@ -158,7 +159,6 @@ export default function App() {
   const mobileFilterBtnRef = useRef<HTMLButtonElement | null>(null);
   const [userLocation, setUserLocation] = useState<{ lng: number; lat: number; accuracy: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
-  const userLocationMarkerRef = useRef<maplibregl.Marker | null>(null);
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
 
   useEffect(() => {
@@ -2965,68 +2965,33 @@ export default function App() {
     );
   }, [userLocation]);
 
-  // User GPS location cartographic marker
+  // User GPS location (native WebGL circle layers draped onto 3D DEM terrain)
   useEffect(() => {
-    if (!mapRef.current) return;
+    if (!mapRef.current || !mapLoaded) return;
+    const src = mapRef.current.getSource(SOURCE_IDS.USER_LOCATION) as maplibregl.GeoJSONSource | undefined;
+    if (!src) return;
+
     if (!userLocation) {
-      if (userLocationMarkerRef.current) {
-        userLocationMarkerRef.current.remove();
-        userLocationMarkerRef.current = null;
-      }
+      src.setData({ type: 'FeatureCollection', features: [] });
       return;
     }
 
-    if (!userLocationMarkerRef.current) {
-      const el = document.createElement('div');
-      el.className = 'user-location-marker';
-      el.setAttribute('role', 'img');
-      el.setAttribute('aria-label', 'Your current location');
-      el.innerHTML = `
-        <div style="position: relative; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px;">
-          <div style="position: absolute; width: 28px; height: 28px; border-radius: 9999px; background-color: rgba(43, 91, 132, 0.15); border: 1px solid rgba(43, 91, 132, 0.35); pointer-events: none;"></div>
-          <div style="position: relative; width: 14px; height: 14px; border-radius: 9999px; background-color: #2B5B84; border: 2.5px solid #FAF8F3; box-shadow: 0 2px 6px rgba(0,0,0,0.35);"></div>
-        </div>
-      `;
-      const marker = new maplibregl.Marker({ element: el })
-        .setLngLat([userLocation.lng, userLocation.lat])
-        .addTo(mapRef.current);
-
-      // MapLibre GL v4/v5/v6 bug workaround: Marker._update calculates 3D terrain elevation
-      // screen projection into this._flatPos, but sets DOM transform using unprojected this._pos
-      // (sea-level / flat ellipsoid projection). This causes DOM markers to float in mid-air above
-      // mountains when tilted/pitched. We intercept _update to clamp this._pos to this._flatPos.
-      const internalMarker = marker as unknown as {
-        _update?: (e?: { type?: string }) => void;
-        _map?: { terrain?: unknown };
-        _pos?: { x: number; y: number };
-        _flatPos?: { x: number; y: number };
-        _subpixelPositioning?: boolean;
-        _element?: HTMLElement;
-      };
-      if (typeof internalMarker._update === 'function') {
-        const origUpdate = internalMarker._update;
-        internalMarker._update = function (e?: { type?: string }) {
-          origUpdate.call(this, e);
-          if (this._map?.terrain && this._flatPos && this._element) {
-            this._pos = this._flatPos;
-            const round = !this._subpixelPositioning && e?.type !== 'move';
-            const px = round ? Math.round(this._flatPos.x) : this._flatPos.x;
-            const py = round ? Math.round(this._flatPos.y) : this._flatPos.y;
-            this._element.style.transform = this._element.style.transform.replace(
-              /translate\([^)]+\)/,
-              `translate(${px}px, ${py}px)`
-            );
-          }
-        };
-        // Re-run immediately so initial position clamps to current DEM terrain surface
-        internalMarker._update();
-      }
-
-      userLocationMarkerRef.current = marker;
-    } else {
-      userLocationMarkerRef.current.setLngLat([userLocation.lng, userLocation.lat]);
-    }
-  }, [userLocation]);
+    src.setData({
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          geometry: {
+            type: 'Point',
+            coordinates: [userLocation.lng, userLocation.lat],
+          },
+          properties: {
+            accuracy: userLocation.accuracy,
+          },
+        },
+      ],
+    });
+  }, [userLocation, mapLoaded]);
 
   const handleTiltMouseDown = useCallback((e: React.MouseEvent) => {
     if (e.button !== 0) return;

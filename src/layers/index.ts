@@ -1,5 +1,6 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { VectorLayerRegistrationOptions } from './types';
+import { SOURCE_IDS, LAYER_IDS } from './types';
 import { registerTrailLayers } from './trailLayers';
 import { registerBoundaryLayers } from './boundaryLayers';
 import { registerResortLayers } from './resortLayers';
@@ -41,4 +42,42 @@ export function registerAllVectorLayers(
     options.unitsMetric,
     options.basemapMode
   );
+
+  // 5. User GPS Location (native WebGL circle layers draped onto 3D DEM terrain)
+  if (!map.getSource(SOURCE_IDS.USER_LOCATION)) {
+    map.addSource(SOURCE_IDS.USER_LOCATION, {
+      type: 'geojson',
+      data: { type: 'FeatureCollection', features: [] },
+    });
+  }
+
+  if (!map.getLayer(LAYER_IDS.USER_LOCATION_HALO)) {
+    map.addLayer({
+      id: LAYER_IDS.USER_LOCATION_HALO,
+      type: 'circle',
+      source: SOURCE_IDS.USER_LOCATION,
+      paint: {
+        'circle-radius': 14,
+        'circle-color': '#2B5B84',
+        'circle-opacity': 0.18,
+        'circle-stroke-width': 1,
+        'circle-stroke-color': '#2B5B84',
+        'circle-stroke-opacity': 0.4,
+      },
+    });
+  }
+
+  if (!map.getLayer(LAYER_IDS.USER_LOCATION_DOT)) {
+    map.addLayer({
+      id: LAYER_IDS.USER_LOCATION_DOT,
+      type: 'circle',
+      source: SOURCE_IDS.USER_LOCATION,
+      paint: {
+        'circle-radius': 7,
+        'circle-color': '#2B5B84',
+        'circle-stroke-width': 2.5,
+        'circle-stroke-color': '#FAF8F3',
+      },
+    });
+  }
 }

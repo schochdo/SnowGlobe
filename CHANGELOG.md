@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **Replaced Floating DOM GPS Marker with Native WebGL Terrain-Draped Circle Layers**:
+  - **What was wrong**: The previous `Marker._update` monkey-patch in `src/App.tsx` inverted MapLibre GL 6.16's `_pos` vs `_flatPos`: in MapLibre GL, `this._pos = this._map.project(this._lngLat)` is the 3D terrain-projected screen coordinate, whereas `this._flatPos = transform.locationToScreenPoint(this._lngLat)` (without elevation) is the flat sea-level (0 m) projection used for `smartWrap`. Overwriting `this._pos` with `this._flatPos` actively un-clamped the GPS dot from the DEM surface, causing it to float or drift relative to mountains when tilted on mobile and desktop.
+  - **The fix**: Removed the DOM `maplibregl.Marker` and private `_update` patch from `src/App.tsx`, and registered dedicated native WebGL GeoJSON circle layers (`SOURCE_IDS.USER_LOCATION`, `LAYER_IDS.USER_LOCATION_HALO`, `LAYER_IDS.USER_LOCATION_DOT`) in `src/layers/types.ts` and `src/layers/index.ts`. MapLibre now drapes the GPS marker directly onto the 3D DEM terrain mesh on the GPU with zero DOM lag or elevation drift.
+
+### Fixed
 - **Voronoi-Bounded Connected Nordic Network Assignment & Disguised Alpine Resort Reclassification**:
   - **What was wrong**:
     1. *Unbounded OpenSkiData Nordic Flood-Fill vs. Tight Stadium Polygons*: OpenSkiData generated `resort_trails` for `piste:type=nordic` by locking polygon-mapped Olympic/World Cup stadiums inside their small concrete stadium fences while allowing neighboring un-polygon'd nodes to flood-fill across `50–80 km` of connected groomed corridors—leaving *Birkebeineren Ski- og Skiskytterstadion* (Lillehammer) at `1.9 km` (`1.2 mi`) next to *Sjusjøen* at `1,481.6 km` (`920.6 mi`), *Holmenkollen National Ski Arena* (Oslo) at `8.9 km`, and *Kincaid Park Cross Country Ski Trails* (Anchorage) at `null` while *APU Mahaffey* claimed `186.5 km` across Anchorage. In addition, `5,825` anonymous OpenSkiData cluster IDs (`62,333` links) in `resort_trails` blocked unclaimed trail fallback.
