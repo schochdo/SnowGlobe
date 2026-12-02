@@ -1,5 +1,14 @@
 ## [Unreleased]
 
+### Fixed
+- **Eliminated White Unloaded Tile Flashes & Upside-Down Baked Basemap Labels**:
+  - **What was wrong**:
+    1. *White Unloaded Tile Patches*: `createMapStyle()` (`src/utils/mapStyles.ts`) had no base `background` layer underneath the raster basemaps, so any tile still loading or evicted from mobile's tight `maxTileCacheSize: 60` showed glaring white squares through to the page canvas.
+    2. *Upside-Down Basemap Labels on 3D Rotation*: `osm-tiles` (OpenStreetMap Standard PNG) and `topo-tiles` (Esri World Topo PNG) had labels baked directly into raster tiles, turning place and road names upside down whenever the 3D camera rotated south.
+  - **The fix**:
+    - Added a `base-canvas-background` layer beneath all basemaps (`#1e2824` slate-earth for Satellite/Cloudless; `#e6e2d8` muted parchment for light/topo modes, synced reactively in `src/App.tsx`) and raised mobile `maxTileCacheSize` from `60` to `96`.
+    - Switched `osm-tiles` to label-free CARTO Positron (`light_nolabels`) and `topo-tiles` to label-free CARTO Voyager (`voyager_nolabels`) paired with Mapterhorn `alpine-painted-hillshade`, so all place, peak, border, and trail labels are rendered upright by MapLibre's vector symbol layers at every camera bearing.
+
 ### Fixed & Feat
 - **Unified Phone Touch Shell Across Portrait & Landscape, `← Back` Navigation & Tap-Outside Sheet Dismiss**:
   - **What was wrong**:

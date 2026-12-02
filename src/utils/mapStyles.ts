@@ -34,17 +34,23 @@ export const createMapStyle = (
         maxzoom: 14,
         attribution: '© EOX Sentinel-2 Cloudless',
       },
-      // 2. OpenStreetMap Standard (Raster PNG)
+      // 2. Clean Light Map (CARTO Positron No-Labels — zero baked upside-down labels; MapLibre renders upright vector labels)
       'osm-tiles': {
         type: 'raster',
-        tiles: [
-          'https://a.tile.openstreetmap.org/{z}/{x}/{y}.png',
-          'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png',
-          'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png',
-        ],
+        tiles: cartoApiKey
+          ? [
+              `https://a.basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}.png?key=${cartoApiKey}`,
+              `https://b.basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}.png?key=${cartoApiKey}`,
+              `https://c.basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}.png?key=${cartoApiKey}`,
+            ]
+          : [
+              'https://a.basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}.png',
+              'https://b.basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}.png',
+              'https://c.basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}.png',
+            ],
         tileSize: 256,
         maxzoom: 19,
-        attribution: 'OpenStreetMap',
+        attribution: '© CARTO © OpenStreetMap',
       },
       // 2b. CARTO Voyager No-Labels (Pristine alpine landcover with zero upside-down text)
       'carto-tiles': {
@@ -64,13 +70,23 @@ export const createMapStyle = (
         maxzoom: 19,
         attribution: '© CARTO © OpenStreetMap',
       },
-      // 3. Esri World Topo Map (Clean contours, summits, elevations & passes from z=0 to z=19)
+      // 3. Alpine Topo Base (Label-free CARTO Voyager + Mapterhorn painted hillshade — zero upside-down baked labels)
       'topo-tiles': {
         type: 'raster',
-        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'],
+        tiles: cartoApiKey
+          ? [
+              `https://a.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png?key=${cartoApiKey}`,
+              `https://b.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png?key=${cartoApiKey}`,
+              `https://c.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png?key=${cartoApiKey}`,
+            ]
+          : [
+              'https://a.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png',
+              'https://b.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png',
+              'https://c.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png',
+            ],
         tileSize: 256,
         maxzoom: 19,
-        attribution: 'Esri Topo',
+        attribution: '© CARTO © OpenStreetMap',
       },
       // 4. Mapterhorn Global DEM (Copernicus GLO-30 + JAXA void-free 3D elevation mesh)
       // Unified source for both 3D terrain extrusion and 2D hillshade relief shading
@@ -100,6 +116,14 @@ export const createMapStyle = (
       },
     },
     layers: [
+      // Base Canvas Background — prevents harsh white rectangular flashes while raster tiles load or swap
+      {
+        id: 'base-canvas-background',
+        type: 'background',
+        paint: {
+          'background-color': (basemapMode === 'satellite' || basemapMode === 'cloudless') ? '#1e2824' : '#e6e2d8',
+        },
+      },
       // Base 1: Satellite 3D (Standard Esri) — Berann-tuned: lift shadows, mute forest noise, cap snowfield blow-out
       {
         id: 'basemap-satellite',

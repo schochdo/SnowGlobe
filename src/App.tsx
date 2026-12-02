@@ -1426,7 +1426,7 @@ export default function App() {
       maxPitch: 85,
       dragRotate: true,
       boxZoom: false, // Prevents Shift-key from hijacking left-click panning into a box-zoom box
-      maxTileCacheSize: initialIsMobile ? 60 : 120, // Lightweight mobile-friendly tile cache (prevents iPad/browser VRAM exhaustion)
+      maxTileCacheSize: initialIsMobile ? 96 : 120, // Balanced mobile tile cache (reduces unloaded tile flashes while staying VRAM-safe)
       zoomLevelsToOverscale: 6, // Overscale DEM tiles seamlessly past source maxzoom (z15 -> z21) so terrain mesh remains continuous
       centerClampedToGround: true, // Anchor focal center to 3D ground so zooming and terrain inspection operate smoothly at all altitudes
     });
@@ -2707,6 +2707,11 @@ export default function App() {
     if (!mapRef.current || !mapLoaded) return;
     const map = mapRef.current;
 
+    // Base canvas background — matches basemap tone so unloaded tiles never flash glaring white
+    if (map.getLayer('base-canvas-background')) {
+      const isDarkBase = basemapMode === 'satellite' || basemapMode === 'cloudless';
+      map.setPaintProperty('base-canvas-background', 'background-color', isDarkBase ? '#1e2824' : '#e6e2d8');
+    }
     // Satellite (Standard)
     if (map.getLayer('basemap-satellite')) {
       map.setLayoutProperty('basemap-satellite', 'visibility', basemapMode === 'satellite' ? 'visible' : 'none');
