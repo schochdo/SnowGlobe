@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **Fixed Collapsed `LeftDock` Tray Peeking Out in Mobile Landscape**:
+  - **What was wrong**: `LeftDock` (`src/components/sidebar/LeftDock.tsx`) positioned its outer container at `left-[max(0px,env(safe-area-inset-left,0px))]` and collapsed with `-translate-x-full`. On landscape iPhones with a Dynamic Island/notch (`env(safe-area-inset-left) ≈ 59px`), `-translate-x-full` stopped at `x = safe-area-inset-left`, leaving a ~59px sliver of collapsed tray content (filters, sort pill, resort cards) sticking out on the left side of the screen.
+  - **The fix**: Anchored `LeftDock` at `left-0` with `w-[calc(20rem+env(safe-area-inset-left,0px))] lg:w-[calc(24rem+env(safe-area-inset-left,0px))]` and `pl-[env(safe-area-inset-left,0px)]` on the inner panel, so `-translate-x-full` hides 100% of the tray offscreen while the collapsed pull tab extends cleanly across `env(safe-area-inset-left)` to keep its chevron clear of the notch.
+
+### Fixed
 - **Replaced Floating DOM GPS Marker with Native WebGL Terrain-Draped Circle Layers**:
   - **What was wrong**: The previous `Marker._update` monkey-patch in `src/App.tsx` inverted MapLibre GL 6.16's `_pos` vs `_flatPos`: in MapLibre GL, `this._pos = this._map.project(this._lngLat)` is the 3D terrain-projected screen coordinate, whereas `this._flatPos = transform.locationToScreenPoint(this._lngLat)` (without elevation) is the flat sea-level (0 m) projection used for `smartWrap`. Overwriting `this._pos` with `this._flatPos` actively un-clamped the GPS dot from the DEM surface, causing it to float or drift relative to mountains when tilted on mobile and desktop.
   - **The fix**: Removed the DOM `maplibregl.Marker` and private `_update` patch from `src/App.tsx`, and registered dedicated native WebGL GeoJSON circle layers (`SOURCE_IDS.USER_LOCATION`, `LAYER_IDS.USER_LOCATION_HALO`, `LAYER_IDS.USER_LOCATION_DOT`) in `src/layers/types.ts` and `src/layers/index.ts`. MapLibre now drapes the GPS marker directly onto the 3D DEM terrain mesh on the GPU with zero DOM lag or elevation drift.

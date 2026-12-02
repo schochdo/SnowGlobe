@@ -13,18 +13,22 @@ export const LeftDock: React.FC<LeftDockProps> = ({
 }) => {
   return (
     <div
-      className={`hidden md:flex absolute top-[calc(44px+max(0px,env(safe-area-inset-top,0px)))] bottom-[max(0px,env(safe-area-inset-bottom,0px))] left-[max(0px,env(safe-area-inset-left,0px))] z-30 flex-col transition-transform duration-200 ease-out pointer-events-none ${
-        isOpen ? 'w-80 lg:w-96 translate-x-0' : 'w-80 lg:w-96 -translate-x-full'
+      className={`hidden md:flex absolute top-[calc(44px+max(0px,env(safe-area-inset-top,0px)))] bottom-[max(0px,env(safe-area-inset-bottom,0px))] left-0 z-30 flex-col transition-transform duration-200 ease-out pointer-events-none w-[calc(20rem+env(safe-area-inset-left,0px))] lg:w-[calc(24rem+env(safe-area-inset-left,0px))] ${
+        isOpen ? 'translate-x-0' : '-translate-x-full'
       }`}
     >
-      <div className="relative flex flex-col h-full bg-[#F7F4ED] border-r border-[#D6D0C2] shadow-2xl overflow-hidden pointer-events-auto">
+      <div className="relative flex flex-col h-full pl-[env(safe-area-inset-left,0px)] bg-[#F7F4ED] border-r border-[#D6D0C2] shadow-2xl overflow-hidden pointer-events-auto">
         {children}
       </div>
 
       {/* Tray Edge Pull Tab */}
       <button
         onClick={onToggle}
-        className="absolute top-0 bottom-0 left-full pointer-events-auto z-40 flex items-center justify-center w-5 bg-[#FAF8F3] hover:bg-[#EFECE4] border-r border-[#D6D0C2] hover:border-[#8A847C] shadow-[2px_0_6px_rgba(0,0,0,0.06)] transition-colors cursor-pointer group"
+        className={`absolute top-0 bottom-0 left-full pointer-events-auto z-40 flex items-center justify-center bg-[#FAF8F3] hover:bg-[#EFECE4] border-r border-[#D6D0C2] hover:border-[#8A847C] shadow-[2px_0_6px_rgba(0,0,0,0.06)] transition-colors cursor-pointer group ${
+          isOpen
+            ? 'w-5'
+            : 'w-[calc(1.25rem+env(safe-area-inset-left,0px))] pl-[env(safe-area-inset-left,0px)]'
+        }`}
         title={isOpen ? 'Collapse directory tray' : 'Open directory tray'}
         aria-label={isOpen ? 'Collapse directory tray' : 'Open directory tray'}
       >
