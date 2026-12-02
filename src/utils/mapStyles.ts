@@ -1,6 +1,22 @@
 import type { StyleSpecification } from 'maplibre-gl';
 import type { EarthProjectionMode, BasemapMode, TerrainOverlayMode } from '../types';
 
+export const OSM_VECTOR_LAYER_IDS = [
+  'osm-vector-landcover-wood',
+  'osm-vector-landcover-grass',
+  'osm-vector-landcover-ice',
+  'osm-vector-park',
+  'osm-vector-water',
+  'osm-vector-waterway',
+  'osm-vector-building',
+  'osm-vector-road-minor',
+  'osm-vector-road-major',
+  'osm-vector-road-highway',
+  'osm-vector-road-label',
+  'osm-vector-water-label',
+  'osm-vector-place-label',
+] as const;
+
 export const createMapStyle = (
   earthProjection: EarthProjectionMode,
   basemapMode: BasemapMode,
@@ -9,7 +25,7 @@ export const createMapStyle = (
   showCountryOutlines: boolean = false,
   showHillshade: boolean = true
 ): StyleSpecification => {
-  const cartoApiKey = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_CARTO_API_KEY) || 'cb1_27pq_1_05391dca080d5ca53cb5c122';
+  const osmVis = basemapMode === 'osm' ? 'visible' : 'none';
 
   return {
     version: 8,
@@ -34,59 +50,19 @@ export const createMapStyle = (
         maxzoom: 14,
         attribution: '© EOX Sentinel-2 Cloudless',
       },
-      // 2. Clean Light Map (CARTO Positron No-Labels — zero baked upside-down labels; MapLibre renders upright vector labels)
-      'osm-tiles': {
-        type: 'raster',
-        tiles: cartoApiKey
-          ? [
-              `https://a.basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}.png?key=${cartoApiKey}`,
-              `https://b.basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}.png?key=${cartoApiKey}`,
-              `https://c.basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}.png?key=${cartoApiKey}`,
-            ]
-          : [
-              'https://a.basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}.png',
-              'https://b.basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}.png',
-              'https://c.basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}.png',
-            ],
-        tileSize: 256,
-        maxzoom: 19,
-        attribution: '© CARTO © OpenStreetMap',
+      // 2. OpenFreeMap Global Vector Tiles (OpenMapTiles schema — crisp roads, water, parks & upright labels at all 360° bearings)
+      'openfreemap': {
+        type: 'vector',
+        url: 'https://tiles.openfreemap.org/planet',
+        attribution: '© OpenFreeMap © OpenMapTiles © OpenStreetMap',
       },
-      // 2b. CARTO Voyager No-Labels (Pristine alpine landcover with zero upside-down text)
-      'carto-tiles': {
-        type: 'raster',
-        tiles: cartoApiKey
-          ? [
-              `https://a.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png?key=${cartoApiKey}`,
-              `https://b.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png?key=${cartoApiKey}`,
-              `https://c.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png?key=${cartoApiKey}`,
-            ]
-          : [
-              'https://a.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png',
-              'https://b.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png',
-              'https://c.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png',
-            ],
-        tileSize: 256,
-        maxzoom: 19,
-        attribution: '© CARTO © OpenStreetMap',
-      },
-      // 3. Alpine Topo Base (Label-free CARTO Voyager + Mapterhorn painted hillshade — zero upside-down baked labels)
+      // 3. Esri World Topo Map (Real topographic contours, passes, and terrain detail from z=0 to z=19)
       'topo-tiles': {
         type: 'raster',
-        tiles: cartoApiKey
-          ? [
-              `https://a.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png?key=${cartoApiKey}`,
-              `https://b.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png?key=${cartoApiKey}`,
-              `https://c.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png?key=${cartoApiKey}`,
-            ]
-          : [
-              'https://a.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png',
-              'https://b.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png',
-              'https://c.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png',
-            ],
+        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'],
         tileSize: 256,
         maxzoom: 19,
-        attribution: '© CARTO © OpenStreetMap',
+        attribution: 'Esri Topo',
       },
       // 4. Mapterhorn Global DEM (Copernicus GLO-30 + JAXA void-free 3D elevation mesh)
       // Unified source for both 3D terrain extrusion and 2D hillshade relief shading
@@ -184,29 +160,176 @@ export const createMapStyle = (
           'raster-fade-duration': 0,
         },
       },
-      // Base 2: OpenStreetMap Standard
+      // Base 2: OpenStreetMap Vector (OpenFreeMap — crisp roads, water, parks & upright labels at every 360° bearing)
       {
-        id: 'basemap-osm',
-        type: 'raster',
-        source: 'osm-tiles',
-        layout: { visibility: basemapMode === 'osm' ? 'visible' : 'none' },
+        id: 'osm-vector-landcover-wood',
+        type: 'fill',
+        source: 'openfreemap',
+        'source-layer': 'landcover',
+        filter: ['==', ['get', 'class'], 'wood'],
+        layout: { visibility: osmVis },
+        paint: { 'fill-color': '#d7e2cf', 'fill-opacity': 0.7 },
+      },
+      {
+        id: 'osm-vector-landcover-grass',
+        type: 'fill',
+        source: 'openfreemap',
+        'source-layer': 'landcover',
+        filter: ['==', ['get', 'class'], 'grass'],
+        layout: { visibility: osmVis },
+        paint: { 'fill-color': '#e2ebd9', 'fill-opacity': 0.55 },
+      },
+      {
+        id: 'osm-vector-landcover-ice',
+        type: 'fill',
+        source: 'openfreemap',
+        'source-layer': 'landcover',
+        filter: ['==', ['get', 'class'], 'ice'],
+        layout: { visibility: osmVis },
+        paint: { 'fill-color': '#f1f6f9', 'fill-opacity': 0.85 },
+      },
+      {
+        id: 'osm-vector-park',
+        type: 'fill',
+        source: 'openfreemap',
+        'source-layer': 'park',
+        layout: { visibility: osmVis },
+        paint: { 'fill-color': '#d2e2c8', 'fill-opacity': 0.45 },
+      },
+      {
+        id: 'osm-vector-water',
+        type: 'fill',
+        source: 'openfreemap',
+        'source-layer': 'water',
+        layout: { visibility: osmVis },
+        paint: { 'fill-color': '#b7d4e8' },
+      },
+      {
+        id: 'osm-vector-waterway',
+        type: 'line',
+        source: 'openfreemap',
+        'source-layer': 'waterway',
+        layout: { visibility: osmVis, 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'raster-contrast': 0.06,
-          'raster-saturation': 0.05,
-          'raster-brightness-min': 0.02,
-          'raster-fade-duration': 0,
+          'line-color': '#9dc3de',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.6, 14, 2],
         },
       },
-      // Base 2b: Clean OSM (CARTO Voyager No-Labels)
       {
-        id: 'basemap-carto',
-        type: 'raster',
-        source: 'carto-tiles',
-        layout: { visibility: basemapMode === 'carto' ? 'visible' : 'none' },
+        id: 'osm-vector-building',
+        type: 'fill',
+        source: 'openfreemap',
+        'source-layer': 'building',
+        minzoom: 13,
+        layout: { visibility: osmVis },
+        paint: { 'fill-color': '#d8d2c5', 'fill-opacity': 0.75, 'fill-outline-color': '#c4bdb0' },
+      },
+      {
+        id: 'osm-vector-road-minor',
+        type: 'line',
+        source: 'openfreemap',
+        'source-layer': 'transportation',
+        minzoom: 11,
+        filter: ['in', ['get', 'class'], ['literal', ['minor', 'service', 'track', 'path']]],
+        layout: { visibility: osmVis, 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'raster-contrast': 0.04,
-          'raster-saturation': 0.05,
-          'raster-fade-duration': 0,
+          'line-color': '#ffffff',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.7, 15, 2.5],
+          'line-opacity': 0.85,
+        },
+      },
+      {
+        id: 'osm-vector-road-major',
+        type: 'line',
+        source: 'openfreemap',
+        'source-layer': 'transportation',
+        minzoom: 7,
+        filter: ['in', ['get', 'class'], ['literal', ['secondary', 'tertiary', 'primary']]],
+        layout: { visibility: osmVis, 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#f7e3a8',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.8, 12, 2.5, 16, 5.5],
+        },
+      },
+      {
+        id: 'osm-vector-road-highway',
+        type: 'line',
+        source: 'openfreemap',
+        'source-layer': 'transportation',
+        minzoom: 5,
+        filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk']]],
+        layout: { visibility: osmVis, 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#e9b775',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1.0, 10, 2.5, 15, 6.5],
+        },
+      },
+      {
+        id: 'osm-vector-road-label',
+        type: 'symbol',
+        source: 'openfreemap',
+        'source-layer': 'transportation_name',
+        minzoom: 11,
+        layout: {
+          visibility: osmVis,
+          'symbol-placement': 'line',
+          'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+          'text-font': ['Open Sans Regular'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 11, 9.5, 15, 11.5],
+          'text-keep-upright': true,
+          'text-rotation-alignment': 'map',
+          'text-pitch-alignment': 'viewport',
+        },
+        paint: {
+          'text-color': '#4a463f',
+          'text-halo-color': '#f7f4ed',
+          'text-halo-width': 1.5,
+        },
+      },
+      {
+        id: 'osm-vector-water-label',
+        type: 'symbol',
+        source: 'openfreemap',
+        'source-layer': 'water_name',
+        minzoom: 8,
+        layout: {
+          visibility: osmVis,
+          'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+          'text-font': ['Open Sans Regular'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 8, 10, 13, 12],
+          'text-rotation-alignment': 'viewport',
+          'text-pitch-alignment': 'viewport',
+        },
+        paint: {
+          'text-color': '#457194',
+          'text-halo-color': '#edf4f9',
+          'text-halo-width': 1.5,
+        },
+      },
+      {
+        id: 'osm-vector-place-label',
+        type: 'symbol',
+        source: 'openfreemap',
+        'source-layer': 'place',
+        minzoom: 5,
+        filter: ['in', ['get', 'class'], ['literal', ['city', 'town', 'village', 'hamlet']]],
+        layout: {
+          visibility: osmVis,
+          'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+          'text-font': ['Open Sans Bold'],
+          'text-size': [
+            'match', ['get', 'class'],
+            'city', 13,
+            'town', 11.5,
+            10,
+          ],
+          'text-rotation-alignment': 'viewport',
+          'text-pitch-alignment': 'viewport',
+        },
+        paint: {
+          'text-color': '#2c2a27',
+          'text-halo-color': '#faf8f3',
+          'text-halo-width': 1.8,
         },
       },
       // Base 3: Alpine Topo Map (Clean contours, summits, elevations & passes from z=0 to z=19)
@@ -265,12 +388,12 @@ export const createMapStyle = (
           'hillshade-accent-color': '#1a302b',
         },
       },
-      // Berann Glaze for OSM & Voyager modes
+      // Berann Glaze for OSM Vector mode
       {
         id: 'hillshade-relief',
         type: 'hillshade',
         source: 'terrain-dem',
-        layout: { visibility: (basemapMode === 'osm' || basemapMode === 'carto') && showHillshade ? 'visible' : 'none' },
+        layout: { visibility: basemapMode === 'osm' && showHillshade ? 'visible' : 'none' },
         paint: {
           'hillshade-exaggeration': [
             'interpolate', ['linear'], ['zoom'],

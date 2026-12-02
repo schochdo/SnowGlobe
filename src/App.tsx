@@ -28,7 +28,7 @@ import { AttributionBadge } from './components/map/AttributionBadge';
 import { TrailProfileCard } from './components/map/TrailProfileCard';
 import { analyzeTrailFeature, aggregateConnectedTrailFeatures } from './utils/trailAnalysis';
 import { classifySkiAreaTopology, type AtlasCategory } from './utils/pisteTopologyGraph';
-import { createMapStyle } from './utils/mapStyles';
+import { createMapStyle, OSM_VECTOR_LAYER_IDS } from './utils/mapStyles';
 import { registerTerrainAnalysisProtocols } from './utils/terrainAnalysis';
 import type {
   PassNetwork,
@@ -2694,7 +2694,7 @@ export default function App() {
       map.setLayoutProperty(
         'hillshade-relief',
         'visibility',
-        (basemapMode === 'osm' || basemapMode === 'carto') && showHillshade ? 'visible' : 'none'
+        basemapMode === 'osm' && showHillshade ? 'visible' : 'none'
       );
     }
   }, [showHillshade, basemapMode, mapLoaded]);
@@ -2720,19 +2720,18 @@ export default function App() {
     if (map.getLayer('basemap-cloudless')) {
       map.setLayoutProperty('basemap-cloudless', 'visibility', basemapMode === 'cloudless' ? 'visible' : 'none');
     }
-    // OpenStreetMap Standard
-    if (map.getLayer('basemap-osm')) {
-      map.setLayoutProperty('basemap-osm', 'visibility', basemapMode === 'osm' ? 'visible' : 'none');
-    }
-    // Clean OSM (CARTO Voyager No-Labels)
-    if (map.getLayer('basemap-carto')) {
-      map.setLayoutProperty('basemap-carto', 'visibility', basemapMode === 'carto' ? 'visible' : 'none');
+    // OpenStreetMap Vector (OpenFreeMap)
+    const osmVis = basemapMode === 'osm' ? 'visible' : 'none';
+    for (const layerId of OSM_VECTOR_LAYER_IDS) {
+      if (map.getLayer(layerId)) {
+        map.setLayoutProperty(layerId, 'visibility', osmVis);
+      }
     }
     if (map.getLayer('hillshade-relief')) {
       map.setLayoutProperty(
         'hillshade-relief',
         'visibility',
-        (basemapMode === 'osm' || basemapMode === 'carto') && showHillshade ? 'visible' : 'none'
+        basemapMode === 'osm' && showHillshade ? 'visible' : 'none'
       );
     }
     // Alpine Topo

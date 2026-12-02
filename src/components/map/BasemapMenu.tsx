@@ -259,8 +259,7 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                     {[
                       { id: 'satellite', label: 'Satellite 3D' },
                       { id: 'cloudless', label: 'Satellite (Cloudless)' },
-                      { id: 'osm', label: 'OpenStreetMap' },
-                      { id: 'carto', label: 'Clean OSM (Voyager)' },
+                      { id: 'osm', label: 'OpenStreetMap (Vector)' },
                       { id: 'topo', label: 'Alpine Topo' },
                     ].map((item) => {
                       const isSelected = basemapMode === item.id;

@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Feat & Fixed
+- **OpenFreeMap Vector `OpenStreetMap` Basemap, Restored `Esri World Topo`, and Removed Redundant `Clean OSM`**:
+  - **What was wrong**: Switching `osm-tiles` and `topo-tiles` to CARTO `light_nolabels`/`voyager_nolabels` made `OpenStreetMap`, `Clean OSM`, and `Alpine Topo` look nearly identical while stripping out useful road, town, water, and topographic contour detail.
+  - **What changed**:
+    - Added the free OpenFreeMap global vector tile source (`https://tiles.openfreemap.org/planet`) and 13 styled vector layers (`OSM_VECTOR_LAYER_IDS` in `src/utils/mapStyles.ts`, toggled in `src/App.tsx`) for `OpenStreetMap (Vector)` — rendering forest/grass/glacier landcover, parks, water, buildings, roads, and **upright vector labels** (`text-keep-upright: true`, `viewport` alignment) at every 360° camera bearing.
+    - Restored `Esri World Topo Map` for `Alpine Topo` so topographic contours, passes, and mountain relief remain intact.
+    - Removed the redundant `Clean OSM (Voyager)` (`carto`) basemap option from `src/types/index.ts`, `src/utils/mapStyles.ts`, and `src/components/map/BasemapMenu.tsx`.
+
 ### Fixed
 - **Eliminated White Unloaded Tile Flashes & Upside-Down Baked Basemap Labels**:
   - **What was wrong**:
