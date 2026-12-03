@@ -597,7 +597,7 @@ export const GLOBAL_SKI_ATLAS: SkiResort[] = [
     infrastructure: 'Matterhorn Glacier Ride 3S, Gornergrat Cog Railway',
     archetype: 'Flagship Mega-Resort',
     summary: 'The highest ski area in Switzerland, offering year-round glacier skiing beneath the iconic pyramid of the Matterhorn with seamless cross-border descents into Cervinia, Italy.',
-    website: 'https://www.zermatt.ch',
+    website: 'https://zermatt.swiss/',
   },
   {
     id: 'verbier',
@@ -1055,7 +1055,7 @@ export const GLOBAL_SKI_ATLAS: SkiResort[] = [
     infrastructure: 'Home Basin Express 6-pack, Saddle Quad',
     archetype: 'Steep Alpine',
     summary: 'The South Island\'s premier freeride proving ground; immense vertical, natural halfpipes in the Saddle Basin, and jaw-dropping vistas over Lake Wanaka and Mount Aspiring.',
-    website: 'https://www.treblecone.com',
+    website: 'https://cardrona-treblecone.com/',
   },
   {
     id: 'cardrona',
@@ -1076,7 +1076,7 @@ export const GLOBAL_SKI_ATLAS: SkiResort[] = [
     infrastructure: 'McDougall\'s Chondola, Soho Basin expansion',
     archetype: 'Flagship Mega-Resort',
     summary: 'New Zealand\'s Olympic training mecca with world-class terrain parks, wide alpine bowls, and the historic new Soho Basin expansion adding vast advanced freeride acreage.',
-    website: 'https://www.cardrona.com',
+    website: 'https://cardrona-treblecone.com/',
   },
   {
     id: 'perisher',
@@ -1370,7 +1370,7 @@ export const GLOBAL_SKI_ATLAS: SkiResort[] = [
     infrastructure: 'Chair 1 (Big Mountain Express), Snow Ghost Express, Chair 2',
     archetype: 'Powder / Tree Glades',
     summary: 'Big Mountain in Northern Montana overlooking Glacier National Park, famous for snow ghosts (rime-caked trees), expansive bowls, and unpretentious ski culture.',
-    website: 'https://www.skiwhitefish.com',
+    website: 'https://skiwhitefish.com/',
   },
   {
     id: 'schweitzer',
