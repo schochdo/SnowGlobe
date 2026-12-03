@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Feat
+- **Moved Desktop `+`/`−` Navigation Controls to Upper Right**:
+  - Unified `NavigationControls` into the upper-right stack on desktop (`src/App.tsx`, directly beneath the `BasemapMenu` layers button at `top: 96px, right: 16px`), matching mobile layout and leaving the upper-left clean for `RegionalLocator`.
+
 ### Fixed
 - **Eliminated Hard End-of-Motion Camera Elevation Snap on Desktop**:
   - **What was wrong**: `cameraStateMachine.ts` called `map.setCenterClampedToGround(true)` synchronously inside `safeFlyTo`'s `moveend` callback and `cancelProgrammaticFlight()`. Because `centerClampedToGround: true` is already enabled on map creation, re-invoking it at the end of a motion forced MapLibre to execute a hard vertical elevation snap whenever DEM elevation settled during the transition.

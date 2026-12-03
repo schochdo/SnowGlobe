@@ -3654,7 +3654,7 @@ export default function App() {
       </MobileSheet>
       )}
 
-      {/* FLOATING TOP-LEFT REGIONAL LOCATOR & DESKTOP NAVIGATION CONTROLS */}
+      {/* FLOATING TOP-LEFT REGIONAL LOCATOR */}
       <div
         className={`${isMobile ? 'fixed' : 'absolute'} top-[calc(max(0px,env(safe-area-inset-top,0px))+56px)] ${
           isMobile
@@ -3666,20 +3666,6 @@ export default function App() {
           mobileSheetState === 'full' ? 'opacity-0 pointer-events-none' : 'opacity-100'
         }`}
       >
-        {/* On Desktop / iPad: Navigation Controls pair on the left */}
-        {!isMobile && (
-          <div>
-            <NavigationControls
-              onZoomIn={handleZoomIn}
-              onZoomOut={handleZoomOut}
-              onResetNorth={handleResetNorth}
-              mapBearing={mapBearing}
-              onLocateUser={handleLocateUser}
-              isLocating={isLocating}
-              hasLocation={!!userLocation}
-            />
-          </div>
-        )}
         <div className="[@media(max-height:500px)]:hidden">
           <RegionalLocator
             locatorOpen={locatorOpen}
@@ -3698,24 +3684,26 @@ export default function App() {
         </div>
       </div>
 
-      {/* MOBILE FLOATING TOP-RIGHT NAVIGATION CONTROLS (ZOOM, NORTH, LOCATE) */}
-      {isMobile && (
-        <div
-          className={`fixed top-[calc(max(0px,env(safe-area-inset-top,0px))+56px)] right-[max(12px,env(safe-area-inset-right,0px))] z-20 transition-opacity duration-200 select-none ${
-            mobileSheetState === 'full' ? 'opacity-0 pointer-events-none' : 'opacity-100'
-          }`}
-        >
-          <NavigationControls
-            onZoomIn={handleZoomIn}
-            onZoomOut={handleZoomOut}
-            onResetNorth={handleResetNorth}
-            mapBearing={mapBearing}
-            onLocateUser={handleLocateUser}
-            isLocating={isLocating}
-            hasLocation={!!userLocation}
-          />
-        </div>
-      )}
+      {/* FLOATING TOP-RIGHT NAVIGATION CONTROLS (ZOOM, NORTH, LOCATE — Mobile & Desktop) */}
+      <div
+        className={`${
+          isMobile
+            ? 'fixed top-[calc(max(0px,env(safe-area-inset-top,0px))+56px)] right-[max(12px,env(safe-area-inset-right,0px))]'
+            : 'absolute top-[calc(max(0px,env(safe-area-inset-top,0px))+96px)] right-[max(16px,env(safe-area-inset-right,0px))]'
+        } z-20 transition-opacity duration-200 select-none ${
+          mobileSheetState === 'full' ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        }`}
+      >
+        <NavigationControls
+          onZoomIn={handleZoomIn}
+          onZoomOut={handleZoomOut}
+          onResetNorth={handleResetNorth}
+          mapBearing={mapBearing}
+          onLocateUser={handleLocateUser}
+          isLocating={isLocating}
+          hasLocation={!!userLocation}
+        />
+      </div>
 
       {/* FLOATING TOP-RIGHT CARTO & MAP SETTINGS */}
       <BasemapMenu
