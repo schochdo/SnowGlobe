@@ -94,6 +94,63 @@ function minDistanceBetweenEndpoints(ptsA: [number, number][], ptsB: [number, nu
   return minD;
 }
 
+function minDistancePointToLineMeters(
+  pt: [number, number],
+  line: [number, number, number?][]
+): number {
+  let minD = Infinity;
+  const cosLat = Math.cos((pt[1] * Math.PI) / 180);
+  for (const c of line) {
+    const dLat = (c[1] - pt[1]) * 111320;
+    const dLng = (c[0] - pt[0]) * 111320 * cosLat;
+    const d = Math.hypot(dLat, dLng);
+    if (d < minD) minD = d;
+  }
+  return minD;
+}
+
+/**
+ * Extracts only the physically connected component of a MultiLineString nearest to `clickedLngLat`,
+ * preventing disconnected OSM sub-ways (e.g., separated by parking lots or buildings) from highlighting together.
+ */
+function isolateConnectedMultiLineComponent(
+  lines: [number, number, number?][][],
+  clickedLngLat: [number, number],
+  connectRadiusMeters = 35
+): [number, number, number?][][] {
+  if (lines.length <= 1) return lines;
+
+  // 1. Find the sub-line closest to the user's click
+  let seedIdx = 0;
+  let bestDist = Infinity;
+  for (let i = 0; i < lines.length; i++) {
+    const d = minDistancePointToLineMeters(clickedLngLat, lines[i]);
+    if (d < bestDist) {
+      bestDist = d;
+      seedIdx = i;
+    }
+  }
+
+  // 2. BFS across sub-lines whose endpoints are within connectRadiusMeters
+  const visited = new Set<number>([seedIdx]);
+  const queue: number[] = [seedIdx];
+  const endpointsByIdx = lines.map((l) => getFeatureEndpoints([l]));
+
+  while (queue.length > 0) {
+    const cur = queue.shift()!;
+    const curPts = endpointsByIdx[cur];
+    for (let j = 0; j < lines.length; j++) {
+      if (visited.has(j)) continue;
+      if (minDistanceBetweenEndpoints(curPts, endpointsByIdx[j]) <= connectRadiusMeters) {
+        visited.add(j);
+        queue.push(j);
+      }
+    }
+  }
+
+  return Array.from(visited).map((idx) => lines[idx]);
+}
+
 /**
  * Groups and stitches physically connected OSM way segments that belong to the same
  * continuous ski lift (aerialway) or named trail run into a single composite GeoJSON feature.
@@ -105,7 +162,8 @@ function minDistanceBetweenEndpoints(ptsA: [number, number][], ptsB: [number, nu
  */
 export function aggregateConnectedTrailFeatures(
   selectedFeat: any,
-  allFeatures: Iterable<any>
+  allFeatures: Iterable<any>,
+  clickedLngLat?: [number, number]
 ): any {
   if (!selectedFeat || !selectedFeat.geometry) return selectedFeat;
 
@@ -114,8 +172,23 @@ export function aggregateConnectedTrailFeatures(
     return selectedFeat;
   }
 
-  const selectedLines = getLineCoordinates(selectedFeat);
+  let selectedLines = getLineCoordinates(selectedFeat);
   if (!selectedLines.length) return selectedFeat;
+
+  // Isolate the clicked connected component if OpenSkiData packed disconnected segments into one MultiLineString
+  if (geomType === 'MultiLineString' && selectedLines.length > 1 && clickedLngLat) {
+    const isolated = isolateConnectedMultiLineComponent(selectedLines, clickedLngLat);
+    if (isolated.length < selectedLines.length) {
+      selectedLines = isolated;
+      selectedFeat = {
+        ...selectedFeat,
+        geometry:
+          isolated.length === 1
+            ? { type: 'LineString', coordinates: isolated[0] }
+            : { type: 'MultiLineString', coordinates: isolated },
+      };
+    }
+  }
 
   const selectedProps = selectedFeat.properties || {};
   const isLift = selectedProps.kind === 'lift' || !!selectedProps.aerialway;

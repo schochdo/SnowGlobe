@@ -482,7 +482,8 @@ export default function App() {
       if (!mapRef.current) return;
       const aggregated = aggregateConnectedTrailFeatures(
         feature,
-        liveFeaturesMapRef.current.values()
+        liveFeaturesMapRef.current.values(),
+        clickedLngLat
       );
       const analysis = analyzeTrailFeature(aggregated, mapRef.current, clickedLngLat);
       setSelectedTrail(analysis);

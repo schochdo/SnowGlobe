@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **Isolated Physically Connected Component on `MultiLineString` Trail Selection**:
+  - **What was wrong**: OpenSkiData packs multiple disconnected OSM ways (e.g., separate nursery/practice slopes across a parking lot) into a single `MultiLineString` feature. Clicking one segment highlighted and measured all disconnected pieces together.
+  - **The fix**: Added `isolateConnectedMultiLineComponent()` in `src/utils/trailAnalysis.ts` and passed `clickedLngLat` from `handleSelectTrail()` in `src/App.tsx`, so clicking a `MultiLineString` trail only selects the physically connected sub-lines (within 35 m) nearest the tap.
+
+### Fixed
 - **Matched Layers Sliders Fill Color to Editorial Ink Black (`#1C1B18`)**:
   - **What was wrong**: The Terrain Relief Multiplier and Terrain Overlay Opacity sliders in `src/components/map/BasemapMenu.tsx` used a blue (`#2B5B84`) active fill bar instead of matching the rest of the app's charcoal/black (`#1C1B18`) sliders.
   - **The fix**: Updated both slider track gradients in `BasemapMenu.tsx` from `#2B5B84` to `#1C1B18`.
