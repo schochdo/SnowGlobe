@@ -276,6 +276,41 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                     })}
                   </div>
                 </div>
+
+                {/* Earth Projection (3D Globe vs 2D Flat Map) */}
+                {onSelectProjection && (
+                  <div className="pt-2.5 border-t border-[#D6D0C2] space-y-1.5">
+                    <span className="text-[10px] uppercase text-[#8A847C] font-semibold tracking-wider block">
+                      Projection
+                    </span>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onSelectProjection('globe')}
+                        className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md border text-xs transition-all cursor-pointer ${
+                          earthProjection === 'globe'
+                            ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299] shadow-2xs font-bold'
+                            : 'bg-[#F7F4ED] text-[#5C5852] border-[#D6D0C2] hover:bg-[#EFECE4] font-medium'
+                        }`}
+                      >
+                        <Globe className="w-3.5 h-3.5" />
+                        <span>3D Globe</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onSelectProjection('mercator')}
+                        className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md border text-xs transition-all cursor-pointer ${
+                          earthProjection === 'mercator'
+                            ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299] shadow-2xs font-bold'
+                            : 'bg-[#F7F4ED] text-[#5C5852] border-[#D6D0C2] hover:bg-[#EFECE4] font-medium'
+                        }`}
+                      >
+                        <Map className="w-3.5 h-3.5" />
+                        <span>2D Flat</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-3">

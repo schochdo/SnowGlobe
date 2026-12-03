@@ -1,13 +1,13 @@
 import React, { useMemo } from 'react';
-import { Maximize, Minimize, Globe, Map, Layers } from 'lucide-react';
+import { Maximize, Minimize, Layers } from 'lucide-react';
 import type { EarthProjectionMode } from '../../types';
 
 interface TopNavBarProps {
   onResetToGlobal: () => void;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
-  earthProjection: EarthProjectionMode;
-  onToggleProjection: () => void;
+  earthProjection?: EarthProjectionMode;
+  onToggleProjection?: () => void;
   mapMenuOpen?: boolean;
   onToggleMapMenu?: () => void;
 }
@@ -16,8 +16,6 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   onResetToGlobal,
   isFullscreen,
   onToggleFullscreen,
-  earthProjection,
-  onToggleProjection,
   mapMenuOpen = false,
   onToggleMapMenu,
 }) => {
@@ -90,21 +88,6 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             <Layers className="w-3.5 h-3.5" />
           </button>
         )}
-
-        {/* Earth Projection Icon Toggle (3D Globe vs 2D Flat Map) */}
-        <button
-          type="button"
-          onClick={onToggleProjection}
-          className="h-7 w-7 bg-[#FAF8F3] hover:bg-[#EFECE4] border border-[#D6D0C2] text-[#1C1B18] rounded-md transition-colors cursor-pointer flex items-center justify-center select-none shadow-2xs focus:outline-hidden"
-          title={earthProjection === 'globe' ? 'Switch to 2D Flat Map' : 'Switch to 3D Globe'}
-          aria-label={earthProjection === 'globe' ? '3D Globe projection active. Click to switch to 2D Flat Map' : '2D Flat Map active. Click to switch to 3D Globe'}
-        >
-          {earthProjection === 'globe' ? (
-            <Globe className="w-3.5 h-3.5 text-[#1C1B18]" />
-          ) : (
-            <Map className="w-3.5 h-3.5 text-[#1C1B18]" />
-          )}
-        </button>
 
         {/* Fullscreen Toggle (Hidden on iPad / iOS devices where HTML5 fullscreen triggers the intrusive floating 'X') */}
         {!isIOSOrIPadOS && (

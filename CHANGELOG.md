@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Refactor
+- **Moved 2D/3D Projection Toggle into `BasemapMenu` Basemap Tab**:
+  - Removed the standalone 2D/3D globe button from `TopNavBar` (`src/components/header/TopNavBar.tsx`) to keep the top header minimal, and added a `Projection` (`3D Globe` | `2D Flat`) segmented selector inside the Basemap tab of `src/components/map/BasemapMenu.tsx`.
+
 ### Feat
 - **Added Basemap Type Icons in `BasemapMenu` (`src/components/map/BasemapMenu.tsx`)**:
   - Added distinct Lucide icons (`Satellite`, `Sun`, `Map`, `Mountain`) next to each basemap option (`Satellite 3D`, `Satellite (Cloudless)`, `OpenStreetMap (Vector)`, `Alpine Topo`) matching the editorial icon styling of the Layers tab.
