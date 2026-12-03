@@ -1,6 +1,15 @@
 ## [Unreleased]
 
 ### Fixed
+- **Eliminated Neighbor-Bleed & Mid-Mountain Lodge Mis-Snapping on Downhill Resort Pins (`Timberline`, `Mt. Hood Meadows`, `Aspen`, and 1,100+ Neighboring Resorts)**:
+  - **What was wrong**:
+    1. *6 km Viewport Neighbor-Bleed*: `scripts/snap_resorts_to_base_lifts.ts` (`0402d5db`) read wide viewport-context files (`public/data/trails/<id>.json`) without scoping lifts to `data_pipeline/trails.db`'s `resort_trails` relation table. Any ski resort within 6 km of a lower-elevation neighbor had its pin hijacked onto the lower neighbor's base lifts—stacking *Timberline Lodge Ski Area* directly onto *Mt. Hood Skibowl* (`[-121.7603, 45.29647]`), stacking *Aspen Mountain* + *Aspen Highlands* + *Buttermilk* onto Buttermilk, and collapsing `1,138` resorts across `457` shared coordinates worldwide.
+    2. *Hard `minZ + 120 m` Pre-Filter Trap*: Filtering out all lifts above `minZ + 120 m` before clustering caused lone satellite canyon/out-lifts to beat multi-lift main lodges higher on the mountain (e.g., snapping *Mt. Hood Meadows* to the lone `Hood River Express` bottom terminal instead of its 6-chairlift Main Lodge, and pulling *Timberline* away from the 6,000-ft Lodge hub toward Government Camp's lone `Summit` chair).
+  - **The fix**:
+    - Rewrote `scripts/snap_resorts_to_base_lifts.ts` to scope every downhill resort strictly to its own `resort_trails` lift IDs in `data_pipeline/trails.db` (with a `2.5 km` Voronoi nearest-resort guard for un-relationed hills and pre-bleed centroid restoration from `51f5b1bd` when a small hill has no 3D lift ways).
+    - Replaced the hard `minZ + 120 m` cutoff with continuous `420 m` plaza cluster-hub scoring across elevation bands (accounting for lower ravine return chairs unloading into mid-mountain lodges when no multi-lift valley base exists), anchoring *Timberline* cleanly at Timberline Lodge (`[-121.71165, 45.33004]`), *Mt. Hood Meadows* at Main Lodge (`[-121.66574, 45.33102]`), *Mt. Hood Skibowl* at Skibowl East (`[-121.7603, 45.29647]`), and separating *Aspen Mountain*, *Aspen Highlands*, *Buttermilk*, *Gala Yuzawa*, *Ishiuchi Maruyama*, *Holiday Valley*, and *Holimont* onto their own base lodges.
+
+### Fixed
 - **Deep HTML-Content Resort URL Audit, Casino/Adware Purge & Substring-Collision Repair (222 Resorts)**:
   - **What was wrong**:
     1. *Same-Domain `200 OK` Casino & Adware Hijacks*: Previous status-code-only URL sweeps (`scripts/sweep_all_urls.cjs`) did not inspect HTML `<title>`, `<meta>`, or body text, allowing expired resort domains serving `200 OK` online casino, Indonesian slot/"gacor", sportsbook, adware-tracker, or domain-for-sale pages (`purcellheliskiing.com`, `sanosaka.com`, `autrans-meaudre.com`, `winterpark-willingen.info`, `stmary-338.com`, `skiareal-strazny.cz`, `montchilly.ca`, `kikohiu.com`, `campocatino.eu`, `kanbiki.com`, `northwoodsresort.com`, `lechampdufeu-ski.com`, `theplaymania.com/skidubai`, `forcacanapine.com`, `wolzen.ch`) to pass undetected.
