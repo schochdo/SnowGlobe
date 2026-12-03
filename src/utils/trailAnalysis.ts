@@ -217,7 +217,7 @@ function mergeGenericPisteChain(selectedFeat: any, selectedLines: [number, numbe
   let segmentCount = chain.length;
 
   if (namedHit) {
-    const named = aggregateConnectedTrailFeatures(namedHit.feat, all);
+    const named = aggregateConnectedTrailFeatures(namedHit.feat, all, undefined, true);
     for (const l of getLineCoordinates(named)) if (l && l.length >= 2) lines.push(l);
     const np = named.properties || {};
     for (const k of Object.keys(np)) {
@@ -247,7 +247,8 @@ function mergeGenericPisteChain(selectedFeat: any, selectedLines: [number, numbe
 export function aggregateConnectedTrailFeatures(
   selectedFeat: any,
   allFeatures: Iterable<any>,
-  clickedLngLat?: [number, number]
+  clickedLngLat?: [number, number],
+  skipUnnamedAbsorb = false
 ): any {
   if (!selectedFeat || !selectedFeat.geometry) return selectedFeat;
   const allList: any[] = Array.isArray(allFeatures) ? allFeatures : Array.from(allFeatures);
@@ -353,54 +354,85 @@ export function aggregateConnectedTrailFeatures(
     }
   }
 
-  if (candidates.length === 0) {
-    return selectedFeat;
-  }
-
-  // BFS connectivity traversal from clicked feature
+  // BFS connectivity traversal from clicked feature across same-name candidates
   const connectedFeatures: any[] = [selectedFeat];
-  const queue: Candidate[] = [
-    {
-      feat: selectedFeat,
-      id: startId,
-      lines: selectedLines,
-      endpoints: getFeatureEndpoints(selectedLines),
-    },
-  ];
+  if (candidates.length > 0) {
+    const queue: Candidate[] = [
+      {
+        feat: selectedFeat,
+        id: startId,
+        lines: selectedLines,
+        endpoints: getFeatureEndpoints(selectedLines),
+      },
+    ];
 
-  while (queue.length > 0) {
-    const current = queue.shift()!;
-    for (let i = candidates.length - 1; i >= 0; i--) {
-      const cand = candidates[i];
-      if (cand.id && visitedIds.has(cand.id)) {
-        candidates.splice(i, 1);
-        continue;
-      }
+    while (queue.length > 0) {
+      const current = queue.shift()!;
+      for (let i = candidates.length - 1; i >= 0; i--) {
+        const cand = candidates[i];
+        if (cand.id && visitedIds.has(cand.id)) {
+          candidates.splice(i, 1);
+          continue;
+        }
 
-      const d = minDistanceBetweenEndpoints(current.endpoints, cand.endpoints);
-      if (d <= maxGapMeters) {
-        if (cand.id) visitedIds.add(cand.id);
-        connectedFeatures.push(cand.feat);
-        queue.push(cand);
-        candidates.splice(i, 1);
+        const d = minDistanceBetweenEndpoints(current.endpoints, cand.endpoints);
+        if (d <= maxGapMeters) {
+          if (cand.id) visitedIds.add(cand.id);
+          connectedFeatures.push(cand.feat);
+          queue.push(cand);
+          candidates.splice(i, 1);
+        }
       }
     }
   }
 
-  if (connectedFeatures.length <= 1) {
+  // Named trail -> also absorb unnamed halves that join it at a simple two-way joint
+  // (mirror of the unnamed -> named walk, so both halves of a split trail select as one).
+  const extraLines: [number, number, number?][][] = [];
+  let extraSegments = 0;
+  if (!isLift && !skipUnnamedAbsorb) {
+    const connEnds = connectedFeatures.flatMap((f) => getFeatureEndpoints(getLineCoordinates(f)));
+    const selCat = selectedProps.atlas_category || selectedProps['piste:type'] || '';
+    for (const f of allList) {
+      if (!f || !f.geometry) continue;
+      const fid = String(f.properties?.id ?? f.id ?? '');
+      if (fid && visitedIds.has(fid)) continue;
+      const fp = f.properties || {};
+      if (fp.kind === 'lift' || fp.aerialway) continue;
+      const cat = fp.atlas_category || fp['piste:type'] || '';
+      if (selCat && cat && selCat !== cat) continue;
+      const fNorm = normalizeTrailName(fp.name || fp['piste:name'] || fp['name:en'] || '');
+      if (fNorm && !GENERIC_NAME_RE.test(fNorm)) continue;
+      const lines = getLineCoordinates(f);
+      if (!lines.length) continue;
+      if (minDistanceBetweenEndpoints(connEnds, getFeatureEndpoints(lines)) > 15) continue;
+      const m = mergeGenericPisteChain(f, lines, allList);
+      if (m.properties?.is_aggregated && normalizeTrailName(m.properties.name || '') === normName) {
+        for (const l of getLineCoordinates(m)) if (l && l.length >= 2) extraLines.push(l);
+        extraSegments += (m.properties.segment_count || 1) - 1;
+        if (fid) visitedIds.add(fid);
+      }
+    }
+  }
+
+  if (connectedFeatures.length <= 1 && extraLines.length === 0) {
     return selectedFeat;
   }
 
-  // Combine line geometries into a MultiLineString
+  // Combine line geometries into a MultiLineString (deduplicated by endpoints)
   const combinedLines: [number, number, number?][][] = [];
+  const seenLineKeys = new Set<string>();
+  const pushLine = (l: [number, number, number?][]) => {
+    if (!l || l.length < 2) return;
+    const key = `${l[0][0]},${l[0][1]}|${l[l.length - 1][0]},${l[l.length - 1][1]}|${l.length}`;
+    if (seenLineKeys.has(key)) return;
+    seenLineKeys.add(key);
+    combinedLines.push(l);
+  };
   for (const f of connectedFeatures) {
-    const lines = getLineCoordinates(f);
-    for (const l of lines) {
-      if (l && l.length >= 2) {
-        combinedLines.push(l);
-      }
-    }
+    for (const l of getLineCoordinates(f)) pushLine(l);
   }
+  for (const l of extraLines) pushLine(l);
 
   // Merge metadata properties, preserving selected feature's primary identity
   const mergedProps: Record<string, any> = { ...selectedProps };
@@ -415,7 +447,7 @@ export function aggregateConnectedTrailFeatures(
 
   mergedProps.id = selectedProps.id ?? selectedFeat.id;
   mergedProps.is_aggregated = true;
-  mergedProps.segment_count = connectedFeatures.length;
+  mergedProps.segment_count = connectedFeatures.length + extraSegments;
 
   return {
     type: 'Feature',

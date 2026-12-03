@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **Symmetric Split-Trail Selection When Clicking the Named Half (`src/utils/trailAnalysis.ts`)**:
+  - **What was wrong**: Clicking the named upper half of a split trail (e.g., *Jani's* at Snowbasin) returned early when `candidates.length === 0` (no other same-name ways existed), skipping absorption of the adjoining unnamed lower half (`Unnamed Trail`). In addition, empty-string `""` trail names were skipped by the generic check.
+  - **The fix**: Removed the early `candidates.length === 0` return before unnamed-half absorption and allowed empty-string names in the generic match check, so clicking either the named half or the unnamed half of a split trail selects the full combined run symmetrically.
+
+### Fixed
 - **Split Trails Now Select as One (Unnamed Half + Named Half, e.g. Jani's at Snowbasin)**:
   - **What was wrong**: OSM mappers often name only one of two joined ways. The unnamed half was tagged `Unnamed Trail`, which `aggregateConnectedTrailFeatures()` did not recognise as generic (its regex required an exact match), so it was treated as a real name that nothing else shared. Clicking the lower half of Jani's selected only that piece, labelled "Ski Trail", 0.1 mi. Generic names also returned immediately (the earlier Pirika guard), so no merge could happen anyway.
   - **The fix** (`src/utils/trailAnalysis.ts`): one shared `GENERIC_NAME_RE` (`unnamed*`, `untitled*`, `unknown*`, `ski trail`, …). An unnamed piste now extends only through simple two-way joints (exactly one other piste within 15 m of that end); a junction where several runs meet still stops the walk, so Pirika-style chaining stays prevented. If the walk reaches a named way, that whole named trail is merged and its name adopted. Run on Snowbasin: 28 unnamed ways, 10 merged.
