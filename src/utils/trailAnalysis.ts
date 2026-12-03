@@ -151,6 +151,90 @@ function isolateConnectedMultiLineComponent(
   return Array.from(visited).map((idx) => lines[idx]);
 }
 
+const GENERIC_NAME_RE = /^(untitled|unnamed|unknown)|^(ski trail|mountain aerialway|lift)$/i;
+
+/**
+ * An unnamed piste way is usually one half of a trail whose other half carries the name
+ * (OSM mappers split ways and tag only one). Walk outward from the clicked way ONLY through
+ * simple two-way joints (exactly one other piste touches that end), so a junction where several
+ * runs meet still stops the walk. If the walk reaches a named way, the whole named trail is merged
+ * in and its name is adopted.
+ */
+function mergeGenericPisteChain(selectedFeat: any, selectedLines: [number, number, number?][][], all: any[]): any {
+  const JOIN_M = 15;
+  const selProps = selectedFeat.properties || {};
+  const selId = String(selProps.id ?? selectedFeat.id ?? '');
+  const selCat = selProps.atlas_category || selProps['piste:type'] || '';
+
+  interface Node { feat: any; id: string; endpoints: [number, number][]; named: boolean }
+  const pool: Node[] = [];
+  for (const f of all) {
+    if (!f || !f.geometry) continue;
+    const fid = String(f.properties?.id ?? f.id ?? '');
+    if (selId && fid === selId) continue;
+    const fp = f.properties || {};
+    if (fp.kind === 'lift' || fp.aerialway) continue;
+    const cat = fp.atlas_category || fp['piste:type'] || '';
+    if (selCat && cat && selCat !== cat) continue;
+    const lines = getLineCoordinates(f);
+    if (!lines.length) continue;
+    const nm = normalizeTrailName(fp.name || fp['piste:name'] || fp['name:en'] || '');
+    pool.push({ feat: f, id: fid, endpoints: getFeatureEndpoints(lines), named: !!nm && !GENERIC_NAME_RE.test(nm) });
+  }
+
+  const selNode: Node = { feat: selectedFeat, id: selId, endpoints: getFeatureEndpoints(selectedLines), named: false };
+  const chain: Node[] = [selNode];
+  const inChain = new Set<Node>([selNode]);
+  let namedHit: Node | null = null;
+  const queue: Node[] = [selNode];
+
+  while (queue.length && !namedHit) {
+    const cur = queue.shift()!;
+    for (const end of cur.endpoints) {
+      const touching = pool.filter((n) => n !== cur && minDistanceBetweenEndpoints([end], n.endpoints) <= JOIN_M);
+      // The way we arrived from also touches this end; count it so junctions are never mistaken for joints
+      const arrivedFrom = chain.filter((n) => n !== cur && minDistanceBetweenEndpoints([end], n.endpoints) <= JOIN_M);
+      const degree = touching.length + arrivedFrom.filter((n) => !touching.includes(n)).length;
+      if (degree !== 1) continue;
+      const next = touching[0];
+      if (!next || inChain.has(next)) continue;
+      if (next.named) {
+        namedHit = next;
+        break;
+      }
+      inChain.add(next);
+      chain.push(next);
+      queue.push(next);
+    }
+  }
+
+  if (chain.length === 1 && !namedHit) return selectedFeat;
+
+  const lines: [number, number, number?][][] = [];
+  for (const n of chain) for (const l of getLineCoordinates(n.feat)) if (l && l.length >= 2) lines.push(l);
+
+  const props: Record<string, any> = { ...selProps };
+  let segmentCount = chain.length;
+
+  if (namedHit) {
+    const named = aggregateConnectedTrailFeatures(namedHit.feat, all);
+    for (const l of getLineCoordinates(named)) if (l && l.length >= 2) lines.push(l);
+    const np = named.properties || {};
+    for (const k of Object.keys(np)) {
+      if (k === 'id') continue;
+      if (props[k] === undefined || props[k] === '' || (k === 'name' && GENERIC_NAME_RE.test(normalizeTrailName(String(props[k] || ''))))) {
+        props[k] = np[k];
+      }
+    }
+    segmentCount += np.segment_count || 1;
+  }
+
+  props.id = selProps.id ?? selectedFeat.id;
+  props.is_aggregated = true;
+  props.segment_count = segmentCount;
+  return { type: 'Feature', geometry: { type: 'MultiLineString', coordinates: lines }, properties: props };
+}
+
 /**
  * Groups and stitches physically connected OSM way segments that belong to the same
  * continuous ski lift (aerialway) or named trail run into a single composite GeoJSON feature.
@@ -166,6 +250,7 @@ export function aggregateConnectedTrailFeatures(
   clickedLngLat?: [number, number]
 ): any {
   if (!selectedFeat || !selectedFeat.geometry) return selectedFeat;
+  const allList: any[] = Array.isArray(allFeatures) ? allFeatures : Array.from(allFeatures);
 
   const geomType = selectedFeat.geometry.type;
   if (geomType !== 'LineString' && geomType !== 'MultiLineString') {
@@ -197,7 +282,7 @@ export function aggregateConnectedTrailFeatures(
 
   const isGeneric =
     !normName ||
-    /^(untitled|unnamed|unknown|ski trail|mountain aerialway|lift)$/i.test(normName);
+    GENERIC_NAME_RE.test(normName);
 
   // If generic, only merge strictly touching segments (<= 15m)
   // If named, allow up to 150m to bridge intermediate stations and road crossings
@@ -207,10 +292,11 @@ export function aggregateConnectedTrailFeatures(
   const visitedIds = new Set<string>();
   if (startId) visitedIds.add(startId);
 
-  // Never aggregate unnamed/generic trails via BFS — otherwise clicking one unnamed run
+  // Never aggregate unnamed/generic trails via open BFS — otherwise clicking one unnamed run
   // at a lift junction chains into every unnamed trail across the entire ski area (e.g. Pirika).
+  // Instead, only walk through simple two-way joints and adopt the name of a named continuation.
   if (isGeneric) {
-    return selectedFeat;
+    return isLift ? selectedFeat : mergeGenericPisteChain(selectedFeat, selectedLines, allList);
   }
 
   // Filter relevant candidates
@@ -222,7 +308,7 @@ export function aggregateConnectedTrailFeatures(
   }
 
   const candidates: Candidate[] = [];
-  for (const f of allFeatures) {
+  for (const f of allList) {
     if (!f || f === selectedFeat) continue;
     const fid = String(f.properties?.id ?? f.id ?? '');
     if (startId && fid === startId) continue;
@@ -243,7 +329,7 @@ export function aggregateConnectedTrailFeatures(
 
     let isMatch = false;
     if (isGeneric) {
-      isMatch = !fNormName || /^(untitled|unnamed|unknown|ski trail|mountain aerialway|lift)$/i.test(fNormName);
+      isMatch = !fNormName || GENERIC_NAME_RE.test(fNormName);
       if (isMatch && !isLift) {
         // For unnamed pistes, difficulty must also match
         const diffA = selectedProps.difficulty || selectedProps['piste:difficulty'] || '';
@@ -341,6 +427,56 @@ export function aggregateConnectedTrailFeatures(
   };
 }
 
+/**
+ * Orders a trail's constituent ways into one continuous path by joining the nearest endpoints
+ * (starting from a true path end), so the elevation profile can be plotted against distance.
+ */
+function stitchLinesIntoPath(lines: [number, number, number?][][]): [number, number, number?][] {
+  const valid = lines.filter((l) => l && l.length >= 2);
+  if (valid.length === 0) return [];
+  if (valid.length === 1) return valid[0];
+
+  const ends = (l: [number, number, number?][]) => [l[0] as number[], l[l.length - 1] as number[]] as const;
+  const dist = (a: readonly number[], b: readonly number[]) => haversineMeters([a[0], a[1]], [b[0], b[1]]);
+
+  // Start from a way end that no other way touches (a true end of the trail)
+  let startIdx = 0;
+  let startReversed = false;
+  outer: for (let i = 0; i < valid.length; i++) {
+    for (const rev of [false, true]) {
+      const pt = rev ? ends(valid[i])[1] : ends(valid[i])[0];
+      const touched = valid.some((o, j) => j !== i && (dist(pt, ends(o)[0]) < 15 || dist(pt, ends(o)[1]) < 15));
+      if (!touched) {
+        startIdx = i;
+        startReversed = rev;
+        break outer;
+      }
+    }
+  }
+
+  const used = new Set<number>([startIdx]);
+  let path = startReversed ? [...valid[startIdx]].reverse() : [...valid[startIdx]];
+
+  while (used.size < valid.length) {
+    const tail = path[path.length - 1];
+    let best = -1;
+    let bestRev = false;
+    let bestD = Infinity;
+    for (let i = 0; i < valid.length; i++) {
+      if (used.has(i)) continue;
+      const [a, b] = ends(valid[i]);
+      const dA = dist(tail as number[], a);
+      const dB = dist(tail as number[], b);
+      if (dA < bestD) { bestD = dA; best = i; bestRev = false; }
+      if (dB < bestD) { bestD = dB; best = i; bestRev = true; }
+    }
+    if (best < 0) break;
+    used.add(best);
+    path = path.concat(bestRev ? [...valid[best]].reverse() : valid[best]);
+  }
+  return path;
+}
+
 export function analyzeTrailFeature(
   feature: any,
   map: maplibregl.Map,
@@ -377,8 +513,6 @@ export function analyzeTrailFeature(
   let totalDist3D = 0;
   let maxSlopeDeg = 0;
 
-  const rawProfile: number[] = [];
-
   for (const line of lines) {
     if (!line || line.length === 0) continue;
     let prevC: [number, number, number?] | null = null;
@@ -387,7 +521,6 @@ export function analyzeTrailFeature(
     for (let i = 0; i < line.length; i++) {
       const c = line[i];
       const z = sampleElevation(map, c, exaggeration);
-      if (z > 0 && isFinite(z)) rawProfile.push(z);
 
       if (z > maxElev) {
         maxElev = z;
@@ -448,25 +581,42 @@ export function analyzeTrailFeature(
     aspect = getAspectCardinal(descentBearing);
   }
 
-  // Orient elevation profile: downhill (high -> low) for pistes, uphill (low -> high) for lifts, downsampled to <= 40 pts
-  let elevationProfile: number[] | undefined;
-  if (rawProfile.length >= 2) {
-    const ordered = [...rawProfile];
-    const startsLower = ordered[0] < ordered[ordered.length - 1];
-    if ((!isLift && startsLower) || (isLift && !startsLower)) {
-      ordered.reverse();
-    }
-    if (ordered.length > 40) {
-      const sampled: number[] = [];
-      for (let i = 0; i < 40; i++) {
-        const idx = Math.round((i / 39) * (ordered.length - 1));
-        sampled.push(ordered[idx]);
+  // Elevation profile against distance along the (stitched) trail, oriented downhill for pistes
+  // and uphill for lifts. Distance is 3D, matching the Len stat.
+  let profilePoints: Array<[number, number]> | undefined;
+  {
+    const path = stitchLinesIntoPath(lines);
+    const pts: Array<[number, number]> = [];
+    let cum = 0;
+    let prev: [number, number, number?] | null = null;
+    let prevZ = 0;
+    for (const c of path) {
+      const z = sampleElevation(map, c, exaggeration);
+      if (!(z > 0 && isFinite(z))) continue;
+      if (prev) {
+        const d2 = haversineMeters([prev[0], prev[1]], [c[0], c[1]]);
+        cum += Math.hypot(d2, z - prevZ);
       }
-      elevationProfile = sampled;
-    } else {
-      elevationProfile = ordered;
+      pts.push([cum, z]);
+      prev = c;
+      prevZ = z;
+    }
+    if (pts.length >= 2) {
+      const total = pts[pts.length - 1][0];
+      const startsLower = pts[0][1] < pts[pts.length - 1][1];
+      let ordered = pts;
+      if ((!isLift && startsLower) || (isLift && !startsLower)) {
+        ordered = pts.map(([d, z]) => [total - d, z] as [number, number]).reverse();
+      }
+      if (ordered.length > 80) {
+        const sampled: Array<[number, number]> = [];
+        for (let i = 0; i < 80; i++) sampled.push(ordered[Math.round((i / 79) * (ordered.length - 1))]);
+        ordered = sampled;
+      }
+      profilePoints = ordered;
     }
   }
+  const elevationProfile = profilePoints ? profilePoints.map(([, z]) => z) : undefined;
 
   return {
     id: String(p.id ?? feature.id ?? Math.random()),
@@ -490,6 +640,7 @@ export function analyzeTrailFeature(
     maxSlopeDeg: maxSlopeDeg > 0 ? Math.round(maxSlopeDeg) : undefined,
     aspect,
     elevationProfile,
+    profilePoints,
     anchorLngLat: clickedLngLat,
     feature,
     segmentCount: p.segment_count || (lines.length > 1 ? lines.length : undefined),

@@ -163,7 +163,7 @@ for (const f of data.features) {
 
     if (ownIds && tid && ownIds.has(tid)) {
       ownLifts.push(span);
-    } else if (tid && !claimedByValidDownhill.has(tid) && isVoronoiNearest(p.id, refCoord, [low[0], low[1]])) {
+    } else if (tid && !claimedByValidDownhill.has(tid) && isVoronoiNearest(p.id, refCoord as [number, number], [low[0], low[1]])) {
       fallbackLifts.push(span);
     }
   }

@@ -120,6 +120,8 @@ export interface TrailInspectionData {
   maxSlopeDeg?: number;
   aspect?: string;
   elevationProfile?: number[];
+  /** [distance along trail in metres, elevation in metres], ordered downhill (pistes) or uphill (lifts) */
+  profilePoints?: Array<[number, number]>;
   anchorLngLat: [number, number];
   feature?: any;
   segmentCount?: number;

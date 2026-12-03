@@ -40,6 +40,18 @@ export function formatDistance(km: number | null | undefined, unitsMetric: boole
   return `${mi} mi`;
 }
 
+/** Run length with enough precision for short trails (ft / m below 1 mi / 1 km). */
+export function formatRunLength(meters: number | null | undefined, unitsMetric: boolean = false): string {
+  if (meters === null || meters === undefined || !isFinite(meters) || meters <= 0) return '—';
+  if (unitsMetric) {
+    if (meters < 1000) return `${Math.round(meters / 10) * 10} m`;
+    return `${(Math.round(meters / 100) / 10).toLocaleString()} km`;
+  }
+  const feet = meters * 3.28084;
+  if (feet < 5280) return `${(Math.round(feet / 50) * 50).toLocaleString()} ft`;
+  return `${(Math.round((feet / 5280) * 10) / 10).toLocaleString()} mi`;
+}
+
 export function formatCoords(lat: number, lng: number): string {
   const latStr = `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? 'N' : 'S'}`;
   const lngStr = `${Math.abs(lng).toFixed(1)}°${lng >= 0 ? 'E' : 'W'}`;

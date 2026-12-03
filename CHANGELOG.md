@@ -1,6 +1,15 @@
 ## [Unreleased]
 
 ### Fixed
+- **Split Trails Now Select as One (Unnamed Half + Named Half, e.g. Jani's at Snowbasin)**:
+  - **What was wrong**: OSM mappers often name only one of two joined ways. The unnamed half was tagged `Unnamed Trail`, which `aggregateConnectedTrailFeatures()` did not recognise as generic (its regex required an exact match), so it was treated as a real name that nothing else shared. Clicking the lower half of Jani's selected only that piece, labelled "Ski Trail", 0.1 mi. Generic names also returned immediately (the earlier Pirika guard), so no merge could happen anyway.
+  - **The fix** (`src/utils/trailAnalysis.ts`): one shared `GENERIC_NAME_RE` (`unnamed*`, `untitled*`, `unknown*`, `ski trail`, …). An unnamed piste now extends only through simple two-way joints (exactly one other piste within 15 m of that end); a junction where several runs meet still stops the walk, so Pirika-style chaining stays prevented. If the walk reaches a named way, that whole named trail is merged and its name adopted. Run on Snowbasin: 28 unnamed ways, 10 merged.
+  - **Limit**: this joins ways that touch. A true gap in the data (ends > 15 m apart) is not bridged.
+
+### Changed
+- **Trail Elevation Profile Now Plots Elevation Against Distance with Labelled Axes (`TrailProfileCard`)**: y axis labels the top elevation, base elevation and vertical drop; x axis runs 0 → half → full run length. Previously the line was sampled by vertex index (not distance) and had no axes. Added `profilePoints` (distance m, elevation m) to `TrailInspectionData`, built from the stitched, downhill-oriented path (3D distance, matching the Len stat), and `formatRunLength()` so short runs read in ft / m instead of rounding to 0.1 mi.
+
+### Fixed
 - **Resolved Stacked Pins Between Super-Domains, Member Resorts, Satellites and Duplicate Records (Europe)**:
   - **What was wrong**: After the neighbor-bleed fix, 37 European downhill pairs still sat within 150 m (18 within 30 m). OpenSkiData stores super-domains (*Paradiski*, *Les Trois Vallées*, *Ski amadé*, *Ski Arlberg*…) as relations containing every member resort's lifts, so each umbrella snapped onto the same base lift as its member. *Cortina d'Ampezzo*'s relation also swallowed the *Auronzo* valley chairs 20 km east, pinning Cortina at Auronzo. A few same-place duplicate records existed.
   - **The fix** (`scripts/resolve_overlapping_ski_area_pins.ts`): named super-domains are pinned at the centre of their own lift network; member resorts keep their own base hub; larger entries that swallowed a satellite are re-snapped on lifts the satellite does not own (Cortina → `[12.12071, 46.53469]`, Cortina town); 4 duplicate records removed (`Master Ski`, `Klausberg - Monte Chiusetta…`, curly-apostrophe `Cortina d’Ampezzo`, a 0-lift `Ski Arlberg` fragment) plus zero-infrastructure ghost `Małego Króla`. 16 pins moved. Orphaned `public/data/trails/<id>.json` files for the removed ids were left in place.
