@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **Snapped 4,108 Downhill Ski Area Markers Worldwide to Their Main Base-Lift Cluster**:
+  - **What was wrong**: OpenSkiData resort pins were placed at arbitrary mid-mountain polygon centroids, and several curated flagship pins (e.g., *Crystal Mountain, WA*) pointed to the summit instead of the base lodge/village.
+  - **The fix**: Created and ran `scripts/snap_resorts_to_base_lifts.ts` across `public/data/global_ski_areas.json` using the 3D lift geometries in `public/data/trails/*.json`. For each downhill resort, the script isolates true base-area lift terminals (within 120 m vertical of the lowest lift base and 6 km of the resort) and anchors the marker at the weighted centroid of the densest base-lift cluster (prioritizing trams, gondolas, and chairlifts)—snapping 4,108 resorts globally (e.g., *Crystal Mountain* → base lodge `[-121.47479, 46.93414]`, *Whistler Blackcomb* → Whistler Village `[-122.95376, 50.11301]`, *Jackson Hole* → Teton Village Tram base `[-110.82827, 43.58873]`).
+
+### Fixed
 - **Anchored Flagship Resort Markers at Base Village Coordinates (Whistler Blackcomb & 70 Flagships)**:
   - **What was wrong**: `scripts/unify_ski_areas_catalog.ts` kept the OpenSkiData polygon centroid coordinates when merging `GLOBAL_SKI_ATLAS` onto OpenSkiData IDs, placing markers like *Whistler Blackcomb* in mid-mountain/random spots instead of the base village.
   - **The fix**: Updated `scripts/unify_ski_areas_catalog.ts` to write the curated base lodge/village `[r.lng, r.lat]` onto `geometry.coordinates`, `properties.lng`, and `properties.lat`, re-ran unification (`Whistler Blackcomb` → `[-122.9574, 50.1163]`), and restored `isCuratedBase = !!resort.is_flagship` in `src/App.tsx`.
