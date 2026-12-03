@@ -1,6 +1,12 @@
 ## [Unreleased]
 
 ### Fixed
+- **Resolved Stacked Pins Between Super-Domains, Member Resorts, Satellites and Duplicate Records (Europe)**:
+  - **What was wrong**: After the neighbor-bleed fix, 37 European downhill pairs still sat within 150 m (18 within 30 m). OpenSkiData stores super-domains (*Paradiski*, *Les Trois Vallées*, *Ski amadé*, *Ski Arlberg*…) as relations containing every member resort's lifts, so each umbrella snapped onto the same base lift as its member. *Cortina d'Ampezzo*'s relation also swallowed the *Auronzo* valley chairs 20 km east, pinning Cortina at Auronzo. A few same-place duplicate records existed.
+  - **The fix** (`scripts/resolve_overlapping_ski_area_pins.ts`): named super-domains are pinned at the centre of their own lift network; member resorts keep their own base hub; larger entries that swallowed a satellite are re-snapped on lifts the satellite does not own (Cortina → `[12.12071, 46.53469]`, Cortina town); 4 duplicate records removed (`Master Ski`, `Klausberg - Monte Chiusetta…`, curly-apostrophe `Cortina d’Ampezzo`, a 0-lift `Ski Arlberg` fragment) plus zero-infrastructure ghost `Małego Króla`. 16 pins moved. Orphaned `public/data/trails/<id>.json` files for the removed ids were left in place.
+  - **Known remaining**: 2 pairs under 30 m (`Bukovka`/`Josefův Důl`, `Przełęcz Sokola`/`Górnik (Rzeczka)`), both tiny adjacent hills with overlapping lift data.
+
+### Fixed
 - **Eliminated Neighbor-Bleed & Mid-Mountain Lodge Mis-Snapping on Downhill Resort Pins (`Timberline`, `Mt. Hood Meadows`, `Aspen`, and 1,100+ Neighboring Resorts)**:
   - **What was wrong**:
     1. *6 km Viewport Neighbor-Bleed*: `scripts/snap_resorts_to_base_lifts.ts` (`0402d5db`) read wide viewport-context files (`public/data/trails/<id>.json`) without scoping lifts to `data_pipeline/trails.db`'s `resort_trails` relation table. Any ski resort within 6 km of a lower-elevation neighbor had its pin hijacked onto the lower neighbor's base lifts—stacking *Timberline Lodge Ski Area* directly onto *Mt. Hood Skibowl* (`[-121.7603, 45.29647]`), stacking *Aspen Mountain* + *Aspen Highlands* + *Buttermilk* onto Buttermilk, and collapsing `1,138` resorts across `457` shared coordinates worldwide.
