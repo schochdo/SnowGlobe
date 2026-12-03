@@ -3665,7 +3665,7 @@ export default function App() {
           isMobile
             ? 'left-[max(12px,env(safe-area-inset-left,0px))]'
             : leftDockOpen
-            ? 'left-[calc(max(0px,env(safe-area-inset-left,0px))+408px)]'
+            ? 'left-[calc(max(0px,env(safe-area-inset-left,0px))+356px)] lg:left-[calc(max(0px,env(safe-area-inset-left,0px))+420px)]'
             : 'left-[calc(max(12px,env(safe-area-inset-left,0px))+24px)]'
         } z-20 flex items-start gap-2 transition-[left,opacity] duration-200 ease-out select-none ${
           mobileSheetState === 'full' ? 'opacity-0 pointer-events-none' : 'opacity-100'

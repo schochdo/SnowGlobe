@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Defaulted Mini-Map (`RegionalLocator`) to `Region` & Matched Open-Dock Spacing**:
+  - **What was wrong**: `RegionalLocator` initialized its zoom preset from startup globe zoom (`mapZoom < 3.0` → `'global'`) instead of defaulting to `'regional'`. Additionally, when `LeftDock` was open (`384px + 20px` pull tab = `404px`), `RegionalLocator` sat at `left: 408px` (only `4px` gap) instead of matching the `16px` gap when collapsed (`36px`).
+  - **The fix**: Defaulted `locatorZoomPreset` to `'regional'` in `src/components/map/RegionalLocator.tsx` and updated `RegionalLocator`'s open-dock offset in `src/App.tsx` to `356px` (`md`) / `420px` (`lg`), maintaining a consistent `16px` margin from the pull tab in both states.
+
 ### Refactor
 - **Moved 2D/3D Projection Toggle into `BasemapMenu` Basemap Tab**:
   - Removed the standalone 2D/3D globe button from `TopNavBar` (`src/components/header/TopNavBar.tsx`) to keep the top header minimal, and added a `Projection` (`3D Globe` | `2D Flat`) segmented selector inside the Basemap tab of `src/components/map/BasemapMenu.tsx`.
