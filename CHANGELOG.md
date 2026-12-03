@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+### Refactor
+- **Unified Ski Area Catalog (Eliminated Competing Curated vs. Global Lists & Runtime Deduplication)**:
+  - **What was wrong**: Loading `GLOBAL_SKI_ATLAS` + `HELI_CAT_OPERATIONS` in TypeScript alongside `public/data/global_ski_areas.json` required runtime spatial/token deduplication (`isDuplicateAgainstCurated`) and parallel map-source filtering—causing duplicate-suppression bugs (like the 20 hidden ski areas) and bloated the client JS bundle.
+  - **What changed**:
+    - Added build-time unification script `scripts/unify_ski_areas_catalog.ts` and merged all `GLOBAL_SKI_ATLAS` overrides (71 merged directly onto their OpenSkiData SHA-1 IDs so trail files link automatically + 5 standalone) and all 111 `HELI_CAT_OPERATIONS` into `public/data/global_ski_areas.json` (`5,631` unified records) with `is_flagship: true`.
+    - Removed runtime `GLOBAL_SKI_ATLAS` / `HELI_CAT_OPERATIONS` imports and runtime `isDuplicateAgainstCurated` deduplication from `src/services/resorts/resortCatalog.ts`, `src/services/resorts/resortFiltering.ts`, and `src/App.tsx`.
+
 ### Fixed
 - **Prevented Curated Heli/Cat Operators from Suppressing Lift-Served Downhill & Nordic Ski Areas (Silverton Mountain & Global)**:
   - **What was wrong**: `isDuplicateAgainstCurated()` (`src/services/resorts/deduplication.ts`) deduplicated `global_ski_areas.json` against `[...GLOBAL_SKI_ATLAS, ...HELI_CAT_OPERATIONS]` without checking `category`. Any non-curated lift-served downhill resort or nordic center within 800 m–15 km of a curated `heli_cat` base with matching name tokens (such as *Silverton Mountain* next to *Silverton Mountain Heli & Guided*) was silently dropped from the catalog, hiding both its map marker and its static trail file (`public/data/trails/c1e3e5942014417c1872f2bf705b955779841e78.json`).

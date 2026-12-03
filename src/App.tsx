@@ -106,8 +106,6 @@ import {
   fetchLiveWeatherBatch,
   isWeatherCircuitTripped,
 } from './services/weather';
-import { GLOBAL_SKI_ATLAS } from './data/resorts';
-import { HELI_CAT_OPERATIONS } from './data/heliCat';
 
 export {
   formatSnow,
@@ -127,8 +125,6 @@ export {
   getResortStats,
   getResortWebsite,
   getCategoryBadge,
-  GLOBAL_SKI_ATLAS,
-  HELI_CAT_OPERATIONS,
 };
 
 /* =========================================================================
@@ -445,7 +441,7 @@ export default function App() {
 
   // Global Points Ref & Features
   const [showGlobalPoints, setShowGlobalPoints] = useState(true);
-  const [categoryCounts, setCategoryCounts] = useState({ downhill: 6955, nordic: 5276, heli_cat: HELI_CAT_OPERATIONS.length, touring: 0 });
+  const [categoryCounts, setCategoryCounts] = useState({ downhill: 0, nordic: 0, heli_cat: 0, touring: 0 });
   const allGlobalFeaturesRef = useRef<any[]>([]);
   const globalFeaturesRef = useRef<any[]>([]);
   const touringManifestRef = useRef<Set<string> | null>(null);
@@ -1062,9 +1058,6 @@ export default function App() {
         const gFeat = allGlobalFeaturesRef.current?.find((f) => f.properties?.id === resortId);
         if (gFeat) {
           category = gFeat.properties?.category;
-        } else {
-          const atlasResort = GLOBAL_SKI_ATLAS.find((r) => r.id === resortId);
-          if (atlasResort) category = atlasResort.category;
         }
       }
       category = category || 'downhill';
@@ -1149,20 +1142,7 @@ export default function App() {
     if (!apiSuccess) {
       let matchedAny = false;
 
-      // 1. Curated flagships
-      for (const r of GLOBAL_SKI_ATLAS) {
-        if (r.lat >= south - 0.12 && r.lat <= north + 0.12 && r.lng >= west - 0.12 && r.lng <= east + 0.12) {
-          const cat = r.category || 'downhill';
-          if (cat === 'nordic' && !showNordic) continue;
-          if (cat === 'downhill' && !showDownhill) continue;
-          if (cat === 'heli_cat' && !showHeliCat) continue;
-          if (cat === 'touring' && !showTouring) continue;
-          fetchResortStaticTrails(r.id, cat);
-          matchedAny = true;
-        }
-      }
-
-      // 2. All 6,592 global ski areas worldwide
+      // All unified ski areas worldwide (including merged flagships)
       if (allGlobalFeaturesRef.current && allGlobalFeaturesRef.current.length > 0) {
         for (const f of allGlobalFeaturesRef.current) {
           const pt = f.geometry?.coordinates;
@@ -1321,9 +1301,15 @@ export default function App() {
      Protected by 24-hour cache TTL and 24-hour circuit breaker.
      ========================================================================= */
 
+  const weatherPrefetchedRef = useRef(false);
+
   useEffect(() => {
+    if (weatherPrefetchedRef.current) return;
+    const allResorts = resorts.filter((r) => r.is_flagship);
+    if (allResorts.length === 0) return;
+    weatherPrefetchedRef.current = true;
+
     let cancelled = false;
-    const allResorts = [...GLOBAL_SKI_ATLAS, ...HELI_CAT_OPERATIONS];
     const BATCH = 40;
 
     async function prefetchAll() {
@@ -1353,7 +1339,7 @@ export default function App() {
     prefetchAll();
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [resorts]);
 
   // Secondary viewport/directory weather prefetch for non-curated resorts
   const fetchedWeatherIdsRef = useRef<Set<string>>(new Set());
@@ -1999,24 +1985,8 @@ export default function App() {
         console.warn('setSourceTileLodParams error:', e);
       }
 
-      // Vector Layers Subsystem: Trails, Boundaries, Curated & Global Resorts, Summits & Lookouts
-      const curatedFeatures = [...GLOBAL_SKI_ATLAS, ...HELI_CAT_OPERATIONS].map((r) => ({
-        type: 'Feature',
-        geometry: { type: 'Point', coordinates: [r.lng, r.lat] },
-        properties: {
-          id: r.id,
-          name: r.name,
-          category: r.category || 'downhill',
-          primary_pass: r.pass_networks?.[0] || 'Independent',
-          pass_color: r.category === 'heli_cat' ? '#C85A32' : r.category === 'touring' ? '#D97706' : (PASS_COLORS[r.pass_networks?.[0] || 'Independent'] || '#8A847C'),
-          vertical_ft: r.vertical_drop_ft || 0,
-          vertical_drop_ft: r.vertical_drop_ft || 0,
-          skiable_acres: r.skiable_acres || 0,
-          equiv_size_acres: getEquivalentResortSize(r),
-          trail_km: r.trail_km || null,
-          trail_mi: r.trail_mi || null,
-        },
-      }));
+      // Vector Layers Subsystem: Trails, Boundaries, Unified Resorts, Summits & Lookouts
+      const curatedFeatures: any[] = [];
 
       registerAllVectorLayers(map, {
         showDownhill,
@@ -3122,7 +3092,7 @@ export default function App() {
     // Global ski areas & heli/cat operations are already centered on the lodge or mountain polygon centroid.
     let targetCenter: [number, number] = [resort.lng, resort.lat];
     if (!isNordic && !isHeliCat) {
-      const isCuratedBase = GLOBAL_SKI_ATLAS.some((g) => g.id === resort.id);
+      const isCuratedBase = !!resort.is_flagship && !/^[0-9a-f]{40}$/.test(resort.id);
       if (isCuratedBase) {
         const vert = Math.max(resort.vertical_drop_ft || 1500, 500);
         const midpointKm = Math.min(1.6, Math.max(0.5, (vert * 0.3048) / (2 * Math.tan(22 * Math.PI / 180)) / 1000));

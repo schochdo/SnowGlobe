@@ -69,6 +69,8 @@ export interface SkiResort {
   activities?: ('downhill' | 'nordic' | 'heli_cat' | 'touring')[];
   operation_type?: 'resort' | 'nordic_center' | 'cat_ski' | 'heli_ski';
   tenure_acres?: number;
+  is_flagship?: boolean;
+  curated_id?: string;
   lift_count?: number | null;
   run_count?: number | null;
   is_closed?: boolean;
