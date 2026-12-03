@@ -507,7 +507,7 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                             value={terrainOverlayOpacity}
                             onChange={(e) => onChangeTerrainOverlayOpacity(parseFloat(e.target.value))}
                             style={{
-                              background: `linear-gradient(to right, #2B5B84 0%, #2B5B84 ${pct}%, #D6D0C2 ${pct}%, #D6D0C2 100%)`,
+                              background: `linear-gradient(to right, #1C1B18 0%, #1C1B18 ${pct}%, #D6D0C2 ${pct}%, #D6D0C2 100%)`,
                             }}
                             className="w-full tufte-slider cursor-pointer"
                             aria-label="Terrain overlay opacity"
@@ -592,7 +592,7 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                           value={terrainExaggeration}
                           onChange={(e) => onChangeTerrainExaggeration(parseFloat(e.target.value))}
                           style={{
-                            background: `linear-gradient(to right, #2B5B84 0%, #2B5B84 ${pct}%, #D6D0C2 ${pct}%, #D6D0C2 100%)`,
+                            background: `linear-gradient(to right, #1C1B18 0%, #1C1B18 ${pct}%, #D6D0C2 ${pct}%, #D6D0C2 100%)`,
                           }}
                           className="w-full tufte-slider cursor-pointer"
                           aria-label="3D terrain relief vertical exaggeration multiplier"

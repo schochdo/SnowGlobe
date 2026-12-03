@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **Matched Layers Sliders Fill Color to Editorial Ink Black (`#1C1B18`)**:
+  - **What was wrong**: The Terrain Relief Multiplier and Terrain Overlay Opacity sliders in `src/components/map/BasemapMenu.tsx` used a blue (`#2B5B84`) active fill bar instead of matching the rest of the app's charcoal/black (`#1C1B18`) sliders.
+  - **The fix**: Updated both slider track gradients in `BasemapMenu.tsx` from `#2B5B84` to `#1C1B18`.
+
+### Fixed
 - **Elevated OpenFreeMap Vector Labels Above Ski Trails & Lifts**:
   - **What was wrong**: `osm-vector-place-label`, `osm-vector-road-label`, and `osm-vector-water-label` were created in `createMapStyle()` before `registerAllVectorLayers()`, causing town/village labels (like *Mountain Village*) to render behind pistes and aerial lifts.
   - **The fix**: Called `map.moveLayer()` on those 3 OpenFreeMap symbol layers at the end of `registerAllVectorLayers()` (`src/layers/index.ts`) so vector place, road, and water labels always render cleanly above trail and lift lines.
