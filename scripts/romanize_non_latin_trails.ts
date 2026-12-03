@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
+// @ts-ignore - untyped offline romanizer
 import Kuroshiro from 'kuroshiro';
+// @ts-ignore - untyped offline romanizer
 import KuromojiAnalyzer from 'kuroshiro-analyzer-kuromoji';
 
 const TRAILS_DIR = path.resolve(process.cwd(), 'public/data/trails');
@@ -60,6 +62,8 @@ function transliterateHangul(str: string): string {
 
 function titleCaseRomaji(s: string): string {
   return s
+    // Insert clean word breaks before common katakana ski loanwords when concatenated
+    .replace(/([a-z\u0100-\u017F])(kōsu|gerende|rifuto|gondora|kuwaddo|pea|roppuwei|rōpuwei)/gi, '$1 $2')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/(^|[\s\-/])([a-z\u0100-\u017F])/g, (_, sep, ch) => sep + ch.toUpperCase());
@@ -151,6 +155,27 @@ async function main() {
         p.name = next;
         changed = true;
         namesUpdated++;
+      }
+
+      // Compute full Hepburn romaji for Japanese names (shown as quiet subtitle in TrailProfileCard)
+      if (HAS_JAPANESE.test(p.name)) {
+        const parenMatch = p.name.match(/\(([^)]+)\)$/);
+        const jpSource = parenMatch && HAS_JAPANESE.test(parenMatch[1]) ? parenMatch[1] : p.name;
+        const romCacheKey = `__jp_rom__:${jpSource}`;
+        let fullRomaji = cache.get(romCacheKey);
+        if (fullRomaji === undefined) {
+          try {
+            const rawRom = await kuroshiro.convert(jpSource, { to: 'romaji', mode: 'spaced', romajiSystem: 'hepburn' });
+            fullRomaji = titleCaseRomaji(rawRom);
+          } catch {
+            fullRomaji = '';
+          }
+          cache.set(romCacheKey, fullRomaji);
+        }
+        if (fullRomaji && p.romaji !== fullRomaji) {
+          p.romaji = fullRomaji;
+          changed = true;
+        }
       }
     }
 

@@ -471,6 +471,7 @@ export function analyzeTrailFeature(
   return {
     id: String(p.id ?? feature.id ?? Math.random()),
     name,
+    romaji: typeof p.romaji === 'string' && p.romaji.trim() ? p.romaji.trim() : undefined,
     kind: isLift ? 'lift' : 'piste',
     difficulty: p.difficulty || p['piste:difficulty'],
     aerialway: p.aerialway || p.lift_type,

@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Feat
+- **Added Full Japanese Hepburn Romaji Subtitles in `TrailProfileCard`**:
+  - Extended `scripts/romanize_non_latin_trails.ts` to store a `romaji` property on Japanese trail and lift features across 462 resort trail files (e.g., `Rainbow (レインボーコース)` → `Reinbō Kōsu`, `Kurobishi (黒菱ゲレンデ)` → `Kuro Hishi Gerende`, `Rīzengurātokōsu (リーゼングラートコース)` → `Rīzengurāto Kōsu`).
+  - Wired `romaji` through `TrailInspectionData` (`src/types/index.ts`, `src/utils/trailAnalysis.ts`) and rendered it as a quiet italic subtitle inside `src/components/map/TrailProfileCard.tsx` while keeping map labels compact.
+
+### Feat
 - **Romanized & Formatted 15,533 Non-Latin Trail & Lift Names Across 635 Resorts Worldwide**:
   - Created and ran `scripts/romanize_non_latin_trails.ts` (using offline `kuroshiro` + `kuromoji` for Japanese Hepburn romaji, plus Cyrillic, Greek, and Korean Hangul transliteration) across `public/data/trails/*.json`.
   - Reformatted comma-joined bilingual names (e.g., `黒菱ゲレンデ, Kurobishi` → `Kurobishi (黒菱ゲレンデ)`) and romanized pure non-Latin names (e.g., `リーゼングラートコース` → `Rīzengurātokōsu (リーゼングラートコース)`) so English/romaji appears first while preserving the original local script in parentheses, with zero runtime bundle overhead.

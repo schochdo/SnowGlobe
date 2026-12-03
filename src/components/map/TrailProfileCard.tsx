@@ -141,6 +141,11 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
           <h3 className="font-serif font-bold text-base text-stone-900 tracking-tight leading-snug line-clamp-2">
             {trail.name}
           </h3>
+          {trail.romaji && (
+            <div className="text-[11px] italic text-stone-500 leading-tight">
+              {trail.romaji}
+            </div>
+          )}
         </div>
         <button
           onClick={onClose}

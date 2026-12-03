@@ -101,6 +101,7 @@ export interface PisteFeature {
 export interface TrailInspectionData {
   id: string;
   name: string;
+  romaji?: string;
   kind: 'piste' | 'lift';
   difficulty?: string;
   aerialway?: string;
