@@ -3276,9 +3276,6 @@ export default function App() {
     handleDeselectTrail();
     setSelectedResortId(null);
     setPanelView('directory');
-    if (isPhoneViewport()) {
-      setMobileSheetState('peek');
-    }
     try {
       window.history.replaceState({}, '', window.location.pathname);
     } catch {

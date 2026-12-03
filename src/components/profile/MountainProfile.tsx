@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Globe, ExternalLink, Snowflake } from 'lucide-react';
+import { ArrowLeft, Globe, ExternalLink, Snowflake } from 'lucide-react';
 import type { SkiResort } from '../../types';
 import { formatSnow, formatVert, formatAcres, formatDistance } from '../../utils/formatters';
 import {
@@ -37,6 +37,18 @@ export const MountainProfile: React.FC<MountainProfileProps> = ({
     <div className="flex flex-col h-full min-h-0 bg-[#F7F4ED] overflow-hidden">
       {/* Mountain Profile Header */}
       <div className="p-3.5 border-b border-[#D6D0C2] bg-[#FAF8F3] shrink-0">
+        <div className="mb-2">
+          <button
+            type="button"
+            onClick={onDeselect}
+            className="inline-flex items-center gap-1 px-2 py-1 -ml-2 text-xs font-bold text-[#1C1B18] hover:bg-[#EFECE4] rounded-md transition-colors cursor-pointer"
+            title="Back to directory"
+            aria-label="Back to directory"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back</span>
+          </button>
+        </div>
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#5C5852] font-medium leading-tight">
@@ -45,15 +57,6 @@ export const MountainProfile: React.FC<MountainProfileProps> = ({
             <h2 className="text-lg font-bold text-[#1C1B18] tracking-tight mt-0.5 break-words leading-snug">
               {resort.name}
             </h2>
-          </div>
-          <div className="flex items-center gap-1 shrink-0 -mr-1 -mt-0.5">
-            <button
-              onClick={onDeselect}
-              className="p-1 hover:bg-[#EFECE4] text-[#8A847C] hover:text-[#1C1B18] rounded-md transition-colors cursor-pointer"
-              title="Close profile"
-            >
-              <X className="w-4 h-4" />
-            </button>
           </div>
         </div>
 

@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Resort Profile `← Back` Navigation Keeps Panel Open**:
+  - **What was wrong**: Clicking the `×` button in `MountainProfile` (`src/components/profile/MountainProfile.tsx`) called `handleDeselectResort()` in `src/App.tsx`, which collapsed the entire `MobileSheet` to `'peek'` instead of returning to the directory list.
+  - **The fix**: Replaced the `×` close icon with a consistent `← Back` button in `MountainProfile.tsx` and removed `setMobileSheetState('peek')` from `handleDeselectResort()`, so navigating back from resort details keeps the directory panel open (while swipe-down and tap-outside still dismiss the sheet).
+
 ### Feat & Fixed
 - **OpenFreeMap Vector `OpenStreetMap` Basemap, Restored `Esri World Topo`, and Removed Redundant `Clean OSM`**:
   - **What was wrong**: Switching `osm-tiles` and `topo-tiles` to CARTO `light_nolabels`/`voyager_nolabels` made `OpenStreetMap`, `Clean OSM`, and `Alpine Topo` look nearly identical while stripping out useful road, town, water, and topographic contour detail.
