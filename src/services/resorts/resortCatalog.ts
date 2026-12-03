@@ -96,7 +96,12 @@ export async function fetchGlobalSkiAreas(): Promise<GlobalSkiAreasResult> {
     const gClean = cleanNameForMatching(pName);
     const gTokens = getSignificantTokens(pName);
 
-    if (isDuplicateAgainstCurated({ cleanName: gClean, tokens: gTokens, lat: pLat, lng: pLng }, curatedIndex)) {
+    if (
+      isDuplicateAgainstCurated(
+        { cleanName: gClean, tokens: gTokens, lat: pLat, lng: pLng, category: p.category || 'downhill' },
+        curatedIndex
+      )
+    ) {
       continue;
     }
 

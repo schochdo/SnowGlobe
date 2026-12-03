@@ -28,6 +28,7 @@ export interface CuratedResortSeed {
   tokens: string[];
   lat: number;
   lng: number;
+  category: string;
 }
 
 export interface GlobalSkiAreasResult {

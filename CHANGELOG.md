@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **Prevented Curated Heli/Cat Operators from Suppressing Lift-Served Downhill & Nordic Ski Areas (Silverton Mountain & Global)**:
+  - **What was wrong**: `isDuplicateAgainstCurated()` (`src/services/resorts/deduplication.ts`) deduplicated `global_ski_areas.json` against `[...GLOBAL_SKI_ATLAS, ...HELI_CAT_OPERATIONS]` without checking `category`. Any non-curated lift-served downhill resort or nordic center within 800 m–15 km of a curated `heli_cat` base with matching name tokens (such as *Silverton Mountain* next to *Silverton Mountain Heli & Guided*) was silently dropped from the catalog, hiding both its map marker and its static trail file (`public/data/trails/c1e3e5942014417c1872f2bf705b955779841e78.json`).
+  - **The fix**: Added `category` to `CuratedResortSeed` (`src/services/resorts/types.ts`), populated it in `buildCuratedSeedIndex()`, and scoped `isDuplicateAgainstCurated()` strictly to same-category matches (`cr.category === gCategory`) in `deduplication.ts` and `resortCatalog.ts`.
+
+### Fixed
 - **Resort Profile `← Back` Navigation Keeps Panel Open**:
   - **What was wrong**: Clicking the `×` button in `MountainProfile` (`src/components/profile/MountainProfile.tsx`) called `handleDeselectResort()` in `src/App.tsx`, which collapsed the entire `MobileSheet` to `'peek'` instead of returning to the directory list.
   - **The fix**: Replaced the `×` close icon with a consistent `← Back` button in `MountainProfile.tsx` and removed `setMobileSheetState('peek')` from `handleDeselectResort()`, so navigating back from resort details keeps the directory panel open (while swipe-down and tap-outside still dismiss the sheet).

@@ -8,7 +8,9 @@ import { cleanNameForMatching, getSignificantTokens } from '../../utils/classifi
 /**
  * Builds an optimized lookup index of curated seed resorts for O(N) duplicate suppression
  */
-export function buildCuratedSeedIndex(curatedResorts: Array<{ id: string; name: string; lat: number; lng: number }>): CuratedResortSeed[] {
+export function buildCuratedSeedIndex(
+  curatedResorts: Array<{ id: string; name: string; lat: number; lng: number; category?: string }>
+): CuratedResortSeed[] {
   return curatedResorts.map((r) => ({
     id: r.id,
     name: r.name.toLowerCase().trim(),
@@ -16,20 +18,25 @@ export function buildCuratedSeedIndex(curatedResorts: Array<{ id: string; name: 
     tokens: getSignificantTokens(r.name),
     lat: r.lat,
     lng: r.lng,
+    category: r.category || 'downhill',
   }));
 }
 
 /**
  * High-performance spatial & token duplicate detection.
- * Checks coordinate proximity (<800m), vicinity (<15km) substring match, and token similarity.
+ * Checks coordinate proximity (<800m), vicinity (<15km) substring match, and token similarity
+ * strictly within the same operating category so heli/cat bases never suppress downhill or nordic areas.
  */
 export function isDuplicateAgainstCurated(
-  candidate: { cleanName: string; tokens: string[]; lat: number; lng: number },
+  candidate: { cleanName: string; tokens: string[]; lat: number; lng: number; category?: string },
   curatedIndex: CuratedResortSeed[]
 ): boolean {
-  const { cleanName: gClean, tokens: gTokens, lat: pLat, lng: pLng } = candidate;
+  const { cleanName: gClean, tokens: gTokens, lat: pLat, lng: pLng, category: gCategory = 'downhill' } = candidate;
 
   for (const cr of curatedIndex) {
+    if (cr.category !== gCategory) {
+      continue;
+    }
     const dist = Math.hypot(pLat - cr.lat, pLng - cr.lng);
 
     // 1. Extreme proximity: coordinate pin within ~800m
