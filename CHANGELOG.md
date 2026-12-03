@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Fixed
+- **Normalized All-Lowercase & ALL-CAPS Resort, Trail & Lift Names Worldwide**:
+  - Created and ran Unicode-aware `scripts/normalize_name_casing.ts` across `public/data/global_ski_areas.json` and `public/data/trails/*.json`, fixing **5 resort names** (e.g., `yanaizu onsen ski area` → `Yanaizu Onsen Ski Area`, `ARAI SNOW RESORT` → `Arai Snow Resort`) and **2,198 trail & lift names across 529 resort trail files** (e.g., `dětský vlek` → `Dětský Vlek`, `chute` → `Chute`) while preserving acronyms, Roman numerals, parenthetical local scripts, and lowercase particles.
+
 ### Feat
 - **Added Full Japanese Hepburn Romaji Subtitles in `TrailProfileCard`**:
   - Extended `scripts/romanize_non_latin_trails.ts` to store a `romaji` property on Japanese trail and lift features across 462 resort trail files (e.g., `Rainbow (レインボーコース)` → `Reinbō Kōsu`, `Kurobishi (黒菱ゲレンデ)` → `Kuro Hishi Gerende`, `Rīzengurātokōsu (リーゼングラートコース)` → `Rīzengurāto Kōsu`).
