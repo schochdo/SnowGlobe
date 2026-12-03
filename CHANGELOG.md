@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Feat
+- **Romanized & Formatted 15,533 Non-Latin Trail & Lift Names Across 635 Resorts Worldwide**:
+  - Created and ran `scripts/romanize_non_latin_trails.ts` (using offline `kuroshiro` + `kuromoji` for Japanese Hepburn romaji, plus Cyrillic, Greek, and Korean Hangul transliteration) across `public/data/trails/*.json`.
+  - Reformatted comma-joined bilingual names (e.g., `黒菱ゲレンデ, Kurobishi` → `Kurobishi (黒菱ゲレンデ)`) and romanized pure non-Latin names (e.g., `リーゼングラートコース` → `Rīzengurātokōsu (リーゼングラートコース)`) so English/romaji appears first while preserving the original local script in parentheses, with zero runtime bundle overhead.
+
 ### Fixed
 - **Snapped 4,108 Downhill Ski Area Markers Worldwide to Their Main Base-Lift Cluster**:
   - **What was wrong**: OpenSkiData resort pins were placed at arbitrary mid-mountain polygon centroids, and several curated flagship pins (e.g., *Crystal Mountain, WA*) pointed to the summit instead of the base lodge/village.

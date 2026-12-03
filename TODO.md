@@ -7,7 +7,7 @@
 
 ## Data Quality & Normalization
 - [ ] **Name Casing Normalization**: Clean up all-lowercase and ALL-CAPS resort, trail, and lift names globally while preserving acronyms, Roman numerals, and local particles (`de`, `la`, `des`, `am`, `von`).
-- [ ] **Non-Latin Trail & Lift Names**: Prefer OSM `name:en` / `int_name` where available, and add romanization fallback (e.g., Japanese romaji) so international ski areas are readable.
+- [x] **Non-Latin Trail & Lift Names**: Prefer OSM `name:en` / `int_name` where available, and add romanization fallback (e.g., Japanese romaji) so international ski areas are readable.
 - [ ] **Regional Verification Pass**: Prioritize verifying top ski regions first (Western North America, Alps, Japan) rather than blocking launch on minor global hills.
 
 ## Map & Camera Polish
