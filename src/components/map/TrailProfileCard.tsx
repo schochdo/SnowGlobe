@@ -151,108 +151,96 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
         </button>
       </div>
 
-      {/* Metrics Grid */}
-      <div className="p-3.5 space-y-2.5 text-xs text-stone-700">
-        {/* Row 1: Vertical Drop & Total Surface Length */}
-        <div className="grid grid-cols-2 gap-2">
-          <div className="bg-stone-100/60 p-2 rounded border border-stone-200/50">
-            <div className="flex items-center gap-1 text-[10px] uppercase font-mono tracking-wider text-stone-500 mb-0.5">
-              <TrendingDown className="w-3 h-3 text-[#B84A39]" />
-              <span>{isLift ? 'Vertical Rise' : 'Vertical Drop'}</span>
-            </div>
-            <div className="text-sm font-semibold font-mono text-stone-900">
-              {formatVert(trail.verticalDropFt, unitsMetric)}
-            </div>
+      {/* Editorial Elevation Profile + Compact Data Strip */}
+      <div className="px-3.5 py-3 space-y-2.5 text-xs text-stone-700">
+        {/* Combined Elevation Profile (Top · Drop/Rise · Base) */}
+        <div>
+          <div className="flex items-baseline justify-between font-mono text-[11px] mb-1">
+            <span className="text-stone-600">
+              {isLift ? formatVert(trail.baseElevationFt, unitsMetric) : formatVert(trail.topElevationFt, unitsMetric)}
+            </span>
+            <span className="font-semibold text-stone-900">
+              {isLift ? '+' : '−'}{formatVert(trail.verticalDropFt, unitsMetric)}
+            </span>
+            <span className="text-stone-600">
+              {isLift ? formatVert(trail.topElevationFt, unitsMetric) : formatVert(trail.baseElevationFt, unitsMetric)}
+            </span>
           </div>
 
-          <div className="bg-stone-100/60 p-2 rounded border border-stone-200/50">
-            <div className="flex items-center gap-1 text-[10px] uppercase font-mono tracking-wider text-stone-500 mb-0.5">
-              <ArrowUpRight className="w-3 h-3 text-stone-500" />
-              <span>Length</span>
-            </div>
-            <div className="text-sm font-semibold font-mono text-stone-900">
-              {formatDistance(trail.lengthKm, unitsMetric)}
-            </div>
-          </div>
+          {(() => {
+            const pts = trail.elevationProfile && trail.elevationProfile.length >= 2
+              ? trail.elevationProfile
+              : isLift
+              ? [trail.baseElevationFt ?? 0, trail.topElevationFt ?? 0]
+              : [trail.topElevationFt ?? 0, trail.baseElevationFt ?? 0];
+            const minZ = Math.min(...pts);
+            const maxZ = Math.max(...pts);
+            const span = Math.max(1, maxZ - minZ);
+            const w = 280;
+            const h = 44;
+            const padY = 4;
+            const coords = pts.map((z, i) => {
+              const x = (i / Math.max(1, pts.length - 1)) * w;
+              const y = padY + (1 - (z - minZ) / span) * (h - padY * 2);
+              return `${x.toFixed(1)},${y.toFixed(1)}`;
+            });
+            const linePath = `M ${coords.join(' L ')}`;
+            const areaPath = `${linePath} L ${w},${h} L 0,${h} Z`;
+            const strokeColor = isLift ? '#B84A39' : '#1C1B18';
+
+            return (
+              <svg
+                viewBox={`0 0 ${w} ${h}`}
+                className="w-full h-11 overflow-visible"
+                preserveAspectRatio="none"
+                aria-label="Trail elevation profile"
+              >
+                <path d={areaPath} fill={strokeColor} fillOpacity="0.08" />
+                <path d={linePath} fill="none" stroke={strokeColor} strokeWidth="1.75" strokeLinejoin="round" />
+              </svg>
+            );
+          })()}
         </div>
 
-        {/* Row 2: Steepness & Aspect for Pistes, or Capacity & Duration for Lifts */}
-        {!isLift ? (
-          <div className="grid grid-cols-2 gap-2">
-            <div className="bg-stone-100/60 p-2 rounded border border-stone-200/50">
-              <div className="flex items-center gap-1 text-[10px] uppercase font-mono tracking-wider text-stone-500 mb-0.5">
-                <Gauge className="w-3 h-3 text-stone-500" />
-                <span>Pitch / Gradient</span>
-              </div>
-              <div className="text-xs font-semibold font-mono text-stone-900">
-                {trail.avgSlopeDeg !== undefined ? (
-                  <>
-                    <span>{trail.avgSlopeDeg}°</span>
-                    {trail.avgSlopeGrade !== undefined && (
-                      <span className="text-[11px] font-normal text-stone-500 ml-1">
-                        ({trail.avgSlopeGrade}%)
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  '—'
+        {/* Single Compact Data Strip (No 2x2 SaaS Boxes, No Filler Subtitles) */}
+        <div className="flex items-center justify-between pt-2 border-t border-stone-200/70 font-mono text-[11px] text-stone-800 gap-2">
+          <div>
+            <span className="text-[10px] uppercase text-stone-400 mr-1">Len</span>
+            <span className="font-semibold">{formatDistance(trail.lengthKm, unitsMetric)}</span>
+          </div>
+          {!isLift ? (
+            <>
+              <div>
+                <span className="text-[10px] uppercase text-stone-400 mr-1">Pitch</span>
+                <span className="font-semibold">
+                  {trail.avgSlopeDeg !== undefined ? `${trail.avgSlopeDeg}°` : '—'}
+                </span>
+                {trail.avgSlopeGrade !== undefined && (
+                  <span className="text-stone-500 ml-0.5">({trail.avgSlopeGrade}%)</span>
                 )}
               </div>
-              {trail.maxSlopeDeg && trail.maxSlopeDeg > (trail.avgSlopeDeg || 0) && (
-                <div className="text-[10px] font-mono text-stone-500 mt-0.5">
-                  Max pitch: {trail.maxSlopeDeg}°
+              {trail.aspect && (
+                <div>
+                  <span className="text-[10px] uppercase text-stone-400 mr-1">Aspect</span>
+                  <span className="font-semibold">{trail.aspect}</span>
                 </div>
               )}
-            </div>
-
-            <div className="bg-stone-100/60 p-2 rounded border border-stone-200/50">
-              <div className="flex items-center gap-1 text-[10px] uppercase font-mono tracking-wider text-stone-500 mb-0.5">
-                <Compass className="w-3 h-3 text-stone-500" />
-                <span>Aspect</span>
+            </>
+          ) : (
+            <>
+              {trail.capacity && (
+                <div>
+                  <span className="text-[10px] uppercase text-stone-400 mr-1">Cap</span>
+                  <span className="font-semibold">{Number(trail.capacity).toLocaleString()}/hr</span>
+                </div>
+              )}
+              <div>
+                <span className="font-semibold capitalize">
+                  {trail.occupancy ? `${trail.occupancy}-person` : (trail.aerialway?.replace(/_/g, ' ') || 'Lift')}
+                </span>
               </div>
-              <div className="text-xs font-semibold font-mono text-stone-900">
-                {trail.aspect || 'Variable'}
-              </div>
-              <div className="text-[10px] font-mono text-stone-500 mt-0.5">
-                Fall-line solar exposure
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-2">
-            <div className="bg-stone-100/60 p-2 rounded border border-stone-200/50">
-              <div className="flex items-center gap-1 text-[10px] uppercase font-mono tracking-wider text-stone-500 mb-0.5">
-                <Gauge className="w-3 h-3 text-stone-500" />
-                <span>Capacity</span>
-              </div>
-              <div className="text-xs font-semibold font-mono text-stone-900">
-                {trail.capacity ? `${Number(trail.capacity).toLocaleString()} skiers/hr` : 'Standard carrier'}
-              </div>
-            </div>
-
-            <div className="bg-stone-100/60 p-2 rounded border border-stone-200/50">
-              <div className="flex items-center gap-1 text-[10px] uppercase font-mono tracking-wider text-stone-500 mb-0.5">
-                <Compass className="w-3 h-3 text-stone-500" />
-                <span>Occupancy</span>
-              </div>
-              <div className="text-xs font-semibold font-mono text-stone-900">
-                {trail.occupancy ? `${trail.occupancy}-person` : (trail.aerialway?.replace(/_/g, ' ') || 'Aerialway')}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Row 3: Summit & Base Elevation Benchmarks */}
-        <div className="flex items-center justify-between px-2 py-1.5 rounded bg-stone-100/40 border border-stone-200/40 text-[11px] font-mono text-stone-600">
-          <div>
-            <span className="text-stone-400 mr-1">TOP</span>
-            <span className="font-semibold text-stone-800">{formatVert(trail.topElevationFt, unitsMetric)}</span>
-          </div>
-          <div className="text-stone-300">→</div>
-          <div>
-            <span className="text-stone-400 mr-1">BASE</span>
-            <span className="font-semibold text-stone-800">{formatVert(trail.baseElevationFt, unitsMetric)}</span>
-          </div>
+            </>
+          )}
         </div>
       </div>
     </div>

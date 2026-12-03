@@ -118,6 +118,7 @@ export interface TrailInspectionData {
   avgSlopeGrade?: number;
   maxSlopeDeg?: number;
   aspect?: string;
+  elevationProfile?: number[];
   anchorLngLat: [number, number];
   feature?: any;
   segmentCount?: number;

@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+### Refactor & Feat
+- **Replaced `TrailProfileCard` 2×2 Metric Grid with Compact Editorial SVG Elevation Profile**:
+  - **What was wrong**: `TrailProfileCard` (`src/components/map/TrailProfileCard.tsx`) used a generic 2×2 boxed metric-card grid with filler subtitles like `"Fall-line solar exposure"`, separating Top, Base, and Vertical Drop across three different boxes while wasting vertical space on mobile.
+  - **What changed**:
+    - Captured sampled DEM elevation points (`elevationProfile`, downsampled to ≤40 points, oriented downhill for pistes and uphill for lifts) in `analyzeTrailFeature()` (`src/utils/trailAnalysis.ts`, `src/types/index.ts`).
+    - Replaced the 2×2 grid in `TrailProfileCard.tsx` with a compact SVG elevation profile combining Top, Drop/Rise, and Base elevations, plus a single horizontal metadata strip (`Len · Pitch · Aspect` for pistes; `Len · Cap · Type` for lifts) with zero filler text.
+
 ### Fixed
 - **Isolated Physically Connected Component on `MultiLineString` Trail Selection**:
   - **What was wrong**: OpenSkiData packs multiple disconnected OSM ways (e.g., separate nursery/practice slopes across a parking lot) into a single `MultiLineString` feature. Clicking one segment highlighted and measured all disconnected pieces together.

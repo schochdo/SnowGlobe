@@ -377,6 +377,8 @@ export function analyzeTrailFeature(
   let totalDist3D = 0;
   let maxSlopeDeg = 0;
 
+  const rawProfile: number[] = [];
+
   for (const line of lines) {
     if (!line || line.length === 0) continue;
     let prevC: [number, number, number?] | null = null;
@@ -385,6 +387,7 @@ export function analyzeTrailFeature(
     for (let i = 0; i < line.length; i++) {
       const c = line[i];
       const z = sampleElevation(map, c, exaggeration);
+      if (z > 0 && isFinite(z)) rawProfile.push(z);
 
       if (z > maxElev) {
         maxElev = z;
@@ -445,6 +448,26 @@ export function analyzeTrailFeature(
     aspect = getAspectCardinal(descentBearing);
   }
 
+  // Orient elevation profile: downhill (high -> low) for pistes, uphill (low -> high) for lifts, downsampled to <= 40 pts
+  let elevationProfile: number[] | undefined;
+  if (rawProfile.length >= 2) {
+    const ordered = [...rawProfile];
+    const startsLower = ordered[0] < ordered[ordered.length - 1];
+    if ((!isLift && startsLower) || (isLift && !startsLower)) {
+      ordered.reverse();
+    }
+    if (ordered.length > 40) {
+      const sampled: number[] = [];
+      for (let i = 0; i < 40; i++) {
+        const idx = Math.round((i / 39) * (ordered.length - 1));
+        sampled.push(ordered[idx]);
+      }
+      elevationProfile = sampled;
+    } else {
+      elevationProfile = ordered;
+    }
+  }
+
   return {
     id: String(p.id ?? feature.id ?? Math.random()),
     name,
@@ -465,6 +488,7 @@ export function analyzeTrailFeature(
     avgSlopeGrade,
     maxSlopeDeg: maxSlopeDeg > 0 ? Math.round(maxSlopeDeg) : undefined,
     aspect,
+    elevationProfile,
     anchorLngLat: clickedLngLat,
     feature,
     segmentCount: p.segment_count || (lines.length > 1 ? lines.length : undefined),
