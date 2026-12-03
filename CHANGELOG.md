@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Elevated OpenFreeMap Vector Labels Above Ski Trails & Lifts**:
+  - **What was wrong**: `osm-vector-place-label`, `osm-vector-road-label`, and `osm-vector-water-label` were created in `createMapStyle()` before `registerAllVectorLayers()`, causing town/village labels (like *Mountain Village*) to render behind pistes and aerial lifts.
+  - **The fix**: Called `map.moveLayer()` on those 3 OpenFreeMap symbol layers at the end of `registerAllVectorLayers()` (`src/layers/index.ts`) so vector place, road, and water labels always render cleanly above trail and lift lines.
+
 ### Refactor
 - **Unified Ski Area Catalog (Eliminated Competing Curated vs. Global Lists & Runtime Deduplication)**:
   - **What was wrong**: Loading `GLOBAL_SKI_ATLAS` + `HELI_CAT_OPERATIONS` in TypeScript alongside `public/data/global_ski_areas.json` required runtime spatial/token deduplication (`isDuplicateAgainstCurated`) and parallel map-source filtering—causing duplicate-suppression bugs (like the 20 hidden ski areas) and bloated the client JS bundle.

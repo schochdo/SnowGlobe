@@ -43,6 +43,13 @@ export function registerAllVectorLayers(
     options.basemapMode
   );
 
+  // 4b. Elevate OpenFreeMap vector labels above pistes and lifts so place/road/water text is never obscured behind trails
+  for (const labelId of ['osm-vector-road-label', 'osm-vector-water-label', 'osm-vector-place-label']) {
+    if (map.getLayer(labelId)) {
+      map.moveLayer(labelId);
+    }
+  }
+
   // 5. User GPS Location (native WebGL circle layers draped onto 3D DEM terrain)
   if (!map.getSource(SOURCE_IDS.USER_LOCATION)) {
     map.addSource(SOURCE_IDS.USER_LOCATION, {
