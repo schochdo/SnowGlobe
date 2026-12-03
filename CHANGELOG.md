@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+### Docs
+- **Added `TODO.md` Roadmap**: Documented pre-share beta items (edition feature flag, data-issue reporting, private repo + Cloudflare Pages), data normalization tasks (casing, non-Latin trail names), map polish, and future native app tier items.
+
 ### Fixed
 - **Defaulted Mini-Map (`RegionalLocator`) to `Region` & Matched Open-Dock Spacing**:
   - **What was wrong**: `RegionalLocator` initialized its zoom preset from startup globe zoom (`mapZoom < 3.0` → `'global'`) instead of defaulting to `'regional'`. Additionally, when `LeftDock` was open (`384px + 20px` pull tab = `404px`), `RegionalLocator` sat at `left: 408px` (only `4px` gap) instead of matching the `16px` gap when collapsed (`36px`).
