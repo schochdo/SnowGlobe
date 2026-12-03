@@ -3093,7 +3093,7 @@ export default function App() {
     // Global ski areas & heli/cat operations are already centered on the lodge or mountain polygon centroid.
     let targetCenter: [number, number] = [resort.lng, resort.lat];
     if (!isNordic && !isHeliCat) {
-      const isCuratedBase = !!resort.is_flagship && !/^[0-9a-f]{40}$/.test(resort.id);
+      const isCuratedBase = !!resort.is_flagship;
       if (isCuratedBase) {
         const vert = Math.max(resort.vertical_drop_ft || 1500, 500);
         const midpointKm = Math.min(1.6, Math.max(0.5, (vert * 0.3048) / (2 * Math.tan(22 * Math.PI / 180)) / 1000));

@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Anchored Flagship Resort Markers at Base Village Coordinates (Whistler Blackcomb & 70 Flagships)**:
+  - **What was wrong**: `scripts/unify_ski_areas_catalog.ts` kept the OpenSkiData polygon centroid coordinates when merging `GLOBAL_SKI_ATLAS` onto OpenSkiData IDs, placing markers like *Whistler Blackcomb* in mid-mountain/random spots instead of the base village.
+  - **The fix**: Updated `scripts/unify_ski_areas_catalog.ts` to write the curated base lodge/village `[r.lng, r.lat]` onto `geometry.coordinates`, `properties.lng`, and `properties.lat`, re-ran unification (`Whistler Blackcomb` → `[-122.9574, 50.1163]`), and restored `isCuratedBase = !!resort.is_flagship` in `src/App.tsx`.
+
 ### Docs
 - **Added `TODO.md` Roadmap**: Documented pre-share beta items (edition feature flag, data-issue reporting, private repo + Cloudflare Pages), data normalization tasks (casing, non-Latin trail names), map polish, and future native app tier items.
 

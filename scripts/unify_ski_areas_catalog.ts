@@ -62,6 +62,8 @@ for (const r of GLOBAL_SKI_ATLAS) {
     matchedFlagships++;
     const existing = baseFeatures[bestIdx];
     const p = existing.properties;
+    // Use curated base lodge / village coordinates so the area marker sits at the base village
+    existing.geometry = { type: 'Point', coordinates: [r.lng, r.lat] };
     // Keep existing OpenSkiData SHA-1 id so public/data/trails/<id>.json links automatically
     existing.properties = {
       ...p,
@@ -70,6 +72,8 @@ for (const r of GLOBAL_SKI_ATLAS) {
       name: r.name,
       region: r.region || p.region,
       country: r.country || p.country,
+      lng: r.lng,
+      lat: r.lat,
       category: rCat,
       vertical_ft: r.vertical_drop_ft || p.vertical_ft || 0,
       summit_elev_ft: r.summit_elev_ft || p.summit_elev_ft || 0,
