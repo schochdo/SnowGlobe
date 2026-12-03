@@ -1,6 +1,10 @@
 ## [Unreleased]
 
 ### Feat
+- **Added Basemap Type Icons in `BasemapMenu` (`src/components/map/BasemapMenu.tsx`)**:
+  - Added distinct Lucide icons (`Satellite`, `Sun`, `Map`, `Mountain`) next to each basemap option (`Satellite 3D`, `Satellite (Cloudless)`, `OpenStreetMap (Vector)`, `Alpine Topo`) matching the editorial icon styling of the Layers tab.
+
+### Feat
 - **Moved Desktop Layers Button into `TopNavBar` Next to 2D/3D Toggle**:
   - Added the Layers & Basemaps button directly into `TopNavBar` (`src/components/header/TopNavBar.tsx`) alongside the 2D/3D globe and fullscreen buttons (matching mobile's header layout), removed the standalone floating trigger from `BasemapMenu.tsx`, and aligned desktop `NavigationControls` cleanly to the upper-right corner (`top: 56px, right: 16px`).
 

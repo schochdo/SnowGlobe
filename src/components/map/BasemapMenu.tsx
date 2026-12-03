@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { Menu, X, Layers, Mountain, Globe, Flame, Route } from 'lucide-react';
+import { Menu, X, Layers, Mountain, Globe, Flame, Route, Satellite, Sun, Map } from 'lucide-react';
 import type { BasemapMode, TerrainOverlayMode, EarthProjectionMode } from '../../types';
 
 interface BasemapMenuProps {
@@ -245,12 +245,13 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                   </div>
                   <div className="space-y-1">
                     {[
-                      { id: 'satellite', label: 'Satellite 3D' },
-                      { id: 'cloudless', label: 'Satellite (Cloudless)' },
-                      { id: 'osm', label: 'OpenStreetMap (Vector)' },
-                      { id: 'topo', label: 'Alpine Topo' },
+                      { id: 'satellite', label: 'Satellite 3D', icon: Satellite },
+                      { id: 'cloudless', label: 'Satellite (Cloudless)', icon: Sun },
+                      { id: 'osm', label: 'OpenStreetMap (Vector)', icon: Map },
+                      { id: 'topo', label: 'Alpine Topo', icon: Mountain },
                     ].map((item) => {
                       const isSelected = basemapMode === item.id;
+                      const Icon = item.icon;
                       return (
                         <button
                           key={item.id}
@@ -261,7 +262,10 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                               : 'bg-[#F7F4ED] text-[#1C1B18] border-[#D6D0C2] hover:bg-[#EFECE4] font-medium'
                           }`}
                         >
-                          <span>{item.label}</span>
+                          <span className="flex items-center gap-2">
+                            <Icon className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-[#1C1B18]' : 'text-[#5C5852]'}`} />
+                            <span>{item.label}</span>
+                          </span>
                           {isSelected && (
                             <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-[#EAE5D9] text-[#1C1B18] border border-[#A8A299]">
                               Active
