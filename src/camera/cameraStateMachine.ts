@@ -49,15 +49,10 @@ class CameraStateMachine {
     return this.mode === 'flyto';
   }
 
-  public cancelProgrammaticFlight(map?: MapLibreMap | null): void {
+  public cancelProgrammaticFlight(_map?: MapLibreMap | null): void {
     if (this.mode === 'flyto') {
       this.flightSequenceId++;
       this.setMode('idle');
-      if (map) {
-        try {
-          (map as any).setCenterClampedToGround?.(true);
-        } catch (_) {}
-      }
     }
   }
 
@@ -106,9 +101,6 @@ class CameraStateMachine {
       const onEnd = () => {
         if (this.flightSequenceId === currentFlightId) {
           this.setMode('idle');
-          try {
-            (map as any).setCenterClampedToGround?.(true);
-          } catch (_) {}
         }
         map.off('moveend', onEnd);
       };
@@ -116,9 +108,6 @@ class CameraStateMachine {
     } catch (err) {
       console.warn('safeFlyTo caught exception:', err);
       this.setMode('idle');
-      try {
-        (map as any).setCenterClampedToGround?.(true);
-      } catch (_) {}
     }
   }
 

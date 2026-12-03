@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Eliminated Hard End-of-Motion Camera Elevation Snap on Desktop**:
+  - **What was wrong**: `cameraStateMachine.ts` called `map.setCenterClampedToGround(true)` synchronously inside `safeFlyTo`'s `moveend` callback and `cancelProgrammaticFlight()`. Because `centerClampedToGround: true` is already enabled on map creation, re-invoking it at the end of a motion forced MapLibre to execute a hard vertical elevation snap whenever DEM elevation settled during the transition.
+  - **The fix**: Removed the redundant `setCenterClampedToGround(true)` calls from `onEnd`, `catch`, and `cancelProgrammaticFlight()` in `src/camera/cameraStateMachine.ts`.
+
 ### Refactor & Feat
 - **Replaced `TrailProfileCard` 2×2 Metric Grid with Compact Editorial SVG Elevation Profile**:
   - **What was wrong**: `TrailProfileCard` (`src/components/map/TrailProfileCard.tsx`) used a generic 2×2 boxed metric-card grid with filler subtitles like `"Fall-line solar exposure"`, separating Top, Base, and Vertical Drop across three different boxes while wasting vertical space on mobile.
