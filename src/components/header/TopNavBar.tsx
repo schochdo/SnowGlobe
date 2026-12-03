@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Maximize, Minimize, Globe, Map } from 'lucide-react';
+import { Maximize, Minimize, Globe, Map, Layers } from 'lucide-react';
 import type { EarthProjectionMode } from '../../types';
 
 interface TopNavBarProps {
@@ -8,6 +8,8 @@ interface TopNavBarProps {
   onToggleFullscreen: () => void;
   earthProjection: EarthProjectionMode;
   onToggleProjection: () => void;
+  mapMenuOpen?: boolean;
+  onToggleMapMenu?: () => void;
 }
 
 export const TopNavBar: React.FC<TopNavBarProps> = ({
@@ -16,6 +18,8 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   onToggleFullscreen,
   earthProjection,
   onToggleProjection,
+  mapMenuOpen = false,
+  onToggleMapMenu,
 }) => {
   const isIOSOrIPadOS = useMemo(() => {
     if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
@@ -69,6 +73,24 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
       </div>
 
       <div className="flex items-center gap-1.5 text-xs font-medium">
+        {/* Layers & Basemaps Toggle */}
+        {onToggleMapMenu && (
+          <button
+            type="button"
+            onClick={onToggleMapMenu}
+            className={`h-7 w-7 border rounded-md transition-colors cursor-pointer flex items-center justify-center select-none shadow-2xs focus:outline-hidden ${
+              mapMenuOpen
+                ? 'bg-[#1C1B18] border-[#1C1B18] text-[#FAF8F3]'
+                : 'bg-[#FAF8F3] hover:bg-[#EFECE4] border-[#D6D0C2] text-[#1C1B18]'
+            }`}
+            title="Layers & Basemaps"
+            aria-label="Layers & Basemaps"
+            aria-expanded={mapMenuOpen}
+          >
+            <Layers className="w-3.5 h-3.5" />
+          </button>
+        )}
+
         {/* Earth Projection Icon Toggle (3D Globe vs 2D Flat Map) */}
         <button
           type="button"

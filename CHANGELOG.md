@@ -1,6 +1,10 @@
 ## [Unreleased]
 
 ### Feat
+- **Moved Desktop Layers Button into `TopNavBar` Next to 2D/3D Toggle**:
+  - Added the Layers & Basemaps button directly into `TopNavBar` (`src/components/header/TopNavBar.tsx`) alongside the 2D/3D globe and fullscreen buttons (matching mobile's header layout), removed the standalone floating trigger from `BasemapMenu.tsx`, and aligned desktop `NavigationControls` cleanly to the upper-right corner (`top: 56px, right: 16px`).
+
+### Feat
 - **Moved Desktop `+`/`−` Navigation Controls to Upper Right**:
   - Unified `NavigationControls` into the upper-right stack on desktop (`src/App.tsx`, directly beneath the `BasemapMenu` layers button at `top: 96px, right: 16px`), matching mobile layout and leaving the upper-left clean for `RegionalLocator`.
 

@@ -3362,6 +3362,11 @@ export default function App() {
           onToggleFullscreen={toggleFullscreen}
           earthProjection={earthProjection}
           onToggleProjection={handleToggleProjection}
+          mapMenuOpen={mapMenuOpen}
+          onToggleMapMenu={() => {
+            setMapMenuOpen((prev) => !prev);
+            if (!mapMenuOpen) setLocatorOpen(false);
+          }}
         />
       )}
 
@@ -3689,7 +3694,7 @@ export default function App() {
         className={`${
           isMobile
             ? 'fixed top-[calc(max(0px,env(safe-area-inset-top,0px))+56px)] right-[max(12px,env(safe-area-inset-right,0px))]'
-            : 'absolute top-[calc(max(0px,env(safe-area-inset-top,0px))+96px)] right-[max(16px,env(safe-area-inset-right,0px))]'
+            : 'absolute top-[calc(max(0px,env(safe-area-inset-top,0px))+56px)] right-[max(16px,env(safe-area-inset-right,0px))]'
         } z-20 transition-opacity duration-200 select-none ${
           mobileSheetState === 'full' ? 'opacity-0 pointer-events-none' : 'opacity-100'
         }`}

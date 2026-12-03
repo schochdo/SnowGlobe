@@ -170,18 +170,6 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
       } flex items-center select-none`}
     >
       <div className="relative">
-        {!isMobile && (
-          <button
-            onClick={handleButtonClick}
-            className="flex relative w-8 h-8 rounded-md border items-center justify-center transition-all duration-200 cursor-pointer shadow-xs bg-[#FAF8F3] text-[#1C1B18] border-[#D6D0C2] hover:bg-[#EFECE4]"
-            title="Layers & Basemaps"
-            aria-label="Layers & Basemaps"
-            aria-expanded={mapMenuOpen}
-          >
-            <Layers className="w-4 h-4 text-[#5C5852]" />
-          </button>
-        )}
-
         {mapMenuOpen && (
           <div
             onClick={(e) => {
