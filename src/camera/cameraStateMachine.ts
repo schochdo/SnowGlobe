@@ -50,7 +50,7 @@ class CameraStateMachine {
   }
 
   public cancelProgrammaticFlight(_map?: MapLibreMap | null): void {
-    if (this.mode === 'flyto') {
+    if (this.mode === 'flyto' || this.mode === 'flight') {
       this.flightSequenceId++;
       this.setMode('idle');
     }
@@ -112,11 +112,14 @@ class CameraStateMachine {
   }
 
   /**
-   * Safe easeTo transition with exception protection
+   * Safe easeTo transition with exception protection and flight coordination
    */
   public safeEaseTo(map: MapLibreMap | null, options: any): void {
     if (!map || !options) return;
     try {
+      if (this.mode === 'flight') {
+        this.setMode('idle');
+      }
       map.easeTo(options);
     } catch (err) {
       console.warn('safeEaseTo caught exception:', err);

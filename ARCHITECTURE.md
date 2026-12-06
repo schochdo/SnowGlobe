@@ -242,10 +242,11 @@ Implements smooth, level, momentum-calibrated flight across 3D terrain:
 | `Shift` (held) | Sprint | 2.0x–2.5x speed multiplier across all flight axes |
 
 **Flight Kinematics & Gotchas:**
-- **Predictive Ground Clearance**: `sampleTerrainObstacle` probes terrain 0.6 seconds ahead along the trajectory, enforcing a minimum 25m clearance floor (`MIN_CAMERA_CLEARANCE_METERS`) so the camera eye never penetrates mountain faces.
-- **Elevation Hold During Panning**: During horizontal cruising, elevation is held steady to prevent unpleasant bobbing over peaks and valleys.
-- **NEVER Call `releaseElevation` on Key Release**: On flight end (`stopFlight`), **never** invoke private MapLibre elevation re-anchoring APIs (`cam.releaseElevation()` / `cam.putCenterBackOnTerrain()`). These methods execute a synchronous, discontinuous elevation jump that causes visible camera "slamming" or "jerking". MapLibre's native terrain compositor settles center elevation naturally on subsequent frames without intervention.
-- **Guard MoveEnd Pitch Corrections**: Never fire synchronous `map.setPitch()` corrections inside `moveend` handlers while `cameraStateMachine.getMode() === 'flight'`.
+- **Single Atomic `jumpTo` Per Frame**: `flightStep` computes all active axes (`bearing`, `pitch`, `zoom`, `elevation`, `center`) in pure math and commits **at most one** `map.jumpTo` per animation frame. Never issue separate `map.setPitch()` / `map.setBearing()` / `map.setZoom()` calls alongside `map.jumpTo()` — MapLibre's `Camera.jumpTo` overwrites `tr.elevation` with `DEM(center)` whenever `options.elevation` is omitted, causing simultaneous or tapped multi-key inputs (`A`/`D` + Arrow keys) to fight over elevation and jump vertically.
+- **Full-Flight `gesture` Elevation Hold**: `cam.holdElevation(tr, 'gesture')` is maintained continuously across all keyboard flight axes (including pure `A`/`D` orbit and `W`/`S` pitch), preventing MapLibre's `_raiseCameraByPitchAndZoom` from mutating user `pitch`/`zoom` near canyon walls and preventing arrow-key taps during rotation from snapping between held elevation and ground DEM.
+- **Unified 3D Camera-Eye Predictive Clearance**: Probes the next 3D camera-eye position and velocity (combining Arrow translation, `A`/`D` orbital swing, and `W` pitch arc) and lifts `heldElevation` smoothly (`1 - exp(-dt * 8)`) to maintain a 25m clearance floor (`MIN_CAMERA_CLEARANCE_METERS`). Never apply instantaneous hard-floor elevation snaps from lookahead samples ahead of the camera, and never mutate `zoom` for ridge clearance.
+- **Verified Eye-Invariant Ray-Bisection Settlement**: Never call raw `putCenterBackOnTerrain()` unconditionally (its 3-pass fixed-point iteration diverges on slopes $> 28^\circ$ at $62^\circ$ pitch and snaps on sky raycast misses), AND never leak `elevationFreeze = true` permanently (which defers vertical snaps to the next rotation/trackpad input). Instead, `settleOrReanchorAlongRay` uses 1D ray-march + 18-step bisection along `_helper.recalculateZoomAndCenter(z)` and only releases `elevationFreeze` when verified to preserve 3D camera-eye position ($< 0.5\text{ m}$) and pitch ($< 0.05^\circ$); when looking above the horizon into sky, `jumpToPreservingFrozenElevation` preserves `centerElevation` across trackpad, wheel, touch, and gimbal updates.
+- **Guard MoveEnd Pitch Corrections**: Never fire synchronous `map.setPitch()` corrections inside `moveend` handlers while `cameraStateMachine.getMode() === 'flight'`, and keep `maxPitch: 82` unified across all handlers.
 
 ### 8.3 Trackpad & Wheel Controller (`src/App.tsx`)
 
@@ -379,7 +380,7 @@ To ensure fast, isolated, and bug-free development without cross-subsystem drift
 
 3. **Camera & Navigation Subsystem Invariants**:
    - **Never call raw `map.flyTo()` or `map.easeTo()` directly**: Always use `safeFlyTo()` or `safeEaseTo()` to route through the `CameraStateMachine`.
-   - **Never call `releaseElevation()` or `putCenterBackOnTerrain()` on key release**: MapLibre settles terrain elevation smoothly across subsequent rendered frames. Synchronous private API re-anchoring causes camera snapping/slamming.
+   - **Single atomic `jumpTo` per frame & verified ray-bisection settlement**: Never mix separate `setBearing`/`setPitch`/`setZoom` calls with `jumpTo` in a single frame, never call raw `putCenterBackOnTerrain()` without eye-displacement verification ($< 0.5\text{ m}$), and always route direct interactive bearing/pitch jumps through `jumpToPreservingFrozenElevation()`.
    - **Always disable `scrollZoom` during Safari `gesturechange`**: Prevents 2x double-zoom accumulation on trackpad pinch.
    - **Always disambiguate iOS from macOS via `'ontouchend' in document`**: Prevents MacBook trackpads from being misclassified as touchscreens.
    - **Never fire synchronous pitch corrections on `moveend` during active flight**: The flight engine enforces progressive pitch per-frame.

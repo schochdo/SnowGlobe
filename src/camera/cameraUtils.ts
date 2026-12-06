@@ -48,8 +48,10 @@ export function computeGeographicDisplacement(
     return { deltaLat: 0, deltaLng: 0, nextLat: center.lat, nextLng: center.lng };
   }
 
-  const normForward = moveForward / len;
-  const normStrafe = moveStrafe / len;
+  // Clamp diagonal magnitude to 1 while preserving proportional sub-unit smoothed inputs
+  const invScale = len > 1 ? 1 / len : 1;
+  const normForward = moveForward * invScale;
+  const normStrafe = moveStrafe * invScale;
   const bearingRad = (bearingDeg * Math.PI) / 180;
   const distMeters = speedMps * dt;
 
@@ -147,4 +149,35 @@ export function computeGlobeFitZoom(
   const calculatedZoom = Math.log2(worldSize / 512);
 
   return Math.max(1.0, Math.min(3.0, Math.round(calculatedZoom * 100) / 100));
+}
+
+/**
+ * Performs an atomic `map.jumpTo` while preserving `centerElevation` whenever MapLibre's
+ * `elevationFreeze` is currently active over 3D Mercator terrain.
+ *
+ * MapLibre's `Camera.jumpTo` unconditionally overwrites `tr.elevation` with `DEM(center)`
+ * whenever `options.elevation` is omitted — even when `elevationFreeze === true`. Passing
+ * the current center elevation prevents trackpad twists, Shift/Alt wheel scrolls, and
+ * compass/gimbal drags from snapping vertically if the camera is looking above the horizon.
+ */
+export function jumpToPreservingFrozenElevation(
+  map: MapLibreMap,
+  options: Record<string, any>
+): void {
+  const cam = (map as any)._camera;
+  const tr = cam?.transform;
+  if (
+    options.elevation === undefined &&
+    cam?.elevationFreeze &&
+    map.terrain &&
+    tr &&
+    !tr.getClippingPlane?.()
+  ) {
+    const curElev = map.getCenterElevation?.();
+    if (curElev !== null && curElev !== undefined && isFinite(curElev)) {
+      map.jumpTo({ ...options, elevation: curElev });
+      return;
+    }
+  }
+  map.jumpTo(options);
 }

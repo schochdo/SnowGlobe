@@ -75,6 +75,9 @@ import {
   setIsProgrammaticFlightActive,
   cameraStateMachine,
   computeGlobeFitZoom,
+  clampPitch,
+  normalizeBearing,
+  jumpToPreservingFrozenElevation,
   DEFAULT_NORTH_AMERICA_CENTER,
   useKeyboardFlight,
 } from './camera';
@@ -1410,7 +1413,8 @@ export default function App() {
       maxZoom: 20.5, // Allow zooming in close to ground level (down to ~100-150ft elevation)
       pitch: 0,
       bearing: 0,
-      maxPitch: 85,
+      maxPitch: 82,
+      keyboard: false, // Handled exclusively by 60fps useKeyboardFlight engine
       dragRotate: true,
       boxZoom: false, // Prevents Shift-key from hijacking left-click panning into a box-zoom box
       maxTileCacheSize: initialIsMobile ? 96 : 120, // Balanced mobile tile cache (reduces unloaded tile flashes while staying VRAM-safe)
@@ -1555,19 +1559,31 @@ export default function App() {
         }
       }, 400);
 
-      // 1. Twist to rotate heading (in degrees)
+      const gestureJump: Record<string, any> = {};
+
+      // 1. Twist to rotate heading (continuous float degrees — prevents 1° stair-step jitter)
       // Clockwise trackpad twist (positive e.rotation) rotates terrain clockwise by decreasing camera bearing
-      if (typeof e.rotation === 'number') {
-        const nextBearing = Math.round(gestureStartBearing - e.rotation);
-        map.setBearing(nextBearing);
-        setMapBearing(nextBearing);
+      if (typeof e.rotation === 'number' && isFinite(e.rotation)) {
+        const nextBearing = normalizeBearing(gestureStartBearing - e.rotation);
+        gestureJump.bearing = nextBearing;
+        setMapBearing(Math.round(nextBearing));
       }
 
       // 2. Continuous pinch to zoom
-      if (typeof e.scale === 'number' && e.scale > 0) {
+      if (typeof e.scale === 'number' && e.scale > 0 && isFinite(e.scale)) {
         const nextZoom = gestureStartZoom + Math.log2(e.scale);
         const clampedZoom = Math.max(1.2, Math.min(20.5, nextZoom));
-        map.setZoom(clampedZoom);
+        gestureJump.zoom = clampedZoom;
+        const curPitch = map.getPitch();
+        const maxPitchForZoom = clampPitch(curPitch, clampedZoom);
+        if (curPitch > maxPitchForZoom) {
+          gestureJump.pitch = maxPitchForZoom;
+          setMapPitch(Math.round(maxPitchForZoom));
+        }
+      }
+
+      if (Object.keys(gestureJump).length > 0) {
+        jumpToPreservingFrozenElevation(map, gestureJump);
       }
     };
 
@@ -1599,9 +1615,9 @@ export default function App() {
         e.stopImmediatePropagation();
         const curPitch = map.getPitch();
         const pitchDelta = e.deltaY * 0.15;
-        const newPitch = Math.max(0, Math.min(85, Math.round(curPitch - pitchDelta)));
-        map.setPitch(newPitch);
-        setMapPitch(newPitch);
+        const newPitch = clampPitch(curPitch - pitchDelta, map.getZoom());
+        jumpToPreservingFrozenElevation(map, { pitch: newPitch });
+        setMapPitch(Math.round(newPitch));
         return;
       }
 
@@ -1611,9 +1627,9 @@ export default function App() {
         e.stopImmediatePropagation();
         const curBearing = map.getBearing();
         const rotDelta = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * 0.25;
-        const nextBearing = Math.round(curBearing + rotDelta);
-        map.setBearing(nextBearing);
-        setMapBearing(nextBearing);
+        const nextBearing = normalizeBearing(curBearing + rotDelta);
+        jumpToPreservingFrozenElevation(map, { bearing: nextBearing });
+        setMapBearing(Math.round(nextBearing));
         return;
       }
     };
@@ -1704,22 +1720,22 @@ export default function App() {
         if (gestureLock === 'pitch') {
           // Two-finger vertical drag modifies pitch smoothly
           const z = map.getZoom();
-          const maxAllowedPitch = Math.max(0, Math.min(82, (z - 3.5) * 18));
           // Swiping UP (midDy < 0) tilts camera down towards 3D ground (increases pitch)
           // Swiping DOWN (midDy > 0) tilts camera up towards 2D top-down (decreases pitch)
           const pitchChange = -midDy * 0.4;
-          const targetPitch = Math.max(0, Math.min(maxAllowedPitch, t0_pitch + pitchChange));
-          map.setPitch(targetPitch);
+          const targetPitch = clampPitch(t0_pitch + pitchChange, z);
+          jumpToPreservingFrozenElevation(map, { pitch: targetPitch });
           setMapPitch(Math.round(targetPitch));
           if (e.cancelable) e.preventDefault();
           e.stopPropagation();
         } else if (gestureLock === 'zoom-rotate') {
+          const touchJump: Record<string, any> = {};
           // Pinch zoom around touch midpoint (guarded against zero-distance / NaN)
           if (t0_d0 > 1e-4 && curDist > 1e-4) {
             const zoomChange = Math.log2(curDist / t0_d0);
             if (isFinite(zoomChange)) {
               const nextZoom = Math.max(1.2, Math.min(20.5, t0_zoom + zoomChange));
-              map.setZoom(nextZoom);
+              touchJump.zoom = nextZoom;
             }
           }
           // Twist to rotate: apply once finger rotation exceeds 6° deadzone
@@ -1727,9 +1743,12 @@ export default function App() {
           // Rotating clockwise turns the terrain clockwise beneath the user's fingers, which decreases camera bearing.
           if (Math.abs(accumulatedAngleDelta) > 6 && isFinite(accumulatedAngleDelta)) {
             const effectiveAngle = accumulatedAngleDelta > 0 ? accumulatedAngleDelta - 6 : accumulatedAngleDelta + 6;
-            const nextBearing = Math.round(t0_bearing - effectiveAngle);
-            map.setBearing(nextBearing);
-            setMapBearing(nextBearing);
+            const nextBearing = normalizeBearing(t0_bearing - effectiveAngle);
+            touchJump.bearing = nextBearing;
+            setMapBearing(Math.round(nextBearing));
+          }
+          if (Object.keys(touchJump).length > 0) {
+            jumpToPreservingFrozenElevation(map, touchJump);
           }
           if (e.cancelable) e.preventDefault();
           e.stopPropagation();
@@ -2825,6 +2844,10 @@ export default function App() {
     e.stopPropagation();
     if (!mapRef.current) return;
 
+    if (cameraStateMachine.getMode() === 'flight') {
+      cameraStateMachine.cancelProgrammaticFlight(mapRef.current);
+    }
+
     isDraggingCompassRef.current = true;
     didDragCompassRef.current = false;
     setIsCompassDragging(true);
@@ -2845,10 +2868,9 @@ export default function App() {
         didDragCompassRef.current = true;
       }
 
-      let newBearing = (startBearing - deltaAngle) % 360;
-      if (newBearing < 0) newBearing += 360;
+      const newBearing = normalizeBearing(startBearing - deltaAngle);
 
-      mapRef.current.setBearing(newBearing);
+      jumpToPreservingFrozenElevation(mapRef.current, { bearing: newBearing });
       setMapBearing(Math.round(newBearing));
     };
 
@@ -2977,6 +2999,10 @@ export default function App() {
     e.stopPropagation();
     if (!mapRef.current) return;
 
+    if (cameraStateMachine.getMode() === 'flight') {
+      cameraStateMachine.cancelProgrammaticFlight(mapRef.current);
+    }
+
     isDraggingTiltRef.current = true;
     didDragTiltRef.current = false;
     setIsTiltDragging(true);
@@ -2996,16 +3022,17 @@ export default function App() {
       }
 
       // Horizontal Drag (dx): Rotates camera heading / bearing left and right
-      let newBearing = (startBearing + dx * 0.65) % 360;
-      if (newBearing < 0) newBearing += 360;
-      mapRef.current.setBearing(newBearing);
-      setMapBearing(Math.round(newBearing));
+      const newBearing = normalizeBearing(startBearing + dx * 0.65);
 
-      // Vertical Drag (dy): Tilts 3D pitch / perspective up and down
+      // Vertical Drag (dy): Tilts 3D pitch / perspective up and down using unified progressive ceiling
       const curZ = mapRef.current.getZoom();
-      const maxAllowedPitch = curZ < 5.0 ? Math.max(0, (curZ - 2.5) * 24) : 85;
-      const newPitch = Math.max(0, Math.min(maxAllowedPitch, startPitch - dy * 0.5));
-      mapRef.current.setPitch(newPitch);
+      const newPitch = clampPitch(startPitch - dy * 0.5, curZ);
+
+      jumpToPreservingFrozenElevation(mapRef.current, {
+        bearing: newBearing,
+        pitch: newPitch,
+      });
+      setMapBearing(Math.round(newBearing));
       setMapPitch(Math.round(newPitch));
     };
 

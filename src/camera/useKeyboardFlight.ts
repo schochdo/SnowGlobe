@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { LngLat } from 'maplibre-gl';
 import type { UseKeyboardFlightOptions } from './types';
 import { NAVIGATION_KEY_SET, CAMERA_CONSTANTS } from './types';
 import {
@@ -10,10 +11,23 @@ import {
 } from './cameraUtils';
 import { cameraStateMachine } from './cameraStateMachine';
 
+const INPUT_SMOOTH_RATE = 28.0; // ~35ms overdamped time constant (zero overshoot, crisp response)
+const RESIDUAL_EPSILON = 0.008;
+
 /**
  * 60 FPS Keyboard Camera Flight Hook
- * Provides smooth, level, momentum-calibrated flight across 3D terrain
- * without elevation snapping or zoom locking.
+ *
+ * Unified single-pass 3D camera kinematics:
+ * - Commits at most ONE atomic `map.jumpTo` per animation frame so rotation (A/D),
+ *   pitch (W/S), zoom (Z/X), vertical elevator (Q/E), and horizontal panning (Arrows)
+ *   never clobber `centerElevation` or fight each other mid-frame.
+ * - Maintains a continuous `gesture` elevation hold across all active flight axes so
+ *   tapping or releasing arrow keys while rotating with A/D produces zero vertical bounce.
+ * - Probes the true 3D camera-eye trajectory (including orbital swing from A/D and
+ *   translational glide from Arrow keys) to lift smoothly over ridges without mutating
+ *   user zoom or pitch.
+ * - Settles center back onto the terrain surface along the exact camera ray ONLY when
+ *   verified to preserve 3D camera-eye position (< 0.5m) and pitch (< 0.05°).
  */
 export function useKeyboardFlight({
   map,
@@ -23,7 +37,6 @@ export function useKeyboardFlight({
   onPitchChange,
   onModeChange,
 }: UseKeyboardFlightOptions): void {
-  // Stable refs for callbacks to prevent re-attaching listeners on every render
   const callbacksRef = useRef({
     onAltitudeChange,
     onBearingChange,
@@ -51,37 +64,241 @@ export function useKeyboardFlight({
     let animationFrameId: number | null = null;
     let lastTimestamp: number | null = null;
     let isElevationHeld = false;
-    let flightElevation: number | null = null;
+    let heldElevation: number | null = null;
+    let hadHorizontalPanSinceAnchor = false;
+    let wasRotatingLastFrame = false;
+    let isStoppingInternally = false;
 
-    // Listen for external mode changes (e.g. safeFlyTo starting or ending)
-    const unsubscribeState = cameraStateMachine.subscribe((newMode) => {
-      callbacksRef.current.onModeChange?.(newMode);
-      if (newMode === 'flyto' && animationFrameId !== null) {
-        stopFlight(true);
+    const smoothed = {
+      pitch: 0,
+      bearing: 0,
+      zoom: 0,
+      altitude: 0,
+      forward: 0,
+      strafe: 0,
+      sprint: 0,
+    };
+
+    const resetSmoothed = () => {
+      smoothed.pitch = 0;
+      smoothed.bearing = 0;
+      smoothed.zoom = 0;
+      smoothed.altitude = 0;
+      smoothed.forward = 0;
+      smoothed.strafe = 0;
+      smoothed.sprint = 0;
+    };
+
+    /**
+     * Re-projects `(center, elevation, zoom)` onto the 3D terrain surface along the exact
+     * current camera ray ONLY when doing so keeps the 3D camera eye motionless (< 0.5m)
+     * and preserves pitch without triggering zoom-ceiling pitch clamps.
+     */
+    const settleOrReanchorAlongRay = (releaseHold: boolean) => {
+      const cam = (map as any)._camera;
+      const tr = cam?.transform;
+      const isTerrainMercator = Boolean(map.terrain && tr && !tr.getClippingPlane?.());
+
+      if (!isTerrainMercator) {
+        if (releaseHold && isElevationHeld) {
+          try {
+            cam?.releaseElevation?.();
+          } catch (_) {}
+          isElevationHeld = false;
+          heldElevation = null;
+        }
+        hadHorizontalPanSinceAnchor = false;
+        return;
       }
-    });
 
-    const stopFlight = (_immediate = false) => {
-      activeKeys.clear();
+      try {
+        const beforeLngLat = tr.getCameraLngLat();
+        const beforeAlt = tr.getCameraAltitude();
+        const beforePitch = tr.pitch;
+
+        if (!isFinite(beforeAlt) || beforePitch >= 86) {
+          throw new Error('Ray near or above horizon');
+        }
+
+        // Find exact first intersection of the optical center ray with loaded DEM terrain
+        // via ray-march + 18-step bisection along `_helper.recalculateZoomAndCenter(zRay)`.
+        // Preserves 3D camera eye (lng, lat, alt) to ~1e-11m while matching DEM(center, tileZoom) to < 1cm.
+        const cosPitch = Math.max(0.05, Math.cos((beforePitch * Math.PI) / 180));
+        const zTop = beforeAlt - 2;
+        const zBottom = Math.max(-450, beforeAlt - 30000 * cosPitch);
+        const rayProbe = tr.clone();
+        const recalcOnProbe = (zRay: number): boolean => {
+          if (typeof (rayProbe as any)._helper?.recalculateZoomAndCenter === 'function') {
+            (rayProbe as any)._helper.recalculateZoomAndCenter(zRay);
+            return true;
+          }
+          const loc = tr.screenPointToLocationAtElevation?.(tr.centerPoint, zRay);
+          if (!loc || !isFinite(loc.lng) || !isFinite(loc.lat)) return false;
+          const solved = rayProbe.calculateCameraOptionsFromTo(beforeLngLat, beforeAlt, loc, zRay);
+          rayProbe.setCenter(solved.center);
+          rayProbe.setZoom(solved.zoom);
+          rayProbe.setElevation(solved.elevation);
+          return true;
+        };
+
+        const evalRayClearance = (zRay: number): number | null => {
+          if (!recalcOnProbe(zRay)) return null;
+          if (Math.abs(rayProbe.elevation - zRay) > 0.5) return null;
+          const { elevation: demZ, demState } = map.terrain!.getElevationAndDEMStateForLngLat(
+            rayProbe.center,
+            rayProbe.tileZoom
+          );
+          if (demState === 'loading' || !isFinite(demZ)) return null;
+          return zRay - demZ;
+        };
+
+        let prevZ = zTop;
+        let prevClearance = evalRayClearance(prevZ);
+        let hitZ: number | null = null;
+
+        if (prevClearance !== null && prevClearance > 0 && zTop > zBottom) {
+          const numSteps = 48;
+          const stepZ = (zTop - zBottom) / numSteps;
+          for (let i = 1; i <= numSteps; i++) {
+            const curZ = zTop - i * stepZ;
+            const curClearance = evalRayClearance(curZ);
+            if (curClearance === null) break;
+            if (curClearance <= 0) {
+              let hi = prevZ;
+              let lo = curZ;
+              for (let b = 0; b < 18; b++) {
+                const mid = 0.5 * (hi + lo);
+                const cMid = evalRayClearance(mid);
+                if (cMid === null) break;
+                if (cMid > 0) hi = mid;
+                else lo = mid;
+              }
+              hitZ = 0.5 * (hi + lo);
+              break;
+            }
+            prevZ = curZ;
+            prevClearance = curClearance;
+          }
+        }
+
+        const candidate = tr.clone();
+        if (hitZ !== null && isFinite(hitZ)) {
+          if (typeof (candidate as any)._helper?.recalculateZoomAndCenter === 'function') {
+            (candidate as any)._helper.recalculateZoomAndCenter(hitZ);
+          } else {
+            const hitLoc = tr.screenPointToLocationAtElevation(tr.centerPoint, hitZ);
+            const solved = candidate.calculateCameraOptionsFromTo(
+              beforeLngLat,
+              beforeAlt,
+              hitLoc,
+              hitZ
+            );
+            candidate.setCenter(solved.center);
+            candidate.setZoom(solved.zoom);
+            candidate.setElevation(solved.elevation);
+          }
+        } else {
+          candidate.recalculateZoomAndCenter(map.terrain);
+        }
+
+        // Match exact DEM elevation at candidate.tileZoom that MapLibre's _render() loop applies when elevationFreeze is false
+        if (map.getCenterClampedToGround?.() !== false) {
+          const { elevation: demElev, demState } = map.terrain.getElevationAndDEMStateForLngLat(
+            candidate.center,
+            candidate.tileZoom
+          );
+          if (demState !== 'loading' && isFinite(demElev)) {
+            if (
+              Math.abs(demElev - candidate.elevation) > 0.005 &&
+              typeof (candidate as any)._helper?.recalculateZoomAndCenter === 'function'
+            ) {
+              (candidate as any)._helper.recalculateZoomAndCenter(demElev);
+            }
+            candidate.setElevation(demElev);
+          }
+        }
+
+        const postCheck =
+          typeof cam._raiseCameraByPitchAndZoom === 'function'
+            ? cam._raiseCameraByPitchAndZoom(candidate)
+            : candidate;
+
+        const afterLngLat = postCheck.getCameraLngLat();
+        const afterAlt = postCheck.getCameraAltitude();
+        const dAlt = Math.abs(afterAlt - beforeAlt);
+        const cosLat = Math.max(0.1, Math.cos((beforeLngLat.lat * Math.PI) / 180));
+        const dHoriz = Math.hypot(
+          (afterLngLat.lat - beforeLngLat.lat) * CAMERA_CONSTANTS.METERS_PER_DEG_LAT,
+          (afterLngLat.lng - beforeLngLat.lng) * CAMERA_CONSTANTS.METERS_PER_DEG_LAT * cosLat
+        );
+        const dPitch = Math.abs(postCheck.pitch - beforePitch);
+        const maxPitchAtCandidateZoom = clampPitch(CAMERA_CONSTANTS.MAX_PITCH_DEG, postCheck.zoom);
+
+        if (
+          isFinite(afterAlt) &&
+          dAlt < 0.5 &&
+          dHoriz < 0.5 &&
+          dPitch < 0.05 &&
+          beforePitch <= maxPitchAtCandidateZoom + 0.05
+        ) {
+          if (releaseHold) {
+            cam.releaseElevation?.();
+            isElevationHeld = false;
+            heldElevation = null;
+          } else {
+            heldElevation = postCheck.elevation;
+            cam.holdElevation?.(postCheck, 'gesture');
+            isElevationHeld = true;
+          }
+          tr.apply(postCheck, false);
+          delete cam._requestedCameraState;
+          hadHorizontalPanSinceAnchor = false;
+          map.triggerRepaint();
+          return;
+        }
+      } catch (_) {}
+
+      // Looking above the horizon / sky raycast miss:
+      // Keep current exact transform without releasing elevationFreeze onto a mismatched ground DEM
+      // (which would cause MapLibre's next render frame to snap camera altitude vertically).
+      if (releaseHold) {
+        isElevationHeld = false;
+        heldElevation = null;
+        hadHorizontalPanSinceAnchor = false;
+      }
+    };
+
+    const stopFlight = (immediate = false) => {
+      if (immediate) {
+        activeKeys.clear();
+      }
+      resetSmoothed();
+      wasRotatingLastFrame = false;
+
       if (animationFrameId !== null) {
         cancelAnimationFrame(animationFrameId);
         animationFrameId = null;
       }
       lastTimestamp = null;
-      if (cameraStateMachine.getMode() === 'flight') {
-        cameraStateMachine.setMode('idle');
+
+      if (isElevationHeld) {
+        settleOrReanchorAlongRay(true);
       }
 
-      // Clear the held-elevation flag on flight end.
-      // We intentionally do NOT call cam.releaseElevation() / putCenterBackOnTerrain() here —
-      // those private MapLibre calls produce a synchronous discontinuous snap to terrain that is
-      // exactly the "jerk at key release" the user sees. MapLibre's own terrain compositor
-      // re-anchors the center smoothly on the next rendered frame without any help from us.
-      if (isElevationHeld) {
-        isElevationHeld = false;
-        flightElevation = null;
+      if (cameraStateMachine.getMode() === 'flight') {
+        isStoppingInternally = true;
+        cameraStateMachine.setMode('idle');
+        isStoppingInternally = false;
       }
     };
+
+    // Listen for external mode changes (e.g. safeFlyTo or UI zoom/reset safeEaseTo preempting flight)
+    const unsubscribeState = cameraStateMachine.subscribe((newMode) => {
+      callbacksRef.current.onModeChange?.(newMode);
+      if (!isStoppingInternally && newMode !== 'flight' && (animationFrameId !== null || isElevationHeld)) {
+        stopFlight(true);
+      }
+    });
 
     const flightStep = (timestamp: number) => {
       if (!map) {
@@ -94,239 +311,291 @@ export function useKeyboardFlight({
         return;
       }
 
-      if (lastTimestamp === null) lastTimestamp = timestamp;
-      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.08);
+      const rawDt = lastTimestamp === null ? 1 / 60 : (timestamp - lastTimestamp) / 1000;
       lastTimestamp = timestamp;
+      const dt = Math.max(0.001, Math.min(rawDt, 0.05));
 
       const hasNavKey = Array.from(activeKeys).some((k) => NAVIGATION_KEY_SET.has(k));
-      if (!hasNavKey) {
+      const isShift = activeKeys.has('ShiftLeft') || activeKeys.has('ShiftRight');
+
+      let rawPitch = 0;
+      let rawBearing = 0;
+      let rawZoom = 0;
+      let rawForward = 0;
+      let rawStrafe = 0;
+      let rawAltitude = 0;
+
+      // W/S: Tilt pitch (up towards 3D horizon / down towards 2D nadir)
+      if (activeKeys.has('KeyW')) rawPitch += 1;
+      if (activeKeys.has('KeyS')) rawPitch -= 1;
+
+      // A/D: Rotate bearing (spin camera heading left / right)
+      if (activeKeys.has('KeyA')) rawBearing -= 1;
+      if (activeKeys.has('KeyD')) rawBearing += 1;
+
+      // Q/E or PageDown/PageUp: Pure Vertical Helicopter Elevator
+      if (activeKeys.has('KeyE') || activeKeys.has('PageUp')) rawAltitude += 1;
+      if (activeKeys.has('KeyQ') || activeKeys.has('PageDown')) rawAltitude -= 1;
+
+      // Arrow Keys: Horizontal Ground Cruising
+      if (activeKeys.has('ArrowUp')) rawForward += 1;
+      if (activeKeys.has('ArrowDown')) rawForward -= 1;
+      if (activeKeys.has('ArrowRight')) rawStrafe += 1;
+      if (activeKeys.has('ArrowLeft')) rawStrafe -= 1;
+
+      // Zoom In / Out: + / - (or Z / X)
+      if (activeKeys.has('Equal') || activeKeys.has('NumpadAdd') || activeKeys.has('KeyZ')) rawZoom += 1;
+      if (activeKeys.has('Minus') || activeKeys.has('NumpadSubtract') || activeKeys.has('KeyX')) rawZoom -= 1;
+
+      // First-order overdamped input smoothing (eliminates step-jerk on taps without floaty overshoot)
+      const alpha = 1 - Math.exp(-dt * INPUT_SMOOTH_RATE);
+      const stepAxis = (cur: number, target: number): number => {
+        const next = cur + (target - cur) * alpha;
+        return target === 0 && Math.abs(next) < RESIDUAL_EPSILON ? 0 : next;
+      };
+
+      smoothed.pitch = stepAxis(smoothed.pitch, rawPitch);
+      smoothed.bearing = stepAxis(smoothed.bearing, rawBearing);
+      smoothed.zoom = stepAxis(smoothed.zoom, rawZoom);
+      smoothed.altitude = stepAxis(smoothed.altitude, rawAltitude);
+      smoothed.forward = stepAxis(smoothed.forward, rawForward);
+      smoothed.strafe = stepAxis(smoothed.strafe, rawStrafe);
+      smoothed.sprint = stepAxis(smoothed.sprint, isShift ? 1 : 0);
+
+      const anyActiveMotion =
+        smoothed.pitch !== 0 ||
+        smoothed.bearing !== 0 ||
+        smoothed.zoom !== 0 ||
+        smoothed.altitude !== 0 ||
+        smoothed.forward !== 0 ||
+        smoothed.strafe !== 0;
+
+      if (!hasNavKey && !anyActiveMotion) {
         stopFlight(false);
         return;
       }
 
-      const isShift = activeKeys.has('ShiftLeft') || activeKeys.has('ShiftRight');
+      const cam = (map as any)._camera;
+      const tr = cam?.transform;
+      const isTerrainMercator = Boolean(map.terrain && tr && !tr.getClippingPlane?.());
 
-      let pitchDelta = 0;
-      let rotateBearing = 0;
-      let zoomDelta = 0;
-      let moveForward = 0;
-      let moveStrafe = 0;
-      let altitudeDelta = 0;
-
-      // WASD: Direct Camera Orientation Controls (No Shift required!)
-      // W/S: Tilt pitch (up towards 3D horizon / down towards 2D nadir)
-      if (activeKeys.has('KeyW')) pitchDelta += 1;
-      if (activeKeys.has('KeyS')) pitchDelta -= 1;
-
-      // A/D: Rotate bearing (spin camera heading left / right)
-      // KeyA turns LEFT (counter-clockwise / decreases bearing)
-      // KeyD turns RIGHT (clockwise / increases bearing)
-      if (activeKeys.has('KeyA')) rotateBearing -= 1;
-      if (activeKeys.has('KeyD')) rotateBearing += 1;
-
-      // Q/E or PageDown/PageUp: Manual Altitude Adjustment (Descend / Ascend)
-      if (activeKeys.has('KeyE') || activeKeys.has('PageUp')) altitudeDelta += 1;
-      if (activeKeys.has('KeyQ') || activeKeys.has('PageDown')) altitudeDelta -= 1;
-
-      // Arrow Keys: Direct Ground Panning Controls (No Shift required!)
-      if (activeKeys.has('ArrowUp')) moveForward += 1;
-      if (activeKeys.has('ArrowDown')) moveForward -= 1;
-      if (activeKeys.has('ArrowRight')) moveStrafe += 1;
-      if (activeKeys.has('ArrowLeft')) moveStrafe -= 1;
-
-      // Zoom In / Out: + / - (or Z / X for single-hand left keyboard use)
-      if (activeKeys.has('Equal') || activeKeys.has('NumpadAdd') || activeKeys.has('KeyZ')) zoomDelta += 1;
-      if (activeKeys.has('Minus') || activeKeys.has('NumpadSubtract') || activeKeys.has('KeyX')) zoomDelta -= 1;
-
-      // 1. PITCH CONTROL WITH DYNAMIC ZOOM CEILING
-      if (pitchDelta !== 0) {
-        const curPitch = map.getPitch();
-        const curZoom = map.getZoom();
-        const pitchSpeed = (isShift ? 2.0 : 1.0) * CAMERA_CONSTANTS.PITCH_SPEED_DEG_PER_SEC;
-        const nextPitch = clampPitch(curPitch + pitchDelta * pitchSpeed * dt, curZoom);
-        map.setPitch(nextPitch);
-        callbacksRef.current.onPitchChange?.(Math.round(nextPitch));
+      // Maintain continuous elevation hold across ALL flight axes on 3D Mercator terrain
+      if (isTerrainMercator && !isElevationHeld) {
+        heldElevation = map.getCenterElevation?.() ?? 0;
+        if (typeof cam.holdElevation === 'function') {
+          cam.holdElevation(tr, 'gesture');
+        }
+        isElevationHeld = true;
+      } else if (!isTerrainMercator && isElevationHeld) {
+        try {
+          cam?.releaseElevation?.();
+        } catch (_) {}
+        isElevationHeld = false;
+        heldElevation = null;
       }
 
-      // 2. BEARING CONTROL
-      if (rotateBearing !== 0) {
-        const curBearing = map.getBearing();
-        const bearingSpeed = (isShift ? 2.0 : 1.0) * CAMERA_CONSTANTS.BEARING_SPEED_DEG_PER_SEC;
-        const nextBearing = normalizeBearing(curBearing + rotateBearing * bearingSpeed * dt);
-        map.setBearing(nextBearing);
-        callbacksRef.current.onBearingChange?.(Math.round(nextBearing));
+      // If transitioning from pure horizontal cruising into a fresh stationary A/D orbit,
+      // silently re-anchor center onto the visible terrain surface before starting to orbit.
+      const hasHorizontalMotion = smoothed.forward !== 0 || smoothed.strafe !== 0;
+      const isStartingFreshStationaryOrbit =
+        isTerrainMercator &&
+        isElevationHeld &&
+        !hasHorizontalMotion &&
+        rawBearing !== 0 &&
+        !wasRotatingLastFrame &&
+        hadHorizontalPanSinceAnchor;
+
+      if (isStartingFreshStationaryOrbit) {
+        settleOrReanchorAlongRay(false);
       }
 
-      // 3. ZOOM CONTROL WITH CLEARANCE PROTECTION
-      if (zoomDelta !== 0) {
-        const curZoom = map.getZoom();
-        const zoomSpeed = (isShift ? 2.0 : 1.0) * CAMERA_CONSTANTS.ZOOM_SPEED_PER_SEC;
-        let nextZoom = Math.max(1.0, Math.min(20.5, curZoom + zoomDelta * zoomSpeed * dt));
+      if (hasHorizontalMotion) {
+        hadHorizontalPanSinceAnchor = true;
+      }
+      wasRotatingLastFrame = rawBearing !== 0;
 
-        // Ground clearance protection when zooming in towards terrain
-        if (zoomDelta > 0) {
-          const tr = (map as any)._camera?.transform;
-          const camLngLat = tr?.getCameraLngLat?.() || map.getCenter();
+      const rotSprintMult = 1.0 + smoothed.sprint * 1.0;  // 1.0x -> 2.0x
+      const panSprintMult = 1.0 + smoothed.sprint * 1.5;  // 1.0x -> 2.5x
+
+      const curCenter = map.getCenter();
+      let nextCenterLng = curCenter.lng;
+      let nextCenterLat = curCenter.lat;
+      let nextZoom = map.getZoom();
+      let nextBearing = map.getBearing();
+      let nextPitch = map.getPitch();
+      let nextElevation: number | undefined = isTerrainMercator
+        ? (heldElevation ?? map.getCenterElevation?.() ?? 0)
+        : undefined;
+
+      // 1. BEARING ROTATION (A / D)
+      if (smoothed.bearing !== 0) {
+        const bearingSpeed = rotSprintMult * CAMERA_CONSTANTS.BEARING_SPEED_DEG_PER_SEC;
+        nextBearing = normalizeBearing(nextBearing + smoothed.bearing * bearingSpeed * dt);
+      }
+
+      // 2. PITCH TILT WITH DYNAMIC ZOOM CEILING & SOFT END-STOP CUSHION (W / S)
+      if (smoothed.pitch !== 0) {
+        const maxPitchAtZoom = clampPitch(CAMERA_CONSTANTS.MAX_PITCH_DEG, nextZoom);
+        let cushion = 1.0;
+        if (smoothed.pitch > 0) {
+          cushion = Math.max(0, Math.min(1, (maxPitchAtZoom - nextPitch) / 3.5));
+        } else if (smoothed.pitch < 0) {
+          cushion = Math.max(0, Math.min(1, (nextPitch - CAMERA_CONSTANTS.MIN_PITCH_DEG) / 3.5));
+        }
+        const pitchSpeed = rotSprintMult * CAMERA_CONSTANTS.PITCH_SPEED_DEG_PER_SEC * cushion;
+        nextPitch = clampPitch(nextPitch + smoothed.pitch * pitchSpeed * dt, nextZoom);
+      }
+
+      // 3. FOCAL ZOOM WITH CLEARANCE PROTECTION (Z / X or + / -)
+      if (smoothed.zoom !== 0) {
+        const zoomSpeed = rotSprintMult * CAMERA_CONSTANTS.ZOOM_SPEED_PER_SEC;
+        let candidateZoom = Math.max(1.0, Math.min(20.5, nextZoom + smoothed.zoom * zoomSpeed * dt));
+
+        if (smoothed.zoom > 0 && isTerrainMercator) {
+          const camLngLat = tr?.getCameraLngLat?.() || curCenter;
           const camAlt = tr?.getCameraAltitude?.();
           const groundUnderCam = map.queryTerrainElevation(camLngLat);
-
           if (
             camAlt !== null &&
             camAlt !== undefined &&
             isFinite(camAlt) &&
             groundUnderCam !== null &&
             groundUnderCam !== undefined &&
-            isFinite(groundUnderCam)
+            isFinite(groundUnderCam) &&
+            camAlt <= groundUnderCam + CAMERA_CONSTANTS.MIN_ZOOM_CLEARANCE_METERS
           ) {
-            if (camAlt <= groundUnderCam + CAMERA_CONSTANTS.MIN_ZOOM_CLEARANCE_METERS) {
-              nextZoom = curZoom; // Prevent crashing camera eye into terrain
-            }
+            candidateZoom = nextZoom;
           }
         }
 
-        map.setZoom(nextZoom);
+        nextZoom = candidateZoom;
+        nextPitch = Math.min(nextPitch, clampPitch(nextPitch, nextZoom));
       }
 
-      const liveZoom = map.getZoom();
-      const speedMps = CAMERA_CONSTANTS.BASE_SPEED_MPS * Math.pow(2, 14 - liveZoom) * (isShift ? 2.5 : 1.0);
+      // 4. VERTICAL HELICOPTER ELEVATOR (Q / E or PageDown / PageUp)
+      // In Mercator 3D space, shifting centerElevation while holding (center, zoom, bearing, pitch)
+      // translates the 3D camera eye purely vertically (Δlng = 0, Δlat = 0, Δalt = deltaAltMeters).
+      if (smoothed.altitude !== 0) {
+        if (isTerrainMercator && nextElevation !== undefined) {
+          const curCamLngLat = tr?.getCameraLngLat?.() || curCenter;
+          const curCamAlt = tr?.getCameraAltitude?.();
+          const groundUnderCam = map.queryTerrainElevation(curCamLngLat) ?? 0;
+          const vertSpeedMps =
+            CAMERA_CONSTANTS.BASE_SPEED_MPS * 0.75 * Math.pow(2, 14 - nextZoom) * panSprintMult;
+          let deltaAltMeters = smoothed.altitude * vertSpeedMps * dt;
 
-      // 4. MANUAL ALTITUDE CONTROL: TRUE VERTICAL "HELICOPTER" ELEVATOR (Q / E or PageDown / PageUp)
-      // Unlike zoom (which glides along the angled line-of-sight vector towards the ground target),
-      // altitude changes camera elevation STRAIGHT UP and DOWN vertically without horizontal camera drift.
-      if (altitudeDelta !== 0) {
-        const tr = (map as any)._camera?.transform;
-        const curCenter = map.getCenter();
-        const curBearing = map.getBearing();
-        const curPitch = map.getPitch();
-        const curCamLngLat = tr?.getCameraLngLat?.() || curCenter;
-        const curCamAlt = tr?.getCameraAltitude?.();
-        const groundUnderCam = map.queryTerrainElevation(curCamLngLat) ?? 0;
-        const groundUnderCenter = map.queryTerrainElevation(curCenter) ?? (map.getCenterElevation?.() ?? 0);
-
-        // Climb/descent rate in vertical meters per second, scaled with zoom level and shift sprint
-        const vertSpeedMps = (CAMERA_CONSTANTS.BASE_SPEED_MPS * 0.75) * Math.pow(2, 14 - liveZoom) * (isShift ? 2.5 : 1.0);
-        const deltaAltMeters = altitudeDelta * vertSpeedMps * dt;
-
-        if (curCamAlt !== null && curCamAlt !== undefined && isFinite(curCamAlt) && curCamAlt > 0) {
-          const targetCamAlt = curCamAlt + deltaAltMeters;
-          const minAllowedCamAlt = groundUnderCam + CAMERA_CONSTANTS.MIN_CAMERA_CLEARANCE_METERS;
-
-          // Enforce ground collision clearance floor for vertical descent
-          if (deltaAltMeters < 0 && targetCamAlt < minAllowedCamAlt) {
-            // Camera eye is at or below safe clearance floor; stop descent
-          } else {
-            const nextCamAlt = Math.max(minAllowedCamAlt, targetCamAlt);
-            const pitchRad = (curPitch * Math.PI) / 180;
-            const bearingRad = (curBearing * Math.PI) / 180;
-
-            // Height of camera above ground target
-            const prevHeightAboveGround = Math.max(10, curCamAlt - groundUnderCenter);
-            const nextHeightAboveGround = Math.max(10, nextCamAlt - groundUnderCenter);
-
-            // 1. Zoom adjustment: camera distance along view vector scales with vertical height change
-            // -log2(nextDist / prevDist) maintains geometric focal scale
-            const zoomAdjust = -Math.log2(nextHeightAboveGround / prevHeightAboveGround);
-            const curZoom = map.getZoom();
-            const nextZoom = Math.max(1.0, Math.min(20.5, curZoom + zoomAdjust));
-
-            // 2. Horizontal center shift: as camera goes straight up/down at fixed pitch and bearing,
-            // the intersection of the line-of-sight with the ground shifts along bearing by deltaHeight * tan(pitch)
-            const deltaGroundDist = (nextHeightAboveGround - prevHeightAboveGround) * Math.tan(pitchRad);
-            const deltaEast = deltaGroundDist * Math.sin(bearingRad);
-            const deltaNorth = deltaGroundDist * Math.cos(bearingRad);
-
-            const metersPerDegLat = CAMERA_CONSTANTS.METERS_PER_DEG_LAT;
-            const latRad = (curCenter.lat * Math.PI) / 180;
-            const metersPerDegLng = metersPerDegLat * Math.cos(latRad);
-
-            const nextCenterLat = Math.max(-85, Math.min(85, curCenter.lat + deltaNorth / metersPerDegLat));
-            const nextCenterLng = curCenter.lng + deltaEast / metersPerDegLng;
-
-            map.jumpTo({
-              center: [nextCenterLng, nextCenterLat],
-              zoom: nextZoom,
-            });
-
-            if (flightElevation !== null) {
-              flightElevation = map.getCenterElevation?.() ?? flightElevation;
+          if (deltaAltMeters > 0) {
+            // Sync with rendered elevation if MapLibre's near-plane guard lifted tr.elevation
+            const renderedElev = map.getCenterElevation?.() ?? nextElevation;
+            if (renderedElev > nextElevation) {
+              nextElevation = renderedElev;
             }
+          } else if (deltaAltMeters < 0 && curCamAlt !== null && curCamAlt !== undefined && isFinite(curCamAlt)) {
+            const minAllowedCamAlt = groundUnderCam + CAMERA_CONSTANTS.MIN_CAMERA_CLEARANCE_METERS;
+            const maxDescent = Math.min(0, minAllowedCamAlt - curCamAlt);
+            deltaAltMeters = Math.max(deltaAltMeters, maxDescent);
           }
+
+          nextElevation += deltaAltMeters;
         } else {
-          // Fallback if camera transform elevation is unavailable: adjust zoom cleanly
-          const curZ = map.getZoom();
-          const altSpeed = isShift ? 2.5 : CAMERA_CONSTANTS.ALTITUDE_SPEED_PER_SEC;
-          const nextZ = curZ - altitudeDelta * altSpeed * dt;
-          map.setZoom(Math.max(1.0, Math.min(20.5, nextZ)));
+          const altSpeed = panSprintMult * CAMERA_CONSTANTS.ALTITUDE_SPEED_PER_SEC;
+          nextZoom = Math.max(1.0, Math.min(20.5, nextZoom - smoothed.altitude * altSpeed * dt));
+          nextPitch = Math.min(nextPitch, clampPitch(nextPitch, nextZoom));
         }
       }
 
-      // 5. HORIZONTAL GROUND FLIGHT (Arrow Keys)
-      const hasHorizontalMove = moveForward !== 0 || moveStrafe !== 0;
-
-      if (hasHorizontalMove) {
-        // Hold elevation steady during horizontal cruising so camera does not bounce
-        // up and down with peak and valley terrain contours
-        if (!isElevationHeld) {
-          const cam = (map as any)._camera;
-          flightElevation = map.getCenterElevation?.() ?? 0;
-          if (cam && map.terrain && typeof cam.holdElevation === 'function') {
-            cam.holdElevation(cam.transform, 'gesture');
-            isElevationHeld = true;
-          }
-        }
-
-        const curCenter = map.getCenter();
-        const curBearing = map.getBearing();
-
-        const { deltaLat, deltaLng, nextLat, nextLng } = computeGeographicDisplacement(
-          curCenter,
-          curBearing,
-          moveForward,
-          moveStrafe,
+      // 5. HORIZONTAL GROUND CRUISING (Arrow Keys)
+      if (hasHorizontalMotion) {
+        const speedMps = CAMERA_CONSTANTS.BASE_SPEED_MPS * Math.pow(2, 14 - nextZoom) * panSprintMult;
+        const { nextLat, nextLng } = computeGeographicDisplacement(
+          { lng: nextCenterLng, lat: nextCenterLat },
+          nextBearing,
+          smoothed.forward,
+          smoothed.strafe,
           speedMps,
           dt
         );
-
-        // Predictive ground clearance for the camera eye:
-        const lookaheadSec = CAMERA_CONSTANTS.LOOKAHEAD_SECONDS;
-        const lookaheadMultiplier = dt > 0 ? lookaheadSec / dt : 1;
-        const lookaheadLat = deltaLat * lookaheadMultiplier;
-        const lookaheadLng = deltaLng * lookaheadMultiplier;
-
-        const tr = (map as any)._camera?.transform;
-        const camLngLat = tr?.getCameraLngLat?.() || curCenter;
-        const camAlt = tr?.getCameraAltitude?.();
-        const nextCamLat = Math.max(-85, Math.min(85, camLngLat.lat + deltaLat));
-        const nextCamLng = camLngLat.lng + deltaLng;
-        const lookCamLat = Math.max(-85, Math.min(85, nextCamLat + lookaheadLat));
-        const lookCamLng = nextCamLng + lookaheadLng;
-
-        const maxGroundCam = sampleTerrainObstacle(map, nextCamLng, nextCamLat, lookCamLng, lookCamLat);
-
-        // Climb ONLY when the camera eye itself is within clearance threshold of terrain directly below or ahead
-        if (maxGroundCam > -Infinity && camAlt !== null && camAlt !== undefined && isFinite(camAlt) && camAlt > 0) {
-          const minAllowedCamAlt = maxGroundCam + CAMERA_CONSTANTS.MIN_CAMERA_CLEARANCE_METERS;
-          if (minAllowedCamAlt > camAlt) {
-            const climbDiff = minAllowedCamAlt - camAlt;
-            const zoomAdjust = Math.log2(1 + climbDiff / camAlt);
-            const curZ = map.getZoom();
-            const nextZ = Math.max(1.0, curZ - zoomAdjust * (1 - Math.exp(-dt * 6.0)));
-            map.setZoom(nextZ);
-          }
-        }
-
-        const jumpOptions: any = {
-          center: [nextLng, nextLat],
-        };
-        if (flightElevation !== null && isFinite(flightElevation)) {
-          jumpOptions.elevation = flightElevation;
-        }
-        map.jumpTo(jumpOptions);
+        nextCenterLng = nextLng;
+        nextCenterLat = nextLat;
       }
 
-      // Live update camera altitude metric during flight
+      // 6. UNIFIED 3D CAMERA-EYE OBSTACLE CLEARANCE (Panning + A/D Orbital Swing + W Pitch)
+      if (
+        isTerrainMercator &&
+        nextElevation !== undefined &&
+        (hasHorizontalMotion || smoothed.bearing !== 0 || smoothed.pitch !== 0)
+      ) {
+        try {
+          const curCamLngLat = tr.getCameraLngLat();
+          const probe = tr.clone();
+          probe.setCenter(new LngLat(nextCenterLng, nextCenterLat));
+          probe.setZoom(nextZoom);
+          probe.setBearing(nextBearing);
+          probe.setPitch(nextPitch);
+          probe.setElevation(nextElevation);
+
+          const probeCamLngLat = probe.getCameraLngLat();
+          const probeCamAlt = probe.getCameraAltitude();
+
+          const dCamLat = probeCamLngLat.lat - curCamLngLat.lat;
+          const dCamLng = probeCamLngLat.lng - curCamLngLat.lng;
+          const lookaheadMultiplier = dt > 0 ? (CAMERA_CONSTANTS.LOOKAHEAD_SECONDS * 0.75) / dt : 1;
+          const lookCamLat = Math.max(-85, Math.min(85, probeCamLngLat.lat + dCamLat * lookaheadMultiplier));
+          const lookCamLng = probeCamLngLat.lng + dCamLng * lookaheadMultiplier;
+
+          const maxGroundCam = sampleTerrainObstacle(
+            map,
+            probeCamLngLat.lng,
+            probeCamLngLat.lat,
+            lookCamLng,
+            lookCamLat
+          );
+
+          if (maxGroundCam > -Infinity && isFinite(probeCamAlt)) {
+            const minAllowedCamAlt = maxGroundCam + CAMERA_CONSTANTS.MIN_CAMERA_CLEARANCE_METERS;
+            let totalClimb = 0;
+            if (minAllowedCamAlt > probeCamAlt) {
+              const climbDiff = minAllowedCamAlt - probeCamAlt;
+              // Smooth exponential climb driven by lookahead (zero step discontinuity)
+              totalClimb = climbDiff * (1 - Math.exp(-dt * 8.0));
+            }
+            // Immediate hard collision floor applies ONLY to ground directly beneath the camera eye right now
+            const groundNow = map.queryTerrainElevation(probeCamLngLat);
+            if (groundNow !== null && groundNow !== undefined && isFinite(groundNow)) {
+              const immediateFloorDiff = Math.max(0, groundNow + 10 - (probeCamAlt + totalClimb));
+              totalClimb += immediateFloorDiff;
+            }
+            nextElevation += totalClimb;
+          }
+        } catch (_) {}
+      }
+
+      // 7. SINGLE ATOMIC CAMERA COMMIT PER FRAME
+      if (nextElevation !== undefined && isFinite(nextElevation)) {
+        heldElevation = nextElevation;
+      }
+
+      const jumpOptions: Record<string, any> = {
+        center: [nextCenterLng, nextCenterLat],
+        zoom: nextZoom,
+        bearing: nextBearing,
+        pitch: nextPitch,
+      };
+      if (nextElevation !== undefined && isFinite(nextElevation)) {
+        jumpOptions.elevation = nextElevation;
+      }
+
+      map.jumpTo(jumpOptions);
+
+      if (smoothed.bearing !== 0) {
+        callbacksRef.current.onBearingChange?.(Math.round(nextBearing));
+      }
+      if (smoothed.pitch !== 0 || smoothed.zoom !== 0 || smoothed.altitude !== 0) {
+        callbacksRef.current.onPitchChange?.(Math.round(nextPitch));
+      }
+
       try {
-        const alt = (map as any)._camera?.transform?.getCameraAltitude?.() ?? map.getCenterElevation?.();
+        const alt = tr?.getCameraAltitude?.() ?? map.getCenterElevation?.();
         if (alt !== null && alt !== undefined && isFinite(alt)) {
           callbacksRef.current.onAltitudeChange?.(alt);
         }
@@ -339,20 +608,23 @@ export function useKeyboardFlight({
       if (isInputElementFocused()) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
-      // Only true navigation keys trigger flight (Shift is purely a speed multiplier)
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        activeKeys.add(e.code);
+        return;
+      }
+
       if (NAVIGATION_KEY_SET.has(e.code)) {
         e.preventDefault();
         activeKeys.add(e.code);
         if (e.shiftKey) activeKeys.add('ShiftLeft');
 
-        // Cancel any running programmatic flight when user takes manual control
         if (cameraStateMachine.isProgrammaticActive()) {
           cameraStateMachine.cancelProgrammaticFlight(map);
         }
         cameraStateMachine.setMode('flight');
 
         if (animationFrameId === null) {
-          lastTimestamp = performance.now();
+          lastTimestamp = null;
           animationFrameId = requestAnimationFrame(flightStep);
         }
       }
@@ -364,10 +636,6 @@ export function useKeyboardFlight({
         activeKeys.delete('ShiftLeft');
         activeKeys.delete('ShiftRight');
       }
-      const hasNavKey = Array.from(activeKeys).some((k) => NAVIGATION_KEY_SET.has(k));
-      if (!hasNavKey && animationFrameId !== null) {
-        stopFlight(false);
-      }
     };
 
     const stopFlightOnBlur = () => stopFlight(true);
@@ -378,16 +646,17 @@ export function useKeyboardFlight({
     window.addEventListener('focus', stopFlightOnBlur);
     document.addEventListener('visibilitychange', stopFlightOnBlur);
 
-    // Yield flight engine immediately when user uses mouse to pan or rotate
+    // Yield flight engine immediately in 0ms when user interacts via mouse, wheel, or touch
     const canvasContainer = map.getCanvasContainer();
-    const onCanvasMouseInteraction = () => {
+    const onCanvasPointerOrWheel = () => {
       if (animationFrameId !== null || activeKeys.size > 0 || isElevationHeld) {
         stopFlight(true);
       }
     };
-    canvasContainer.addEventListener('mousedown', onCanvasMouseInteraction, { capture: true });
-    canvasContainer.addEventListener('pointerdown', onCanvasMouseInteraction, { capture: true });
-    canvasContainer.addEventListener('wheel', onCanvasMouseInteraction, { capture: true });
+    canvasContainer.addEventListener('mousedown', onCanvasPointerOrWheel, { capture: true });
+    canvasContainer.addEventListener('pointerdown', onCanvasPointerOrWheel, { capture: true });
+    canvasContainer.addEventListener('wheel', onCanvasPointerOrWheel, { capture: true });
+    canvasContainer.addEventListener('touchstart', onCanvasPointerOrWheel, { capture: true, passive: true });
 
     return () => {
       unsubscribeState();
@@ -396,9 +665,10 @@ export function useKeyboardFlight({
       window.removeEventListener('blur', stopFlightOnBlur);
       window.removeEventListener('focus', stopFlightOnBlur);
       document.removeEventListener('visibilitychange', stopFlightOnBlur);
-      canvasContainer.removeEventListener('mousedown', onCanvasMouseInteraction, { capture: true } as any);
-      canvasContainer.removeEventListener('pointerdown', onCanvasMouseInteraction, { capture: true } as any);
-      canvasContainer.removeEventListener('wheel', onCanvasMouseInteraction, { capture: true } as any);
+      canvasContainer.removeEventListener('mousedown', onCanvasPointerOrWheel, { capture: true } as any);
+      canvasContainer.removeEventListener('pointerdown', onCanvasPointerOrWheel, { capture: true } as any);
+      canvasContainer.removeEventListener('wheel', onCanvasPointerOrWheel, { capture: true } as any);
+      canvasContainer.removeEventListener('touchstart', onCanvasPointerOrWheel, { capture: true } as any);
       stopFlight(true);
     };
   }, [map, isLoaded]);
