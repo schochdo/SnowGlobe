@@ -1,5 +1,16 @@
 ## [Unreleased]
 
+### Fixed
+- **Simplified Camera Controls: Native MapLibre Touch Gestures, Smooth `Z`/`X` Zoom & Removed Arbitrary Pitch Ceiling (`src/App.tsx`, `src/camera/useKeyboardFlight.ts`, `src/camera/cameraUtils.ts`, `src/camera/types.ts`)**:
+  - **What was wrong**:
+    1. *Mobile Pinch Stairstepping*: `src/App.tsx` ran a 155-line custom `onTouchStart`/`onTouchMove`/`onTouchEnd` arbiter that called `map.jumpTo({ zoom })` on every `touchmove` while leaving MapLibre's built-in `touchZoomRotate` enabled underneath—so both handlers fought on every touch frame (alternating pinch-around-midpoint and jump-around-center).
+    2. *`Z` / `X` Keyboard Zoom Stairstepping*: `useKeyboardFlight.ts` called `map.jumpTo()` 60×/sec, which synchronously fired `moveend` on every frame (triggering unthrottled React state syncs, `RegionalLocator` easing, and Overpass checks in `handleMapMoveEnd`). On 3D terrain, `Z` also skipped `moveCenterOntoTerrain`, overwrote MapLibre's `_keepCameraAboveTerrain` lift with a stale `heldElevation` on the next frame, and used a hard 15 m binary stop that caused zoom-stop-lift-zoom oscillation.
+    3. *Arbitrary Pan/Tilt-Up Limit*: `clampPitch()` and `handleMapZoom` enforced a synthetic `(zoom - 3.5) * 18` pitch ceiling (locking pitch to `0°` at `z <= 3.5` and capping regional zooms well below the horizon) and capped `maxPitch` at `82°` instead of MapLibre's standard `85°`.
+  - **The fix**:
+    - Removed the custom mobile touch arbiter (`-178` lines in `src/App.tsx`) and enabled MapLibre's native `touchZoomRotate` + `touchPitch` coordinated inside `HandlerManager`.
+    - Deferred `handleMapMoveEnd` while `cameraStateMachine.getMode() === 'flight'` (emitting one clean `moveend` in `stopFlight()`), wired `cam.moveCenterOntoTerrain()` into `Z` zoom-in, synced `heldElevation` back from `map.getCenterElevation()` after each commit, and preserved `tr.elevation` across globe zoom `tileZoom` boundaries.
+    - Removed the synthetic `(zoom - 3.5) * 18` pitch choke and `handleMapZoom` listener, raising `maxPitch` / `MAX_PITCH_DEG` to MapLibre's standard `85°` so users can tilt/pan up naturally at any zoom.
+
 ### Changed
 - **High-Resolution OpenStreetMap Country & State Borders via OpenFreeMap Vector Tiles (`src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `src/layers/types.ts`, `src/data/iso3CountryNames.ts`)**:
   - **What was wrong**: International and state/province borders were rendered from `public/data/world_boundaries.geojson` (Natural Earth 1:10m, ~1–5 km generalization), causing borders to cut straight across river meanders and mountain ridgelines when viewed over Satellite, Cloudless, OSM, or Topo basemaps. In addition, `syncGeoReferenceTheme()` flattened the zoom-interpolated opacity ramp on basemap switches.

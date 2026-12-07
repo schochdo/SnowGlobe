@@ -73,7 +73,7 @@ export const CAMERA_CONSTANTS = {
   MIN_ZOOM_CLEARANCE_METERS: 15.0,   // Clearance threshold when zooming in directly
   LOOKAHEAD_SECONDS: 0.6,            // Predictive terrain obstacle lookahead time
   MIN_PITCH_DEG: 0,
-  MAX_PITCH_DEG: 82,
+  MAX_PITCH_DEG: 85,
   BASE_SPEED_MPS: 720,               // Cruising speed in m/s at zoom 14
   PITCH_SPEED_DEG_PER_SEC: 36,
   BEARING_SPEED_DEG_PER_SEC: 42,

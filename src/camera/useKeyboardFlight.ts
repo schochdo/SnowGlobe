@@ -289,6 +289,10 @@ export function useKeyboardFlight({
         isStoppingInternally = true;
         cameraStateMachine.setMode('idle');
         isStoppingInternally = false;
+        // Emit one final moveend so bounds, scale bar, and trail loaders sync once after flight ends
+        try {
+          map.fire('moveend');
+        } catch (_) {}
       }
     };
 
@@ -433,43 +437,39 @@ export function useKeyboardFlight({
         nextBearing = normalizeBearing(nextBearing + smoothed.bearing * bearingSpeed * dt);
       }
 
-      // 2. PITCH TILT WITH DYNAMIC ZOOM CEILING & SOFT END-STOP CUSHION (W / S)
+      // 2. PITCH TILT (W / S)
       if (smoothed.pitch !== 0) {
-        const maxPitchAtZoom = clampPitch(CAMERA_CONSTANTS.MAX_PITCH_DEG, nextZoom);
-        let cushion = 1.0;
-        if (smoothed.pitch > 0) {
-          cushion = Math.max(0, Math.min(1, (maxPitchAtZoom - nextPitch) / 3.5));
-        } else if (smoothed.pitch < 0) {
-          cushion = Math.max(0, Math.min(1, (nextPitch - CAMERA_CONSTANTS.MIN_PITCH_DEG) / 3.5));
-        }
-        const pitchSpeed = rotSprintMult * CAMERA_CONSTANTS.PITCH_SPEED_DEG_PER_SEC * cushion;
-        nextPitch = clampPitch(nextPitch + smoothed.pitch * pitchSpeed * dt, nextZoom);
+        const pitchSpeed = rotSprintMult * CAMERA_CONSTANTS.PITCH_SPEED_DEG_PER_SEC;
+        nextPitch = clampPitch(nextPitch + smoothed.pitch * pitchSpeed * dt);
       }
 
-      // 3. FOCAL ZOOM WITH CLEARANCE PROTECTION (Z / X or + / -)
+      // 3. FOCAL ZOOM (Z / X or + / -)
+      // Uses MapLibre's native moveCenterOntoTerrain on zoom-in so 3D terrain glides smoothly
+      // like scrollZoom instead of diving into slopes and stairstepping against terrain lift.
       if (smoothed.zoom !== 0) {
         const zoomSpeed = rotSprintMult * CAMERA_CONSTANTS.ZOOM_SPEED_PER_SEC;
-        let candidateZoom = Math.max(1.0, Math.min(20.5, nextZoom + smoothed.zoom * zoomSpeed * dt));
+        const zoomDelta = smoothed.zoom * zoomSpeed * dt;
 
-        if (smoothed.zoom > 0 && isTerrainMercator) {
-          const camLngLat = tr?.getCameraLngLat?.() || curCenter;
-          const camAlt = tr?.getCameraAltitude?.();
-          const groundUnderCam = map.queryTerrainElevation(camLngLat);
-          if (
-            camAlt !== null &&
-            camAlt !== undefined &&
-            isFinite(camAlt) &&
-            groundUnderCam !== null &&
-            groundUnderCam !== undefined &&
-            isFinite(groundUnderCam) &&
-            camAlt <= groundUnderCam + CAMERA_CONSTANTS.MIN_ZOOM_CLEARANCE_METERS
-          ) {
-            candidateZoom = nextZoom;
+        if (zoomDelta > 0 && isTerrainMercator && typeof cam?.moveCenterOntoTerrain === 'function') {
+          try {
+            const zoomProbe = tr.clone();
+            cam.moveCenterOntoTerrain(zoomProbe, zoomDelta);
+            nextCenterLng = zoomProbe.center.lng;
+            nextCenterLat = zoomProbe.center.lat;
+            nextZoom = Math.max(1.0, Math.min(20.5, zoomProbe.zoom + zoomDelta));
+            nextElevation = zoomProbe.elevation;
+          } catch (_) {
+            nextZoom = Math.max(1.0, Math.min(20.5, nextZoom + zoomDelta));
           }
+        } else {
+          nextZoom = Math.max(1.0, Math.min(20.5, nextZoom + zoomDelta));
         }
 
-        nextZoom = candidateZoom;
-        nextPitch = Math.min(nextPitch, clampPitch(nextPitch, nextZoom));
+        // In globe mode (non-Mercator terrain), preserve current elevation during zoom so
+        // crossing integer tileZoom boundaries doesn't cause discrete vertical steps.
+        if (!isTerrainMercator && map.terrain && tr && isFinite(tr.elevation)) {
+          nextElevation = tr.elevation;
+        }
       }
 
       // 4. VERTICAL HELICOPTER ELEVATOR (Q / E or PageDown / PageUp)
@@ -586,6 +586,16 @@ export function useKeyboardFlight({
       }
 
       map.jumpTo(jumpOptions);
+
+      // Sync heldElevation with MapLibre's actual post-commit elevation so any terrain
+      // near-plane lift applied by _keepCameraAboveTerrain is preserved on the next frame
+      // instead of being overwritten back down.
+      if (isTerrainMercator) {
+        const committedElev = map.getCenterElevation?.();
+        if (committedElev !== null && committedElev !== undefined && isFinite(committedElev)) {
+          heldElevation = committedElev;
+        }
+      }
 
       if (smoothed.bearing !== 0) {
         callbacksRef.current.onBearingChange?.(Math.round(nextBearing));

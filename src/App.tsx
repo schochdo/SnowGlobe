@@ -1406,7 +1406,7 @@ export default function App() {
       maxZoom: 20.5, // Allow zooming in close to ground level (down to ~100-150ft elevation)
       pitch: 0,
       bearing: 0,
-      maxPitch: 82,
+      maxPitch: 85,
       keyboard: false, // Handled exclusively by 60fps useKeyboardFlight engine
       dragRotate: true,
       boxZoom: false, // Prevents Shift-key from hijacking left-click panning into a box-zoom box
@@ -1463,15 +1463,11 @@ export default function App() {
       map.scrollZoom.enable({ around: 'center' });
     } catch (_) {}
 
-    // Tablet & Touchscreen Controls: Disambiguated Two-Finger Gesture Arbiter
-    // MapLibre's built-in touchPitch causes jitter and accidental pitch changes when pinching to zoom.
-    // We disable touchPitch and touchZoomRotate rotation, implementing a dedicated two-finger touch arbiter:
-    // - Deadzone: 12px before locking gesture mode.
-    // - Pitch lock: if vertical displacement dominates (|dy| > 1.5 * |dd|) and rotation is small (< 8°).
-    // - Zoom/Rotate lock: otherwise, smooth pinch zoom and rotation with a 6° deadzone.
+    // Use MapLibre's native two-finger touch handlers (pinch zoom, rotate, and two-finger vertical pitch)
+    // coordinated inside HandlerManager so gestures never fight each other or stairstep.
     try {
-      map.touchPitch.disable();
-      map.touchZoomRotate.disableRotation();
+      map.touchZoomRotate.enable();
+      map.touchPitch.enable();
     } catch (_) {}
 
     // MapLibre GL JS fix: MapLibre's HandlerManager listens to 'mouseup' on document and dispatches 'mouseupWindow'.
@@ -1632,161 +1628,6 @@ export default function App() {
     container.addEventListener('gestureend', onGestureEnd as any, { passive: false });
     container.addEventListener('wheel', onWheel, { passive: false, capture: true });
 
-    // Tablet & Mobile Touch Gestures: Two-finger intent arbiter (Pitch vs Zoom/Rotate)
-    // Disambiguates two-finger vertical dragging (pitch) from pinch-to-zoom and twist-to-rotate.
-    let gestureLock: 'pitch' | 'zoom-rotate' | null = null;
-    let t0_d0 = 0;
-    let t0_a0 = 0;
-    let prevTouchAngle = 0;
-    let accumulatedAngleDelta = 0;
-    let t0_midX = 0;
-    let t0_midY = 0;
-    let t0_pitch = 0;
-    let t0_zoom = 0;
-    let t0_bearing = 0;
-    let suppressPanUntil = 0;
-    let suppressPanTimer: any = null;
-    let lastTouchCount = 0;
-
-    const onTouchStart = (e: TouchEvent) => {
-      lastTouchCount = e.touches.length;
-      if (e.touches.length === 2) {
-        const t1 = e.touches[0];
-        const t2 = e.touches[1];
-        const dx = t2.clientX - t1.clientX;
-        const dy = t2.clientY - t1.clientY;
-        t0_d0 = Math.hypot(dx, dy);
-        t0_a0 = Math.atan2(dy, dx) * (180 / Math.PI);
-        prevTouchAngle = t0_a0;
-        accumulatedAngleDelta = 0;
-        t0_midX = (t1.clientX + t2.clientX) / 2;
-        t0_midY = (t1.clientY + t2.clientY) / 2;
-        t0_pitch = map.getPitch();
-        t0_zoom = map.getZoom();
-        t0_bearing = map.getBearing();
-        gestureLock = null;
-      } else {
-        gestureLock = null;
-      }
-    };
-
-    const onTouchMove = (e: TouchEvent) => {
-      if (performance.now() < suppressPanUntil) {
-        if (e.cancelable) e.preventDefault();
-        e.stopPropagation();
-        return;
-      }
-      if (e.touches.length === 2) {
-        const t1 = e.touches[0];
-        const t2 = e.touches[1];
-        const dx = t2.clientX - t1.clientX;
-        const dy = t2.clientY - t1.clientY;
-        const curDist = Math.hypot(dx, dy);
-        const curAngle = Math.atan2(dy, dx) * (180 / Math.PI);
-        const curMidX = (t1.clientX + t2.clientX) / 2;
-        const curMidY = (t1.clientY + t2.clientY) / 2;
-
-        const dd = curDist - t0_d0;
-        const midDx = curMidX - t0_midX;
-        const midDy = curMidY - t0_midY;
-
-        let stepAngle = curAngle - prevTouchAngle;
-        if (stepAngle > 180) stepAngle -= 360;
-        if (stepAngle < -180) stepAngle += 360;
-        accumulatedAngleDelta += stepAngle;
-        prevTouchAngle = curAngle;
-
-        // Arbiter: evaluate once movement exceeds 12px deadzone
-        if (!gestureLock) {
-          const totalMovement = Math.hypot(midDx, midDy, dd);
-          if (totalMovement >= 12) {
-            if (Math.abs(midDy) > 1.5 * Math.abs(dd) && Math.abs(accumulatedAngleDelta) < 8) {
-              gestureLock = 'pitch';
-              // Disable MapLibre's built-in touchZoomRotate so it doesn't fight pitch
-              try { map.touchZoomRotate.disable(); } catch (_) {}
-            } else {
-              gestureLock = 'zoom-rotate';
-            }
-          }
-        }
-
-        if (gestureLock === 'pitch') {
-          // Two-finger vertical drag modifies pitch smoothly
-          const z = map.getZoom();
-          // Swiping UP (midDy < 0) tilts camera down towards 3D ground (increases pitch)
-          // Swiping DOWN (midDy > 0) tilts camera up towards 2D top-down (decreases pitch)
-          const pitchChange = -midDy * 0.4;
-          const targetPitch = clampPitch(t0_pitch + pitchChange, z);
-          jumpToPreservingFrozenElevation(map, { pitch: targetPitch });
-          setMapPitch(Math.round(targetPitch));
-          if (e.cancelable) e.preventDefault();
-          e.stopPropagation();
-        } else if (gestureLock === 'zoom-rotate') {
-          const touchJump: Record<string, any> = {};
-          // Pinch zoom around touch midpoint (guarded against zero-distance / NaN)
-          if (t0_d0 > 1e-4 && curDist > 1e-4) {
-            const zoomChange = Math.log2(curDist / t0_d0);
-            if (isFinite(zoomChange)) {
-              const nextZoom = Math.max(1.2, Math.min(20.5, t0_zoom + zoomChange));
-              touchJump.zoom = nextZoom;
-            }
-          }
-          // Twist to rotate: apply once finger rotation exceeds 6° deadzone
-          // In screen coords (y-down), positive accumulatedAngleDelta means clockwise finger rotation.
-          // Rotating clockwise turns the terrain clockwise beneath the user's fingers, which decreases camera bearing.
-          if (Math.abs(accumulatedAngleDelta) > 6 && isFinite(accumulatedAngleDelta)) {
-            const effectiveAngle = accumulatedAngleDelta > 0 ? accumulatedAngleDelta - 6 : accumulatedAngleDelta + 6;
-            const nextBearing = normalizeBearing(t0_bearing - effectiveAngle);
-            touchJump.bearing = nextBearing;
-            setMapBearing(Math.round(nextBearing));
-          }
-          if (Object.keys(touchJump).length > 0) {
-            jumpToPreservingFrozenElevation(map, touchJump);
-          }
-          if (e.cancelable) e.preventDefault();
-          e.stopPropagation();
-        }
-      }
-    };
-
-    const onTouchEnd = (e: TouchEvent) => {
-      const remainingTouches = e.touches.length;
-      if (lastTouchCount === 2 && remainingTouches === 1) {
-        // Lifting 1 finger slightly before the other after a 2-finger pinch/tilt/rotate:
-        // Suppress single-finger pan for 120ms so the remaining touch does not jerk the map.
-        suppressPanUntil = performance.now() + 120;
-        try {
-          map.dragPan.disable();
-          (map as any)._touchPan?.reset?.();
-        } catch (_) {}
-        if (suppressPanTimer) clearTimeout(suppressPanTimer);
-        suppressPanTimer = setTimeout(() => {
-          try {
-            map.dragPan.enable();
-          } catch (_) {}
-        }, 120);
-      }
-      lastTouchCount = remainingTouches;
-
-      if (remainingTouches < 2) {
-        if (gestureLock === 'pitch') {
-          setMapPitch(Math.round(map.getPitch()));
-          try {
-            map.touchZoomRotate.enable();
-            map.touchZoomRotate.disableRotation();
-          } catch (_) {}
-        } else if (gestureLock === 'zoom-rotate') {
-          setMapBearing(Math.round(map.getBearing()));
-        }
-        gestureLock = null;
-      }
-    };
-
-    container.addEventListener('touchstart', onTouchStart, { passive: false });
-    container.addEventListener('touchmove', onTouchMove, { passive: false });
-    container.addEventListener('touchend', onTouchEnd, { passive: true });
-    container.addEventListener('touchcancel', onTouchEnd, { passive: true });
-
     const canvas = map.getCanvas();
     const canvasContainer = map.getCanvasContainer();
 
@@ -1848,23 +1689,6 @@ export default function App() {
       map.setRenderWorldCopies(false);
     });
 
-    const handleMapZoom = () => {
-      // Do not fight programmatic flights across continents
-      if (isProgrammaticFlightActive) return;
-      // Skip during keyboard flight — the flight loop enforces clampPitch() per-frame
-      if (cameraStateMachine.getMode() === 'flight') return;
-      const z = map.getZoom();
-      // Progressive pitch ceiling: smoothly tapers max pitch from 82° at high zoom down to 0° at globe level.
-      // Formula: maxPitch = (zoom - 3.5) * 18, clamped to [0, 82].
-      // This single formula subsumes the old z>16 block (which computed a weaker ceiling that this always dominated).
-      const maxAllowedPitch = Math.max(0, Math.min(82, (z - 3.5) * 18));
-      if (map.getPitch() > maxAllowedPitch) {
-        map.setPitch(maxAllowedPitch);
-        setMapPitch(Math.round(maxAllowedPitch));
-      }
-    };
-    map.on('zoom', handleMapZoom);
-
     const updateScale = () => {
       try {
         const center = map.getCenter();
@@ -1924,6 +1748,9 @@ export default function App() {
     };
 
     const handleMapMoveEnd = () => {
+      // During active 60fps keyboard flight, jumpTo() emits moveend every frame;
+      // defer heavy React state sync and Overpass bbox checks until flight stops.
+      if (cameraStateMachine.getMode() === 'flight') return;
       updateBounds();
       updateScale();
       setMapBearing(Math.round(map.getBearing()));
@@ -2418,7 +2245,6 @@ export default function App() {
     });
 
     return () => {
-      if (suppressPanTimer) clearTimeout(suppressPanTimer);
       document.removeEventListener('gesturestart', onDocGesture as any);
       document.removeEventListener('gesturechange', onDocGesture as any);
       canvas.removeEventListener('contextmenu', onContextMenu);
@@ -2427,10 +2253,6 @@ export default function App() {
       container.removeEventListener('gesturechange', onGestureChange as any);
       container.removeEventListener('gestureend', onGestureEnd as any);
       container.removeEventListener('wheel', onWheel as any, { capture: true } as any);
-      container.removeEventListener('touchstart', onTouchStart as any);
-      container.removeEventListener('touchmove', onTouchMove as any);
-      container.removeEventListener('touchend', onTouchEnd as any);
-      container.removeEventListener('touchcancel', onTouchEnd as any);
       canvasContainer.removeEventListener('mousedown', onCanvasMouseDown as any, { capture: true } as any);
       window.removeEventListener('mouseup', onGlobalPointerUp, { capture: true } as any);
       window.removeEventListener('pointerup', onGlobalPointerUp, { capture: true } as any);
