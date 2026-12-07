@@ -21,7 +21,7 @@ export function registerPoiLayers(
   map.addSource(SOURCE_IDS.MAJOR_PEAKS, {
     type: 'geojson',
     generateId: true,
-    data: getStaticDataUrl('data/major_peaks.geojson?v=20261108_dem_apex_reconciled'),
+    data: getStaticDataUrl('data/major_peaks.geojson?v=20261206_summit_verified'),
   });
 
   // Markers: Tier 3 -> Tier 2 -> Tier 1
