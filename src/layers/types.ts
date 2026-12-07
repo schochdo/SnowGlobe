@@ -37,7 +37,9 @@ export const LAYER_IDS = {
   SELECTED_TRAIL_POLYGON_OUTLINE: 'selected-trail-polygon-outline',
 
   // Boundaries & Reference
+  WORLD_COUNTRY_BORDERS_CASING: 'world-country-borders-casing',
   WORLD_COUNTRY_BORDERS: 'world-country-borders',
+  WORLD_COUNTRY_BORDERS_DISPUTED: 'world-country-borders-disputed',
   WORLD_STATE_BORDERS: 'world-state-borders',
   WORLD_COUNTRY_BORDER_LABELS: 'world-country-border-labels',
   WORLD_COUNTRY_BORDER_LABELS_LEFT: 'world-country-border-labels-left',

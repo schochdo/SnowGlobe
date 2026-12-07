@@ -1,6 +1,15 @@
 ## [Unreleased]
 
 ### Changed
+- **High-Resolution OpenStreetMap Country & State Borders via OpenFreeMap Vector Tiles (`src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `src/layers/types.ts`, `src/data/iso3CountryNames.ts`)**:
+  - **What was wrong**: International and state/province borders were rendered from `public/data/world_boundaries.geojson` (Natural Earth 1:10m, ~1–5 km generalization), causing borders to cut straight across river meanders and mountain ridgelines when viewed over Satellite, Cloudless, OSM, or Topo basemaps. In addition, `syncGeoReferenceTheme()` flattened the zoom-interpolated opacity ramp on basemap switches.
+  - **What changed**:
+    - Switched `WORLD_COUNTRY_BORDERS` (`admin_level == 2`), `WORLD_STATE_BORDERS` (`admin_level == 4`), and flip-invariant left/right country border labels (`WORLD_COUNTRY_BORDER_LABELS_LEFT` / `WORLD_COUNTRY_BORDER_LABELS_RIGHT`) from static Natural Earth GeoJSON to the existing `'openfreemap'` vector source (`source-layer: 'boundary'`, full OSM precision from `z0` to `z14+` with `maritime != 1`).
+    - Added a subtle contrast casing layer (`WORLD_COUNTRY_BORDERS_CASING`) so ridgeline and river borders stay legible over both bright snowfields and dark forested valleys, plus a dedicated dashed `WORLD_COUNTRY_BORDERS_DISPUTED` layer (`disputed == 1`) for disputed segments (e.g., Mont Blanc summit, Kashmir).
+    - Added `src/data/iso3CountryNames.ts` to map OpenFreeMap's verified `adm0_l` / `adm0_r` ISO-3 codes directly to full uppercase country names on the exact high-resolution OSM border polylines, eliminating the ~1.5 MB `world_boundaries.geojson` fetch and keeping border labels locked to their true sovereign sides along rivers and ridges.
+    - Preserved the zoom-interpolated `line-opacity` ramp in `syncGeoReferenceTheme()` and kept all new border layers synced with the `showCountryOutlines` toggle and light/dark basemap palette.
+
+### Changed
 - **Removed Green `Active Watchtower` Badge on Fire Lookout Popups (`src/App.tsx`)**: Dropped the green pill badge (`● Active Watchtower`) from lookout inspection cards. In `public/data/fire_lookouts.geojson`, 73% of entries (`1,567 / 2,145`) carry only a generic `"Standing"` status rather than verified active/inactive staffing data, so omitting the badge removes both visual clutter and misleading active/inactive distinctions while retaining `Cabin Rental`, `Historic Ruins`, `Historic Site`, and `Abandoned Tower` labels.
 
 ### Fixed

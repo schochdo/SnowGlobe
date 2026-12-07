@@ -2,9 +2,14 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { BasemapMode } from '../types';
 import { SOURCE_IDS, LAYER_IDS } from './types';
 import { getStaticDataUrl } from '../utils/url';
+import { ISO3_COUNTRY_MATCH_ARGS } from '../data/iso3CountryNames';
+
+const OPENFREEMAP_SOURCE = 'openfreemap';
+const BOUNDARY_SOURCE_LAYER = 'boundary';
 
 /**
- * Registers country boundaries, state borders, and hierarchical place reference labels
+ * Registers high-resolution OpenStreetMap country/state boundaries (via OpenFreeMap
+ * vector tiles) and hierarchical place reference labels.
  */
 export function registerBoundaryLayers(
   map: MapLibreMap,
@@ -14,18 +19,54 @@ export function registerBoundaryLayers(
   const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
   const visibility = showCountryOutlines ? 'visible' : 'none';
 
-  // World Country & Administrative Boundary Lines
-  map.addSource(SOURCE_IDS.WORLD_BOUNDARIES, {
-    type: 'geojson',
-    data: getStaticDataUrl('data/world_boundaries.geojson?v=20261124_side_verified'),
+  // Country International Borders — Subtle contrast casing (keeps ridgeline & river borders crisp on snowfields and valleys)
+  map.addLayer({
+    id: LAYER_IDS.WORLD_COUNTRY_BORDERS_CASING,
+    type: 'line',
+    source: OPENFREEMAP_SOURCE,
+    'source-layer': BOUNDARY_SOURCE_LAYER,
+    filter: [
+      'all',
+      ['==', ['get', 'admin_level'], 2],
+      ['!=', ['get', 'maritime'], 1],
+      ['!=', ['get', 'disputed'], 1],
+    ],
+    layout: {
+      visibility,
+      'line-cap': 'round',
+      'line-join': 'round',
+    },
+    paint: {
+      'line-color': isDark ? 'rgba(15, 23, 42, 0.55)' : 'rgba(250, 248, 243, 0.65)',
+      'line-opacity': [
+        'interpolate', ['linear'], ['zoom'],
+        1, 0.35,
+        6, 0.55,
+        10, 0.75,
+      ],
+      'line-width': [
+        'interpolate', ['linear'], ['zoom'],
+        1, 2.2,
+        5, 3.0,
+        8, 3.8,
+        12, 4.6,
+      ],
+      'line-blur': 0.6,
+    },
   });
 
-  // Country International Borders
+  // Country International Borders (Full-resolution OSM vector geometry up to z14+)
   map.addLayer({
     id: LAYER_IDS.WORLD_COUNTRY_BORDERS,
     type: 'line',
-    source: SOURCE_IDS.WORLD_BOUNDARIES,
-    filter: ['==', ['get', 'kind'], 'country_border'],
+    source: OPENFREEMAP_SOURCE,
+    'source-layer': BOUNDARY_SOURCE_LAYER,
+    filter: [
+      'all',
+      ['==', ['get', 'admin_level'], 2],
+      ['!=', ['get', 'maritime'], 1],
+      ['!=', ['get', 'disputed'], 1],
+    ],
     layout: {
       visibility,
       'line-cap': 'round',
@@ -33,28 +74,61 @@ export function registerBoundaryLayers(
     },
     paint: {
       'line-color': isDark ? '#FAF8F3' : '#334155',
-      'line-opacity': [
-        'interpolate', ['linear'], ['zoom'],
-        1, 0.40,
-        6, 0.65,
-        10, 0.85,
-      ],
+      'line-opacity': isDark
+        ? ['interpolate', ['linear'], ['zoom'], 1, 0.45, 6, 0.72, 10, 0.88]
+        : ['interpolate', ['linear'], ['zoom'], 1, 0.40, 6, 0.60, 10, 0.78],
       'line-width': [
         'interpolate', ['linear'], ['zoom'],
-        1, 1.2,
-        5, 1.8,
-        8, 2.4,
-        12, 3.0,
+        1, 1.0,
+        5, 1.5,
+        8, 2.0,
+        12, 2.5,
       ],
     },
   });
 
-  // State / Province Administrative Borders
+  // Disputed International Borders (Dashed cartographic convention, e.g. Mont Blanc summit, Kashmir)
+  map.addLayer({
+    id: LAYER_IDS.WORLD_COUNTRY_BORDERS_DISPUTED,
+    type: 'line',
+    source: OPENFREEMAP_SOURCE,
+    'source-layer': BOUNDARY_SOURCE_LAYER,
+    filter: [
+      'all',
+      ['==', ['get', 'admin_level'], 2],
+      ['!=', ['get', 'maritime'], 1],
+      ['==', ['get', 'disputed'], 1],
+    ],
+    layout: {
+      visibility,
+      'line-cap': 'round',
+      'line-join': 'round',
+    },
+    paint: {
+      'line-color': isDark ? '#FAF8F3' : '#334155',
+      'line-opacity': isDark ? 0.62 : 0.52,
+      'line-width': [
+        'interpolate', ['linear'], ['zoom'],
+        1, 0.9,
+        5, 1.3,
+        8, 1.8,
+        12, 2.2,
+      ],
+      'line-dasharray': [4, 3],
+    },
+  });
+
+  // State / Province Administrative Borders (Full-resolution OSM admin_level=4)
   map.addLayer({
     id: LAYER_IDS.WORLD_STATE_BORDERS,
     type: 'line',
-    source: SOURCE_IDS.WORLD_BOUNDARIES,
-    filter: ['==', ['get', 'kind'], 'state_border'],
+    source: OPENFREEMAP_SOURCE,
+    'source-layer': BOUNDARY_SOURCE_LAYER,
+    filter: [
+      'all',
+      ['==', ['get', 'admin_level'], 4],
+      ['!=', ['get', 'maritime'], 1],
+    ],
     minzoom: 3.5,
     layout: {
       visibility,
@@ -63,40 +137,42 @@ export function registerBoundaryLayers(
     },
     paint: {
       'line-color': isDark ? '#FAF8F3' : '#475569',
-      'line-opacity': 0.35,
+      'line-opacity': isDark ? 0.35 : 0.28,
       'line-width': [
         'interpolate', ['linear'], ['zoom'],
-        3.5, 0.8,
-        7, 1.2,
-        11, 1.5,
+        3.5, 0.7,
+        7, 1.1,
+        11, 1.4,
       ],
       'line-dasharray': [2, 2],
     },
   });
 
   // Flip-invariant Left/Right Country Border Labels:
-  // Separate symbol layers use `text-offset: [0, ±0.95]`, which MapLibre converts into
-  // `lineOffsetY * direction` along the polyline normal—staying locked to the true
-  // sovereign side across curved borders and 360° camera rotations even when upright-flipped.
+  // Bound directly to OpenFreeMap's high-resolution `boundary` polylines (`adm0_l` / `adm0_r`)
+  // so sovereign names stay locked to their true side along rivers and mountain ridges across
+  // 360° camera rotations even when upright-flipped.
   const borderSides: Array<{
     id: string;
-    nameKey: 'name_left' | 'name_right';
-    admKey: 'adm0_left' | 'adm0_right';
+    admKey: 'adm0_l' | 'adm0_r';
     offsetY: number;
   }> = [
-    { id: LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_LEFT, nameKey: 'name_left', admKey: 'adm0_left', offsetY: -0.95 },
-    { id: LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_RIGHT, nameKey: 'name_right', admKey: 'adm0_right', offsetY: 0.95 },
+    { id: LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_LEFT, admKey: 'adm0_l', offsetY: -0.95 },
+    { id: LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_RIGHT, admKey: 'adm0_r', offsetY: 0.95 },
   ];
 
   for (const side of borderSides) {
     map.addLayer({
       id: side.id,
       type: 'symbol',
-      source: SOURCE_IDS.WORLD_BOUNDARIES,
+      source: OPENFREEMAP_SOURCE,
+      'source-layer': BOUNDARY_SOURCE_LAYER,
       filter: [
         'all',
-        ['==', ['get', 'kind'], 'country_border'],
-        ['any', ['has', side.nameKey], ['has', side.admKey]],
+        ['==', ['get', 'admin_level'], 2],
+        ['!=', ['get', 'maritime'], 1],
+        ['!=', ['get', 'disputed'], 1],
+        ['has', side.admKey],
       ],
       minzoom: 9,
       maxzoom: 14.5,
@@ -111,7 +187,10 @@ export function registerBoundaryLayers(
         ],
         'symbol-sort-key': 0.5,
         'symbol-avoid-edges': false,
-        'text-field': ['upcase', ['coalesce', ['get', side.nameKey], ['get', side.admKey], '']],
+        'text-field': [
+          'upcase',
+          ['match', ['get', side.admKey], ...ISO3_COUNTRY_MATCH_ARGS, ['get', side.admKey]],
+        ] as any,
         'text-font': ['Open Sans Bold'],
         'text-size': 10,
         'text-letter-spacing': 0.25,

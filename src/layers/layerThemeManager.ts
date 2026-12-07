@@ -24,15 +24,34 @@ export function syncGeoReferenceTheme(
   const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
   const refVisibility = showCountryOutlines ? 'visible' : 'none';
 
+  if (map.getLayer(LAYER_IDS.WORLD_COUNTRY_BORDERS_CASING)) {
+    map.setLayoutProperty(LAYER_IDS.WORLD_COUNTRY_BORDERS_CASING, 'visibility', refVisibility);
+    map.setPaintProperty(
+      LAYER_IDS.WORLD_COUNTRY_BORDERS_CASING,
+      'line-color',
+      isDark ? 'rgba(15, 23, 42, 0.55)' : 'rgba(250, 248, 243, 0.65)'
+    );
+  }
   if (map.getLayer(LAYER_IDS.WORLD_COUNTRY_BORDERS)) {
     map.setLayoutProperty(LAYER_IDS.WORLD_COUNTRY_BORDERS, 'visibility', refVisibility);
     map.setPaintProperty(LAYER_IDS.WORLD_COUNTRY_BORDERS, 'line-color', isDark ? '#FAF8F3' : '#334155');
-    map.setPaintProperty(LAYER_IDS.WORLD_COUNTRY_BORDERS, 'line-opacity', isDark ? 0.65 : 0.45);
+    map.setPaintProperty(
+      LAYER_IDS.WORLD_COUNTRY_BORDERS,
+      'line-opacity',
+      isDark
+        ? ['interpolate', ['linear'], ['zoom'], 1, 0.45, 6, 0.72, 10, 0.88]
+        : ['interpolate', ['linear'], ['zoom'], 1, 0.40, 6, 0.60, 10, 0.78]
+    );
+  }
+  if (map.getLayer(LAYER_IDS.WORLD_COUNTRY_BORDERS_DISPUTED)) {
+    map.setLayoutProperty(LAYER_IDS.WORLD_COUNTRY_BORDERS_DISPUTED, 'visibility', refVisibility);
+    map.setPaintProperty(LAYER_IDS.WORLD_COUNTRY_BORDERS_DISPUTED, 'line-color', isDark ? '#FAF8F3' : '#334155');
+    map.setPaintProperty(LAYER_IDS.WORLD_COUNTRY_BORDERS_DISPUTED, 'line-opacity', isDark ? 0.62 : 0.52);
   }
   if (map.getLayer(LAYER_IDS.WORLD_STATE_BORDERS)) {
     map.setLayoutProperty(LAYER_IDS.WORLD_STATE_BORDERS, 'visibility', refVisibility);
     map.setPaintProperty(LAYER_IDS.WORLD_STATE_BORDERS, 'line-color', isDark ? '#FAF8F3' : '#475569');
-    map.setPaintProperty(LAYER_IDS.WORLD_STATE_BORDERS, 'line-opacity', isDark ? 0.35 : 0.25);
+    map.setPaintProperty(LAYER_IDS.WORLD_STATE_BORDERS, 'line-opacity', isDark ? 0.35 : 0.28);
   }
   if (map.getLayer(LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS)) {
     map.setLayoutProperty(LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS, 'visibility', refVisibility);
