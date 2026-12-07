@@ -33,6 +33,59 @@ function computeLineLengthMeters(coords: [number, number, number?][]): number {
   return total;
 }
 
+/**
+ * Computes the unavoidable uphill climb (`min(fwdMaxRunup, revMaxRunup)`) in meters along a 3D line,
+ * using a 3-point interior median filter so single-vertex DEM bridge/tree spikes do not false-trigger.
+ * A monotonic downhill (or monotonic uphill) line has `minRunupM === 0`; only V-shaped (down-then-up)
+ * or Λ-shaped (up-then-down) lines have `minRunupM > 0`.
+ */
+function computeMinBidirectionalRunupMeters(coords: [number, number, number?][]): {
+  minRunupM: number;
+  endDistM: number;
+} {
+  if (!coords || coords.length < 2) return { minRunupM: 0, endDistM: 0 };
+  const endDistM = fastDistMeters(
+    coords[0][0],
+    coords[0][1],
+    coords[coords.length - 1][0],
+    coords[coords.length - 1][1]
+  );
+  const rawZ: number[] = [];
+  for (const c of coords) {
+    if (c.length >= 3 && typeof c[2] === 'number' && isFinite(c[2]) && c[2] > 0) {
+      rawZ.push(c[2]);
+    }
+  }
+  if (rawZ.length < 3) return { minRunupM: 0, endDistM };
+
+  const zs = rawZ.slice();
+  for (let i = 1; i < rawZ.length - 1; i++) {
+    const a = rawZ[i - 1];
+    const b = rawZ[i];
+    const c = rawZ[i + 1];
+    zs[i] = Math.max(Math.min(a, b), Math.min(Math.max(a, b), c));
+  }
+
+  const maxRunup = (arr: number[]): number => {
+    let minSoFar = arr[0];
+    let best = 0;
+    for (let i = 1; i < arr.length; i++) {
+      if (arr[i] < minSoFar) {
+        minSoFar = arr[i];
+      } else {
+        const climb = arr[i] - minSoFar;
+        if (climb > best) best = climb;
+      }
+    }
+    return best;
+  };
+
+  const fwd = maxRunup(zs);
+  if (fwd === 0) return { minRunupM: 0, endDistM };
+  const rev = maxRunup(zs.slice().reverse());
+  return { minRunupM: Math.min(fwd, rev), endDistM };
+}
+
 // Detects tight summer hiking switchbacks (>125 deg hairpin turns)
 function countHairpinSwitchbacks(coords: [number, number, number?][]): number {
   if (coords.length < 3) return 0;
@@ -352,10 +405,46 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
     const name = String(props.name || props['piste:name'] || props.ref || '').trim();
     const diff = String(props.difficulty || props['piste:difficulty'] || '').toLowerCase();
 
-    // Exclude dedicated snowshoe loops mis-tagged as downhill pistes
-    if (/\bsnowshoe\b/i.test(name) && !types.has('nordic')) {
+    // Exclude dedicated snowshoe loops, pedestrian winter-hiking trails, and highway ski-bus routes
+    if (
+      /\b(snowshoe\w*|schneeschuh\w*|raquettes?|winterwander\w*|winterliche\s+wanderung|winterhike|spazierweg|gipfelrundweg|rundweg|rundroute|skibus|bus\s+ski|shuttle\s+bus)\b/i.test(name) &&
+      !types.has('nordic')
+    ) {
       props.atlas_category = 'ignore';
       continue;
+    }
+
+    const { minRunupM, endDistM } = !isPoly
+      ? computeMinBidirectionalRunupMeters(coords)
+      : { minRunupM: 0, endDistM: 0 };
+
+    // Exclude non-ski `uses` (e.g. pedestrian winter hikes / sled runs stamped `piste:type=downhill` during DB ingest)
+    // while preserving short ungroomed inbounds hike-to / exit bootpacks near upper lifts.
+    const hasSkiDisciplineUse = usesArr.some(
+      (u) =>
+        u === 'downhill' ||
+        u === 'freeride' ||
+        u === 'nordic' ||
+        u === 'skitour' ||
+        u === 'snow_park' ||
+        u === 'connection'
+    );
+    if (usesArr.length > 0 && !hasSkiDisciplineUse) {
+      const isMachineGroomedPedestrian = ['classic', 'skating', 'scooter'].includes(grooming);
+      const isSteepDiff = diff === 'advanced' || diff === 'expert' || diff === 'freeride';
+      const maxInboundsHikeLen = isSteepDiff ? 2000 : 750;
+      const isInboundsBootpackOrExit =
+        usesArr.includes('hike') &&
+        !isMachineGroomedPedestrian &&
+        minRunupM <= 35 &&
+        lengthByIdx[i] <= maxInboundsHikeLen &&
+        liftPoints.length > 0 &&
+        coords.some(([lng, lat]) => isPointWithinMetersOfUpperLift(lng, lat, isSteepDiff ? 850 : 450));
+
+      if (!isInboundsBootpackOrExit) {
+        props.atlas_category = 'ignore';
+        continue;
+      }
     }
 
     // TIER 2A: Strict Nordic Isolation
@@ -382,7 +471,12 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
         props.atlas_category = 'ignore';
         continue;
       }
-      if (winterSportsPolygons.length > 0 && lengthByIdx[i] <= 2500) {
+      if (
+        winterSportsPolygons.length > 0 &&
+        lengthByIdx[i] <= 2400 &&
+        minRunupM <= 120 &&
+        (!hasElevation || vertDrop <= 250)
+      ) {
         const midCoord = coords.length > 0 ? coords[Math.floor(coords.length / 2)] : null;
         if (midCoord && winterSportsPolygons.some(poly => pointInPolygonGeom(midCoord[0], midCoord[1], poly.geometry))) {
           props.atlas_category = 'downhill';
@@ -394,7 +488,8 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
       const isBoundedBootpack =
         liftPoints.length > 0 &&
         lengthByIdx[i] <= 2400 &&
-        (!hasElevation || vertDrop <= 400) &&
+        minRunupM <= 120 &&
+        (!hasElevation || vertDrop <= 250) &&
         coords.some(([lng, lat]) => isPointWithinMetersOfLift(lng, lat, 850));
 
       if (isBoundedBootpack) {
@@ -431,6 +526,24 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
       if (types.has('skitour')) {
         props.atlas_category = 'touring';
       } else if (['track', 'service', 'path', 'footway', 'unclassified'].includes(highway) || !isRealName(name) || diff === 'freeride') {
+        props.atlas_category = 'ignore';
+      } else {
+        props.atlas_category = 'touring';
+      }
+      continue;
+    }
+
+    // ANTI-UPHILL ENERGY LAW: An open ungroomed line (not a closed slope-perimeter ring) that climbs
+    // > 50m uphill regardless of direction cannot be skied on downhill gear without skins.
+    if (
+      geomType === 'LineString' &&
+      hasElevation &&
+      endDistM > 65 &&
+      !isMachineGroomed &&
+      minRunupM > 50 &&
+      lengthByIdx[i] >= 800
+    ) {
+      if (['track', 'service', 'path', 'footway', 'unclassified'].includes(highway) || (!isRealName(name) && diff !== 'freeride')) {
         props.atlas_category = 'ignore';
       } else {
         props.atlas_category = 'touring';

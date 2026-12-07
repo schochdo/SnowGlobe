@@ -60,8 +60,11 @@ for (let i = 0; i < files.length; i++) {
       data.properties.pistes = data.features.filter(f => f.properties?.kind === 'piste').length;
     }
 
-    fs.writeFileSync(filePath, JSON.stringify(data));
-    updatedFiles++;
+    const nextContent = JSON.stringify(data);
+    if (nextContent !== content) {
+      fs.writeFileSync(filePath, nextContent);
+      updatedFiles++;
+    }
   } catch (err) {
     console.error(`Error processing ${file}:`, err.message);
   }
