@@ -834,17 +834,10 @@ export default function App() {
     }
     const stateSuffix = state ? ` · ${state.trim()}` : '';
 
-    // Only render status badges for genuinely distinctive operational states (omit redundant "Standing")
+    // Only render status badges for genuinely distinctive states (omit redundant "Standing" and unreliable/neon "Active Watchtower")
     const status = (rawStatus || '').trim().toLowerCase();
     let statusBadge = '';
-    if (status === 'active' || status === 'active watch' || status === 'active watchtower') {
-      statusBadge = `
-        <div style="margin-top: 4px; margin-bottom: 2px;">
-          <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #166534; background: #DCFCE7; border: 1px solid #BBF7D0; padding: 1.5px 6px; border-radius: 3px;">
-            <span style="font-size: 7.5px;">●</span> Active Watchtower
-          </span>
-        </div>`;
-    } else if (status === 'rental' || status === 'cabin rental' || status === 'recreation rental') {
+    if (status === 'rental' || status === 'cabin rental' || status === 'recreation rental') {
       statusBadge = `
         <div style="margin-top: 4px; margin-bottom: 2px;">
           <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #9A3412; background: #FFEDD5; border: 1px solid #FED7AA; padding: 1.5px 6px; border-radius: 3px;">

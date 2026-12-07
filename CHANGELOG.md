@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+### Changed
+- **Removed Green `Active Watchtower` Badge on Fire Lookout Popups (`src/App.tsx`)**: Dropped the green pill badge (`● Active Watchtower`) from lookout inspection cards. In `public/data/fire_lookouts.geojson`, 73% of entries (`1,567 / 2,145`) carry only a generic `"Standing"` status rather than verified active/inactive staffing data, so omitting the badge removes both visual clutter and misleading active/inactive distinctions while retaining `Cabin Rental`, `Historic Ruins`, `Historic Site`, and `Abandoned Tower` labels.
+
 ### Fixed
 - **Reconciled 77 Off-Summit Mountain Peaks (Including Nanga Parbat, Annapurna, Saipal, Ampato & Mount Saint Helens) to True Mapterhorn DEM Summits (`public/data/major_peaks.geojson`, `scripts/reconcile_off_summit_peaks.py`, `src/layers/poiLayers.ts`)**:
   - **What was wrong**: Earlier peak reconciliation (`scripts/definitive_peak_reconcile.py`) used a narrow `22 px` (`~340 m`) search radius, a heavy distance penalty (`0.15 * dist_m`), and exempted Tier-1 peaks from its post-snap elevation mismatch check—leaving `137` peaks (`28` Tier-1 giants over `250 m` off) sitting on lower shoulders, crater floors, or wrong valleys. In particular, *Nanga Parbat* (`peak-328`) sat `1.06 km` north on the `7,885 m` North Shoulder (`240 m` below its `8,125 m` summit), *Mount Saint Helens* sat on the `2,288 m` crater floor, *Annapurna* sat `15.9 km` east, *Saipal* sat `233 km` away in a `130 m` river plain, and *Mont Brouillard* / *Eiger Rotstock* / *Dôme du Goûter* had been hijacked uphill onto taller neighbors.
