@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Changed
+- **Brightened Cloudless Satellite (2024) & Added `z11.0 → z12.5` High-Res Cross-Fade (`src/utils/mapStyles.ts`, `src/App.tsx`)**:
+  - **What was wrong**: `Satellite (Cloudless)` used `s2cloudless-2020` with a dark Berann paint curve (`raster-brightness-min: 0.04`, muted saturation/contrast) and stayed capped at Sentinel-2's 10 m/px (`maxzoom: 14`) resolution when zooming onto ski runs.
+  - **What changed**: Upgraded `cloudless-tiles` to `s2cloudless-2024_3857`, lifted `raster-brightness-min` (`0.14 → 0.18`) with `raster-brightness-max: 1.0` and lighter saturation/contrast (`-0.08 → -0.14`, `0.04 → 0.0`), and kept `basemap-satellite` (Esri World Imagery) visible underneath `basemap-cloudless` while cross-fading `basemap-cloudless` opacity from `1.0` at `z11.0` to `0.0` at `z12.5`.
+
 ### Fixed
 - **Re-Tiered Global Mountain Peaks by Regional Spatial Dominance (`public/data/major_peaks.geojson`, `src/layers/poiLayers.ts`)**:
   - **What was wrong**: Peak visibility tiers (`tier 1` at `z6+`, `tier 2` at `z8+`, `tier 3` at `z10+`) were previously assigned using global absolute elevation thresholds—giving the Himalaya (45 T1 / 44 T2) and Alps (48 T1 / 132 T2) dense regional labels while leaving the Eastern US (3 T1 / 0 T2 out of 68), Cascades/PNW (0 T2 out of 352), Japan (0 T1 / 0 T2, hiding even Mount Fuji until `z10`), Scandinavia (0 T2), and UK/Scotland (0 T1 / 0 T2) nearly blank until `z10+`.

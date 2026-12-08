@@ -2589,9 +2589,13 @@ export default function App() {
       const isDarkBase = basemapMode === 'satellite' || basemapMode === 'cloudless';
       map.setPaintProperty('base-canvas-background', 'background-color', isDarkBase ? '#1e2824' : '#e6e2d8');
     }
-    // Satellite (Standard)
+    // Satellite (Standard) — also stays active underneath Cloudless for z11→z12.5 high-res cross-fade
     if (map.getLayer('basemap-satellite')) {
-      map.setLayoutProperty('basemap-satellite', 'visibility', basemapMode === 'satellite' ? 'visible' : 'none');
+      map.setLayoutProperty(
+        'basemap-satellite',
+        'visibility',
+        (basemapMode === 'satellite' || basemapMode === 'cloudless') ? 'visible' : 'none'
+      );
     }
     // Satellite (Cloudless EOX)
     if (map.getLayer('basemap-cloudless')) {

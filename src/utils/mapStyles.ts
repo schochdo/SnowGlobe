@@ -40,15 +40,15 @@ export const createMapStyle = (
         maxzoom: 19,
         attribution: 'Esri Satellite',
       },
-      // 1b. EOX Sentinel-2 Cloudless — Seamless global summer satellite mosaic (zero patchwork seams)
+      // 1b. EOX Sentinel-2 Cloudless 2024 — Seamless global summer satellite mosaic (zero patchwork seams)
       'cloudless-tiles': {
         type: 'raster',
         tiles: [
-          'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg',
+          'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg',
         ],
         tileSize: 256,
         maxzoom: 14,
-        attribution: '© EOX Sentinel-2 Cloudless',
+        attribution: '© EOX Sentinel-2 Cloudless 2024',
       },
       // 2. OpenFreeMap Global Vector Tiles (OpenMapTiles schema — crisp roads, water, parks & upright labels at all 360° bearings)
       'openfreemap': {
@@ -105,7 +105,7 @@ export const createMapStyle = (
         id: 'basemap-satellite',
         type: 'raster',
         source: 'satellite-tiles',
-        layout: { visibility: basemapMode === 'satellite' ? 'visible' : 'none' },
+        layout: { visibility: (basemapMode === 'satellite' || basemapMode === 'cloudless') ? 'visible' : 'none' },
         paint: {
           // Mute flatland color noise at continental zoom; desaturate dark conifer canopy at resort zoom so ski runs pop
           'raster-saturation': [
@@ -132,7 +132,7 @@ export const createMapStyle = (
           'raster-fade-duration': 0,
         },
       },
-      // Base 1b: Satellite Cloudless (Seamless EOX Sentinel-2) — same Berann palette
+      // Base 1b: Satellite Cloudless (Seamless EOX Sentinel-2 2024) — brightened, cross-fades to Esri at z11-12.5
       {
         id: 'basemap-cloudless',
         type: 'raster',
@@ -141,22 +141,25 @@ export const createMapStyle = (
         paint: {
           'raster-saturation': [
             'interpolate', ['linear'], ['zoom'],
-            5, -0.18,
-            8, -0.22,
-            13, -0.35,
+            5, -0.08,
+            12, -0.14,
           ],
           'raster-contrast': [
             'interpolate', ['linear'], ['zoom'],
-            5, 0.12,
-            10, 0.05,
-            13, -0.08,
+            5, 0.04,
+            12, 0.0,
           ],
           'raster-brightness-min': [
             'interpolate', ['linear'], ['zoom'],
-            5, 0.04,
-            13, 0.09,
+            5, 0.14,
+            12, 0.18,
           ],
-          'raster-brightness-max': 0.93,
+          'raster-brightness-max': 1.0,
+          'raster-opacity': [
+            'interpolate', ['linear'], ['zoom'],
+            11.0, 1.0,
+            12.5, 0.0,
+          ],
           'raster-fade-duration': 0,
         },
       },
