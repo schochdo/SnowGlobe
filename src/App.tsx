@@ -939,14 +939,18 @@ export default function App() {
     operator: string | undefined,
     country: string | undefined,
     website: string | undefined,
+    wikipedia: string | undefined,
     isMetric: boolean
   ) => {
     const elev = elevFt && elevFt > 0 ? formatVert(elevFt, isMetric) : '—';
     const metaParts = [operator, country].filter(Boolean).join(' · ');
     const safeUrl = website && /^https?:\/\//i.test(website) ? website : '';
+    const safeWiki = !safeUrl && wikipedia && /^https?:\/\//i.test(wikipedia) ? wikipedia : '';
     const linkHTML = safeUrl
       ? `<div style="margin-top: 6px;"><a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="font-size: 10.5px; font-weight: 600; color: #2B5B84; text-decoration: none;">Official Hut Site ↗</a></div>`
-      : '';
+      : safeWiki
+        ? `<div style="margin-top: 6px;"><a href="${safeWiki}" target="_blank" rel="noopener noreferrer" style="font-size: 10.5px; font-weight: 600; color: #5C5852; text-decoration: none;">Wikipedia ↗</a></div>`
+        : '';
 
     return `
       <div style="font-family: system-ui, -apple-system, sans-serif; padding: 11px 14px 10px; min-width: 220px; max-width: 320px; background: #FAF8F3; color: #1C1B18; border-radius: 6px; position: relative; box-sizing: border-box;">
@@ -2185,6 +2189,7 @@ export default function App() {
               p.operator,
               p.country,
               p.website,
+              p.wikipedia,
               unitsMetricRef.current
             )
           )

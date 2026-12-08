@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Feat & Changed
+- **Enriched Alpine Huts With `+1,269` Verified Websites & `Wikipedia ↗` Fallback (`scripts/enrich_alpine_hut_websites.mjs`, `public/data/alpine_huts.geojson`, `src/layers/poiLayers.ts`, `src/App.tsx`)**:
+  - **What was wrong**: Only `1,122 / 3,639` alpine huts had live website URLs from Wikidata `P856` alone, and `Balmhornhütte` pointed to a legacy SAC section page instead of `https://balmhornhuette.ch/`.
+  - **What changed**: Added `scripts/enrich_alpine_hut_websites.mjs` combining Wikidata `P973` / Wikipedia sitelinks (`2,633` huts), batched Wikipedia `extlinks` across 12 language editions, and `Refuges.info` (Alps & Pyrenees), then live-HTTP-verified all `2,739` candidates (`HEAD` + `GET` fallback + deep-path `404` root healing). Added **`1,269`** verified official/club websites (`1,122 → 2,390`, including `https://balmhornhuette.ch/`), plus **`543`** `Wikipedia ↗` fallback links (`2,933 / 3,639` total huts linked, `80.6%`), updated `buildAlpineHutPopupHTML()` in `src/App.tsx`, and bumped `alpine_huts.geojson` cache key to `?v=20261208_urls_v2`.
+
 ### Fixed
 - **Replaced Fragmented OSM Michinoku Coastal Trail With Official Complete MCTA Route & Synced `European Path E5` Metadata (`scripts/build_long_distance_trails.mjs`, `public/data/long_distance_trails.geojson`, `src/layers/boundaryLayers.ts`)**:
   - **What was wrong**: OpenStreetMap's `Michinoku Coastal Trail` superrelation (`19047964`) was missing the southern half below Kesennuma (`38.99° N`) and had `34` disconnected gaps (`435 / 1,025 km`, `42%`). In addition, `E5` rendered the full European `300393` route (`France → Italy`) while its popup metadata described only the Alpine Crossing segment.
