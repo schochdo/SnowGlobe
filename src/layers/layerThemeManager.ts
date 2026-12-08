@@ -167,12 +167,6 @@ export function syncHighwaysLayers(
   }
   if (map.getLayer(LAYER_IDS.HIGHWAYS_LABELS)) {
     map.setLayoutProperty(LAYER_IDS.HIGHWAYS_LABELS, 'visibility', vis);
-    map.setPaintProperty(LAYER_IDS.HIGHWAYS_LABELS, 'text-color', isDark ? '#F5E6C8' : '#334155');
-    map.setPaintProperty(
-      LAYER_IDS.HIGHWAYS_LABELS,
-      'text-halo-color',
-      isDark ? 'rgba(15, 23, 42, 0.82)' : 'rgba(250, 248, 243, 0.90)'
-    );
   }
   if (map.getLayer(LAYER_IDS.MOUNTAIN_PASSES_LABELS)) {
     map.setLayoutProperty(LAYER_IDS.MOUNTAIN_PASSES_LABELS, 'visibility', vis);

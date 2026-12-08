@@ -12,6 +12,67 @@ const TRANSPORTATION_NAME_SOURCE_LAYER = 'transportation_name';
 const MOUNTAIN_PEAK_SOURCE_LAYER = 'mountain_peak';
 
 /**
+ * Registers crisp 2x DPI stretchable cartographic highway shield sprites on the map
+ * (`highway-shield-motorway` in deep slate-navy, `highway-shield-primary` in warm ivory).
+ */
+function ensureHighwayShieldImages(map: MapLibreMap): void {
+  if (typeof document === 'undefined') return;
+
+  const specs: Array<{
+    id: string;
+    fill: string;
+    stroke: string;
+  }> = [
+    { id: 'highway-shield-motorway', fill: '#1E3A5F', stroke: '#FAF8F3' },
+    { id: 'highway-shield-primary', fill: '#FAF8F3', stroke: '#334155' },
+  ];
+
+  const w = 64;
+  const h = 36;
+  const r = 8;
+
+  for (const spec of specs) {
+    if (map.hasImage(spec.id)) continue;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) continue;
+
+    const x = 2;
+    const y = 2;
+    const rw = w - 4;
+    const rh = h - 4;
+
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + rw - r, y);
+    ctx.quadraticCurveTo(x + rw, y, x + rw, y + r);
+    ctx.lineTo(x + rw, y + rh - r);
+    ctx.quadraticCurveTo(x + rw, y + rh, x + rw - r, y + rh);
+    ctx.lineTo(x + r, y + rh);
+    ctx.quadraticCurveTo(x, y + rh, x, y + rh - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+
+    ctx.fillStyle = spec.fill;
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = spec.stroke;
+    ctx.stroke();
+
+    const imageData = ctx.getImageData(0, 0, w, h);
+    map.addImage(spec.id, imageData, {
+      pixelRatio: 2,
+      stretchX: [[14, w - 14]],
+      stretchY: [[10, h - 10]],
+      content: [10, 6, w - 10, h - 6],
+    });
+  }
+}
+
+/**
  * Registers high-resolution OpenStreetMap country/state boundaries (via OpenFreeMap
  * vector tiles), optional highways & passes, curated long-distance/historic trails,
  * flagship national park labels, and hierarchical place reference labels.
@@ -516,6 +577,8 @@ export function registerBoundaryLayers(
     },
   });
 
+  ensureHighwayShieldImages(map);
+
   map.addLayer({
     id: LAYER_IDS.HIGHWAYS_LABELS,
     type: 'symbol',
@@ -524,34 +587,45 @@ export function registerBoundaryLayers(
     filter: [
       'all',
       ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary']]],
-      ['any', ['has', 'ref'], ['has', 'name']],
+      ['has', 'ref'],
+      ['<=', ['length', ['get', 'ref']], 8],
     ],
     minzoom: 7.5,
     layout: {
       visibility: highwaysVisibility,
       'symbol-placement': 'line',
-      'symbol-spacing': 380,
-      'text-field': ['coalesce', ['get', 'ref'], ['get', 'name:en'], ['get', 'name'], ''],
-      'text-font': ['Open Sans Semibold'],
+      'symbol-spacing': 420,
+      'icon-image': [
+        'match', ['get', 'class'],
+        'motorway', 'highway-shield-motorway',
+        'highway-shield-primary',
+      ],
+      'icon-text-fit': 'both',
+      'icon-text-fit-padding': [1.5, 4, 1.5, 4],
+      'icon-rotation-alignment': 'viewport',
+      'icon-pitch-alignment': 'viewport',
+      'text-field': ['get', 'ref'],
+      'text-font': ['Open Sans Bold'],
       'text-size': [
         'interpolate', ['linear'], ['zoom'],
         7.5, 8.5,
         11.0, 9.5,
       ],
-      'text-letter-spacing': 0.05,
-      'text-max-angle': 35,
-      'text-rotation-alignment': 'map',
+      'text-letter-spacing': 0.03,
+      'text-rotation-alignment': 'viewport',
       'text-pitch-alignment': 'viewport',
-      'text-keep-upright': true,
       'text-allow-overlap': false,
-      'text-padding': 4,
+      'text-padding': 6,
     },
     paint: {
-      'text-color': isDark ? '#F5E6C8' : '#334155',
-      'text-halo-color': isDark ? 'rgba(15, 23, 42, 0.82)' : 'rgba(250, 248, 243, 0.90)',
-      'text-halo-width': 1.5,
-      'text-halo-blur': 0.4,
-      'text-opacity': 0.85,
+      'text-color': [
+        'match', ['get', 'class'],
+        'motorway', '#FAF8F3',
+        '#1C1B18',
+      ],
+      'text-halo-width': 0,
+      'icon-opacity': 0.92,
+      'text-opacity': 0.96,
     },
   });
 

@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Changed
+- **Added Cartographic Route Shields to Highway Labels (`src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`)**:
+  - **What was wrong**: `HIGHWAYS_LABELS` rendered plain haloed text along road lines (including long street names) without route shields.
+  - **What changed**: Added 2x DPI stretchable rounded-pill highway shield sprites (`highway-shield-motorway` in deep slate-navy with ivory border/text; `highway-shield-primary` in warm ivory with slate border/ink text) using MapLibre `icon-text-fit: 'both'`, filtered strictly to concise `ref` route numbers (`<= 8` chars), and removed text halos.
+
 ### Fixed
 - **Re-Bound Country Border Labels to High-Resolution OpenFreeMap Boundary Polylines (`src/layers/boundaryLayers.ts`)**:
   - **What was wrong**: Binding `WORLD_COUNTRY_BORDER_LABELS_LEFT` / `WORLD_COUNTRY_BORDER_LABELS_RIGHT` to `public/data/world_boundaries.geojson` (Natural Earth 1:10m) while drawing the border stroke from OpenFreeMap's full-resolution OSM `boundary` tiles caused a geometric offset at zoom `10+`, making paired country names (e.g., `UNITED STATES` / `MEXICO`) float off to one side of the drawn white border line instead of straddling it.
