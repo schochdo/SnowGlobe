@@ -1610,10 +1610,12 @@ export default function App() {
 
       const gestureJump: Record<string, any> = {};
 
-      // 1. Twist to rotate heading (continuous float degrees — prevents 1° stair-step jitter)
+      // 1. Twist to rotate heading (4° deadzone prevents unintentional bearing wobble during pinch-to-zoom)
       // Clockwise trackpad twist (positive e.rotation) rotates terrain clockwise by decreasing camera bearing
-      if (typeof e.rotation === 'number' && isFinite(e.rotation)) {
-        const nextBearing = normalizeBearing(gestureStartBearing - e.rotation);
+      const ROTATION_DEADZONE_DEG = 4.0;
+      if (typeof e.rotation === 'number' && isFinite(e.rotation) && Math.abs(e.rotation) > ROTATION_DEADZONE_DEG) {
+        const effectiveRot = e.rotation > 0 ? e.rotation - ROTATION_DEADZONE_DEG : e.rotation + ROTATION_DEADZONE_DEG;
+        const nextBearing = normalizeBearing(gestureStartBearing - effectiveRot);
         gestureJump.bearing = nextBearing;
         setMapBearing(Math.round(nextBearing));
       }

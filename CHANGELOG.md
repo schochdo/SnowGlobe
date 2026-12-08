@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Added 4° Trackpad Twist Deadzone During Pinch-to-Zoom (`src/App.tsx`)**:
+  - **What was wrong**: Safari's `gesturechange` handler applied `e.rotation` with zero deadzone, so natural ±1–3° finger twist during a two-finger pinch-to-zoom rotated the camera heading back and forth while zooming in at an angle.
+  - **The fix**: Added a `4.0°` smooth deadzone (`effectiveRot = sign(rot) * (|rot| - 4)`) so pure pinches keep bearing locked while deliberate twists still rotate smoothly without a jump.
+
 ### Changed
 - **Re-Baked Long-Distance Hiking & Historic Routes at High Resolution (`scripts/build_long_distance_trails.mjs`, `public/data/long_distance_trails.geojson`, `src/layers/boundaryLayers.ts`)**:
   - **What was wrong**: Aggressive simplification tolerances (`0.0025°` / ~280 m on scenic trails like the CDT/PCT/AT and `0.010°–0.014°` / ~1.1–1.5 km on US historic trails like Oregon & California Trails) made trails look visibly jagged and angular when zoomed in.
