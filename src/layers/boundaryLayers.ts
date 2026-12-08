@@ -811,10 +811,10 @@ export function registerBoundaryLayers(
     },
   });
 
-  // Curated Continental Long-Distance Hiking Trails (AT, PCT, CDT, PNT, Long Trail, AZT, TMB — OFF by default)
+  // Curated Global Long-Distance Hiking, Alpine, National-Connector & Pilgrimage Trails (OFF by default)
   map.addSource(SOURCE_IDS.LONG_DISTANCE_TRAILS, {
     type: 'geojson',
-    data: getStaticDataUrl('data/long_distance_trails.geojson?v=20261208_scenic_only'),
+    data: getStaticDataUrl('data/long_distance_trails.geojson?v=20261208_global_v2'),
   });
 
   map.addLayer({
@@ -865,6 +865,24 @@ export function registerBoundaryLayers(
   });
 
   map.addLayer({
+    id: LAYER_IDS.LONG_TRAILS_HIT,
+    type: 'line',
+    source: SOURCE_IDS.LONG_DISTANCE_TRAILS,
+    filter: ['==', ['get', 'kind'], 'scenic'],
+    minzoom: 3.0,
+    layout: {
+      visibility: longTrailsVisibility,
+      'line-cap': 'round',
+      'line-join': 'round',
+    },
+    paint: {
+      'line-color': '#000000',
+      'line-width': 14,
+      'line-opacity': 0,
+    },
+  });
+
+  map.addLayer({
     id: LAYER_IDS.LONG_TRAILS_LABELS,
     type: 'symbol',
     source: SOURCE_IDS.LONG_DISTANCE_TRAILS,
@@ -874,6 +892,7 @@ export function registerBoundaryLayers(
     layout: {
       visibility: longTrailsVisibility,
       'symbol-placement': 'line',
+      'symbol-sort-key': 0.3,
       'symbol-spacing': [
         'interpolate', ['linear'], ['zoom'],
         4.5, 360,
@@ -884,12 +903,12 @@ export function registerBoundaryLayers(
       'text-font': ['Open Sans Bold'],
       'text-size': [
         'interpolate', ['linear'], ['zoom'],
-        4.5, 8.5,
-        8.5, 9.5,
-        12.0, 10.5,
+        4.5, 9.5,
+        8.5, 11.0,
+        12.0, 12.5,
       ],
       'text-letter-spacing': 0.16,
-      'text-offset': [0, -0.7],
+      'text-offset': [0, -0.85],
       'text-max-angle': 40,
       'text-rotation-alignment': 'map',
       'text-pitch-alignment': 'map',
@@ -898,11 +917,11 @@ export function registerBoundaryLayers(
       'text-padding': 4,
     },
     paint: {
-      'text-color': isDark ? '#F4D58D' : '#7C450A',
-      'text-halo-color': isDark ? 'rgba(15, 23, 42, 0.84)' : 'rgba(250, 248, 243, 0.92)',
-      'text-halo-width': 1.5,
+      'text-color': isDark ? '#FDE68A' : '#6B3A08',
+      'text-halo-color': isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(250, 248, 243, 0.94)',
+      'text-halo-width': 2.0,
       'text-halo-blur': 0.4,
-      'text-opacity': 0.92,
+      'text-opacity': 0.96,
     },
   });
 }

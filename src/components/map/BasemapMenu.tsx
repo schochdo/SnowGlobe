@@ -579,7 +579,7 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                               active: showLongTrails,
                               onClick: onToggleLongTrails,
                               icon: <Compass className="w-3.5 h-3.5 text-[#9A5B13] shrink-0" />,
-                              title: 'Toggle AT, PCT, CDT, PNT, Long Trail, AZT, GDT, Via Alpina, TMB, Haute Route, Alta Via 1, GR20, Kungsleden & Te Araroa',
+                              title: 'Toggle flagship national, alpine & pilgrimage trails (PCT, CDT, AT, ADT, Colorado Trail, Pennine Way, Rennsteig, E5, GR10, Camino Francés, Shinetsu, Milford Track, Te Araroa, Annapurna & more)',
                             },
                           ]
                         : []),

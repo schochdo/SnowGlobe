@@ -212,6 +212,8 @@ export default function App() {
   const [terrainOverlay, setTerrainOverlay] = useState<TerrainOverlayMode>('none');
   const [terrainOverlayOpacity, setTerrainOverlayOpacity] = useState<number>(0.65);
   const [unitsMetric, setUnitsMetric] = useState(false);
+  const unitsMetricRef = useRef(unitsMetric);
+  unitsMetricRef.current = unitsMetric;
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
@@ -891,6 +893,41 @@ export default function App() {
       </div>
     `;
   }, [unitsMetric]);
+
+  const buildLongTrailPopupHTML = useCallback((
+    name: string,
+    region: string | undefined,
+    lengthMi: number | undefined,
+    lengthKm: number | undefined,
+    summary: string | undefined,
+    isMetric: boolean
+  ) => {
+    const lengthLabel = isMetric
+      ? (lengthKm ? `${lengthKm.toLocaleString()} km` : '—')
+      : (lengthMi ? `${lengthMi.toLocaleString()} mi` : '—');
+    const regionLabel = region || '';
+    const summaryHTML = summary
+      ? `<div style="font-size: 11.5px; color: #44403C; line-height: 1.45; margin-top: 6px; padding-top: 7px; border-top: 1px solid #EAE5D9;">${summary}</div>`
+      : '';
+
+    return `
+      <div style="font-family: system-ui, -apple-system, sans-serif; padding: 11px 14px 10px; min-width: 230px; max-width: 320px; background: #FAF8F3; color: #1C1B18; border-radius: 6px; position: relative; box-sizing: border-box;">
+        <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #9A5B13; margin-bottom: 4px; padding-right: 28px;">
+          Long-Distance Trail
+        </div>
+        <div style="font-family: Georgia, serif; font-size: 14px; font-weight: 700; line-height: 1.25; color: #1C1B18; padding-right: 20px; margin-bottom: 4px; word-break: break-word;">
+          ${name}
+        </div>
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 11px; margin-top: 4px;">
+          <span style="font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; color: #1C1B18; white-space: nowrap; flex-shrink: 0;">${lengthLabel}</span>
+          <span style="font-size: 10.5px; color: #736E67; text-align: right; line-height: 1.35; white-space: normal; flex-grow: 1;">
+            ${regionLabel}
+          </span>
+        </div>
+        ${summaryHTML}
+      </div>
+    `;
+  }, []);
 
   const handleSelectLookout = useCallback((lookout: FireLookout) => {
     if (!mapRef.current) return;
@@ -2069,6 +2106,52 @@ export default function App() {
         }
       });
 
+      // Click on curated long-distance trail line or label to show editorial description popup
+      const onLongTrailClick = (e: any) => {
+        if (!e.features || !e.features[0]) return;
+        const feat = e.features[0];
+        const p = feat.properties || {};
+        const name = p.name || 'Long-Distance Trail';
+
+        if (lookoutPopupRef.current) {
+          lookoutPopupRef.current.remove();
+          lookoutPopupRef.current = null;
+        }
+
+        const popup = new maplibregl.Popup({
+          closeButton: true,
+          closeOnClick: false,
+          offset: [0, -8],
+          maxWidth: '340px',
+          className: 'lookout-editorial-popup',
+        })
+          .setLngLat(e.lngLat)
+          .setHTML(
+            buildLongTrailPopupHTML(
+              name,
+              p.region,
+              Number(p.length_mi) || undefined,
+              Number(p.length_km) || undefined,
+              p.summary,
+              unitsMetricRef.current
+            )
+          )
+          .addTo(map);
+
+        lookoutPopupRef.current = popup;
+      };
+
+      const longTrailLayers = [
+        'long-trails-hit',
+        'long-trails-lines',
+        'long-trails-labels',
+      ];
+      longTrailLayers.forEach((layerId) => {
+        if (map.getLayer(layerId)) {
+          map.on('click', layerId, onLongTrailClick);
+        }
+      });
+
       // Click on empty map canvas deselects active resort or inspects clicked trail / lift
       map.on('click', (e) => {
         const resortLayers = [
@@ -2087,6 +2170,7 @@ export default function App() {
           'global-clusters',
           ...peakLayers,
           ...lookoutLayers,
+          ...longTrailLayers,
         ].filter((id) => map.getLayer(id));
         const resortFeats = map.queryRenderedFeatures(e.point, { layers: resortLayers });
         if (resortFeats && resortFeats.length > 0) {
@@ -2284,6 +2368,9 @@ export default function App() {
           'fire-lookouts-marker-tier2',
           'fire-lookouts-marker-tier3',
           'fire-lookouts-label',
+          'long-trails-hit',
+          'long-trails-lines',
+          'long-trails-labels',
           'live-pistes-hit-target',
           'live-pistes-lifts-hit-target',
           'live-pistes-lines',

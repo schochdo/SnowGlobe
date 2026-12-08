@@ -53,6 +53,7 @@ export const LAYER_IDS = {
   MOUNTAIN_PASSES_LABELS: 'mountain-passes-labels',
   LONG_TRAILS_CASING: 'long-trails-casing',
   LONG_TRAILS_LINES: 'long-trails-lines',
+  LONG_TRAILS_HIT: 'long-trails-hit',
   LONG_TRAILS_LABELS: 'long-trails-labels',
   GEO_REFERENCE_MEGACITIES: 'geo-reference-megacities',
   GEO_REFERENCE_MAJOR_CITIES: 'geo-reference-major-cities',

@@ -203,13 +203,16 @@ export function syncLongTrailsLayers(
     map.setLayoutProperty(LAYER_IDS.LONG_TRAILS_LINES, 'visibility', vis);
     map.setPaintProperty(LAYER_IDS.LONG_TRAILS_LINES, 'line-color', isDark ? '#E9C46A' : '#9A5B13');
   }
+  if (map.getLayer(LAYER_IDS.LONG_TRAILS_HIT)) {
+    map.setLayoutProperty(LAYER_IDS.LONG_TRAILS_HIT, 'visibility', vis);
+  }
   if (map.getLayer(LAYER_IDS.LONG_TRAILS_LABELS)) {
     map.setLayoutProperty(LAYER_IDS.LONG_TRAILS_LABELS, 'visibility', vis);
-    map.setPaintProperty(LAYER_IDS.LONG_TRAILS_LABELS, 'text-color', isDark ? '#F4D58D' : '#7C450A');
+    map.setPaintProperty(LAYER_IDS.LONG_TRAILS_LABELS, 'text-color', isDark ? '#FDE68A' : '#6B3A08');
     map.setPaintProperty(
       LAYER_IDS.LONG_TRAILS_LABELS,
       'text-halo-color',
-      isDark ? 'rgba(15, 23, 42, 0.84)' : 'rgba(250, 248, 243, 0.92)'
+      isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(250, 248, 243, 0.94)'
     );
   }
 }
