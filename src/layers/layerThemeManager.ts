@@ -288,6 +288,42 @@ export function syncLookoutLayers(
 }
 
 /**
+ * Synchronizes global alpine hut layers with visibility, units, and basemap theme
+ */
+export function syncAlpineHutsLayers(
+  map: MapLibreMap,
+  showHuts: boolean,
+  unitsMetric: boolean,
+  basemapMode: BasemapMode
+): void {
+  const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
+  const visibility = showHuts ? 'visible' : 'none';
+  const hutLayers = [
+    LAYER_IDS.ALPINE_HUTS_TIER1,
+    LAYER_IDS.ALPINE_HUTS_TIER2,
+    LAYER_IDS.ALPINE_HUTS_TIER3,
+    LAYER_IDS.ALPINE_HUTS_LABEL,
+  ];
+
+  hutLayers.forEach((layerId) => {
+    if (!map.getLayer(layerId)) return;
+    map.setLayoutProperty(layerId, 'visibility', visibility);
+    if (layerId === LAYER_IDS.ALPINE_HUTS_LABEL) {
+      map.setLayoutProperty(layerId, 'text-field', [
+        'step', ['zoom'],
+        ['case', ['==', ['coalesce', ['get', 'tier'], 3], 1], ['get', unitsMetric ? 'label_m' : 'label_ft'], ''],
+        10.0,
+        ['case', ['<=', ['coalesce', ['get', 'tier'], 3], 2], ['get', unitsMetric ? 'label_m' : 'label_ft'], ''],
+        11.5,
+        ['get', unitsMetric ? 'label_m' : 'label_ft'],
+      ]);
+      map.setPaintProperty(layerId, 'text-color', isDark ? '#BAE6FD' : '#1E3A5F');
+      map.setPaintProperty(layerId, 'text-halo-color', isDark ? '#1C1B18' : '#FAF8F3');
+    }
+  });
+}
+
+/**
  * Synchronizes ski trails and lifts with active discipline filters (Downhill / Nordic / HeliCat)
  */
 export function syncTrailFilterAndVisibility(

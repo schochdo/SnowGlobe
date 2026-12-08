@@ -143,6 +143,7 @@ import {
   syncHighwaysLayers,
   syncLongTrailsLayers,
   syncPeakLayers,
+  syncAlpineHutsLayers,
   syncLookoutLayers,
   syncTrailFilterAndVisibility,
   syncResortPointFilters,
@@ -350,6 +351,7 @@ export default function App() {
   const [terrainExaggeration, setTerrainExaggeration] = useState<number>(0.70);
   const [showHillshade, setShowHillshade] = useState(true);
   const [showPeaks, setShowPeaks] = useState<boolean>(true);
+  const [showHuts, setShowHuts] = useState<boolean>(false);
   const [showLookouts, setShowLookouts] = useState<boolean>(false);
   const [showCountryOutlines, setShowCountryOutlines] = useState<boolean>(true);
   const [showHighways, setShowHighways] = useState<boolean>(false);
@@ -925,6 +927,40 @@ export default function App() {
           </span>
         </div>
         ${summaryHTML}
+      </div>
+    `;
+  }, []);
+
+  const buildAlpineHutPopupHTML = useCallback((
+    name: string,
+    elevFt: number | null | undefined,
+    operator: string | undefined,
+    country: string | undefined,
+    website: string | undefined,
+    isMetric: boolean
+  ) => {
+    const elev = elevFt && elevFt > 0 ? formatVert(elevFt, isMetric) : '—';
+    const metaParts = [operator, country].filter(Boolean).join(' · ');
+    const safeUrl = website && /^https?:\/\//i.test(website) ? website : '';
+    const linkHTML = safeUrl
+      ? `<div style="margin-top: 6px;"><a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="font-size: 10.5px; font-weight: 600; color: #2B5B84; text-decoration: none;">Official Hut Site ↗</a></div>`
+      : '';
+
+    return `
+      <div style="font-family: system-ui, -apple-system, sans-serif; padding: 11px 14px 10px; min-width: 220px; max-width: 320px; background: #FAF8F3; color: #1C1B18; border-radius: 6px; position: relative; box-sizing: border-box;">
+        <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #2B5B84; margin-bottom: 4px; padding-right: 28px;">
+          Alpine Hut
+        </div>
+        <div style="font-family: Georgia, serif; font-size: 14px; font-weight: 700; line-height: 1.25; color: #1C1B18; padding-right: 20px; margin-bottom: 4px; word-break: break-word;">
+          ${name}
+        </div>
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 11px; padding-top: 7px; margin-top: 6px; border-top: 1px solid #EAE5D9;">
+          <span style="font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; color: #1C1B18; white-space: nowrap; flex-shrink: 0;">${elev}</span>
+          <span style="font-size: 10.5px; color: #736E67; text-align: right; line-height: 1.35; white-space: normal; flex-grow: 1;">
+            ${metaParts}
+          </span>
+        </div>
+        ${linkHTML}
       </div>
     `;
   }, []);
@@ -1931,6 +1967,7 @@ export default function App() {
         showHighways,
         showLongTrails,
         showPeaks,
+        showHuts,
         showLookouts,
         unitsMetric,
         basemapMode,
@@ -2106,6 +2143,65 @@ export default function App() {
         }
       });
 
+      // Click on alpine hut marker / label to inspect elevation, club operator & official link
+      const onHutClick = (e: any) => {
+        if (!e.features || !e.features[0]) return;
+        const feat = e.features[0];
+        const coords = (feat.geometry as any).coordinates as [number, number];
+        if (!coords) return;
+
+        if (lookoutPopupRef.current) {
+          lookoutPopupRef.current.remove();
+          lookoutPopupRef.current = null;
+        }
+
+        const p = feat.properties || {};
+        const name = p.name || 'Alpine Hut';
+        let elevVal = Number(p.elevation_ft) || 0;
+        if (!elevVal || elevVal <= 0) {
+          try {
+            const liveM = map.queryTerrainElevation(coords);
+            if (liveM !== null && liveM !== undefined && isFinite(liveM)) {
+              elevVal = Math.round(liveM * 3.28084);
+            }
+          } catch (_) {}
+        }
+
+        const popup = new maplibregl.Popup({
+          closeButton: true,
+          closeOnClick: false,
+          offset: [0, -10],
+          maxWidth: '340px',
+          className: 'lookout-editorial-popup',
+        })
+          .setLngLat(coords)
+          .setHTML(
+            buildAlpineHutPopupHTML(
+              name,
+              elevVal,
+              p.operator,
+              p.country,
+              p.website,
+              unitsMetricRef.current
+            )
+          )
+          .addTo(map);
+
+        lookoutPopupRef.current = popup;
+      };
+
+      const hutLayers = [
+        'alpine-huts-marker-tier1',
+        'alpine-huts-marker-tier2',
+        'alpine-huts-marker-tier3',
+        'alpine-huts-label',
+      ];
+      hutLayers.forEach((layerId) => {
+        if (map.getLayer(layerId)) {
+          map.on('click', layerId, onHutClick);
+        }
+      });
+
       // Click on curated long-distance trail line or label to show editorial description popup
       const onLongTrailClick = (e: any) => {
         if (!e.features || !e.features[0]) return;
@@ -2169,6 +2265,7 @@ export default function App() {
           'global-unclustered-label',
           'global-clusters',
           ...peakLayers,
+          ...hutLayers,
           ...lookoutLayers,
           ...longTrailLayers,
         ].filter((id) => map.getLayer(id));
@@ -2368,6 +2465,10 @@ export default function App() {
           'fire-lookouts-marker-tier2',
           'fire-lookouts-marker-tier3',
           'fire-lookouts-label',
+          'alpine-huts-marker-tier1',
+          'alpine-huts-marker-tier2',
+          'alpine-huts-marker-tier3',
+          'alpine-huts-label',
           'long-trails-hit',
           'long-trails-lines',
           'long-trails-labels',
@@ -2757,6 +2858,11 @@ export default function App() {
     if (!mapRef.current || !mapLoaded) return;
     syncLookoutLayers(mapRef.current, showLookouts, unitsMetric, lookoutPopupRef);
   }, [showLookouts, unitsMetric, mapLoaded]);
+
+  useEffect(() => {
+    if (!mapRef.current || !mapLoaded) return;
+    syncAlpineHutsLayers(mapRef.current, showHuts, unitsMetric, basemapMode);
+  }, [showHuts, unitsMetric, basemapMode, mapLoaded]);
 
   /* =========================================================================
      GEOGRAPHIC REFERENCE: BORDERS & PLACES (AUTO-CONTRAST BY BASEMAP)
@@ -3744,6 +3850,8 @@ export default function App() {
         }}
         showPeaks={showPeaks}
         onTogglePeaks={() => setShowPeaks((prev) => !prev)}
+        showHuts={showHuts}
+        onToggleHuts={() => setShowHuts((prev) => !prev)}
         showLookouts={showLookouts}
         onToggleLookouts={() => setShowLookouts((prev) => !prev)}
         showTouring={showTouring}

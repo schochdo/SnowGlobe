@@ -4,17 +4,19 @@ import { SOURCE_IDS, LAYER_IDS } from './types';
 import { getStaticDataUrl } from '../utils/url';
 
 /**
- * Registers mountain summits (major peaks) and historic fire lookouts
+ * Registers mountain summits (major peaks), alpine huts, and historic fire lookouts
  */
 export function registerPoiLayers(
   map: MapLibreMap,
   showPeaks: boolean,
   showLookouts: boolean,
   unitsMetric: boolean,
-  basemapMode: BasemapMode
+  basemapMode: BasemapMode,
+  showHuts: boolean = false
 ): void {
   const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
   const peakVisibility = showPeaks ? 'visible' : 'none';
+  const hutVisibility = showHuts ? 'visible' : 'none';
   const lookoutVisibility = showLookouts ? 'visible' : 'none';
 
   // 1. Major Mountain Summits Source
@@ -257,6 +259,123 @@ export function registerPoiLayers(
       'text-color': isDark ? '#FDBA74' : '#9A3412',
       'text-halo-color': isDark ? '#1C1B18' : '#FAF8F3',
       'text-halo-width': 2.4,
+      'text-halo-blur': 0.5,
+    },
+  });
+
+  // 3. Global Alpine Huts & Refuges Source (OFF by default)
+  map.addSource(SOURCE_IDS.ALPINE_HUTS, {
+    type: 'geojson',
+    generateId: true,
+    data: getStaticDataUrl('data/alpine_huts.geojson?v=20261208'),
+  });
+
+  // Markers: Tier 3 -> Tier 2 -> Tier 1
+  map.addLayer({
+    id: LAYER_IDS.ALPINE_HUTS_TIER3,
+    type: 'circle',
+    source: SOURCE_IDS.ALPINE_HUTS,
+    minzoom: 11.5,
+    filter: ['==', ['coalesce', ['get', 'tier'], 3], 3],
+    layout: {
+      visibility: hutVisibility,
+    },
+    paint: {
+      'circle-radius': [
+        'interpolate', ['linear'], ['zoom'],
+        11.5, 2.0,
+        13.0, 3.0,
+        15.0, 4.0,
+      ],
+      'circle-color': '#2B5B84',
+      'circle-stroke-width': 1.5,
+      'circle-stroke-color': '#FAF8F3',
+    },
+  });
+
+  map.addLayer({
+    id: LAYER_IDS.ALPINE_HUTS_TIER2,
+    type: 'circle',
+    source: SOURCE_IDS.ALPINE_HUTS,
+    minzoom: 10.0,
+    filter: ['==', ['coalesce', ['get', 'tier'], 3], 2],
+    layout: {
+      visibility: hutVisibility,
+    },
+    paint: {
+      'circle-radius': [
+        'interpolate', ['linear'], ['zoom'],
+        10.0, 2.0,
+        12.0, 3.0,
+        15.0, 4.2,
+      ],
+      'circle-color': '#2B5B84',
+      'circle-stroke-width': 1.5,
+      'circle-stroke-color': '#FAF8F3',
+    },
+  });
+
+  map.addLayer({
+    id: LAYER_IDS.ALPINE_HUTS_TIER1,
+    type: 'circle',
+    source: SOURCE_IDS.ALPINE_HUTS,
+    minzoom: 8.0,
+    filter: ['==', ['coalesce', ['get', 'tier'], 3], 1],
+    layout: {
+      visibility: hutVisibility,
+    },
+    paint: {
+      'circle-radius': [
+        'interpolate', ['linear'], ['zoom'],
+        8.0, 2.2,
+        11.0, 3.2,
+        15.0, 4.4,
+      ],
+      'circle-color': '#2B5B84',
+      'circle-stroke-width': 1.5,
+      'circle-stroke-color': '#FAF8F3',
+    },
+  });
+
+  // Alpine Hut Labels
+  map.addLayer({
+    id: LAYER_IDS.ALPINE_HUTS_LABEL,
+    type: 'symbol',
+    source: SOURCE_IDS.ALPINE_HUTS,
+    minzoom: 8.0,
+    layout: {
+      'visibility': hutVisibility,
+      'symbol-z-order': 'viewport-y',
+      'symbol-sort-key': ['-', 10000, ['coalesce', ['get', 'sort_key'], 0]],
+      'text-field': [
+        'step', ['zoom'],
+        ['case', ['==', ['coalesce', ['get', 'tier'], 3], 1], ['get', unitsMetric ? 'label_m' : 'label_ft'], ''],
+        10.0,
+        ['case', ['<=', ['coalesce', ['get', 'tier'], 3], 2], ['get', unitsMetric ? 'label_m' : 'label_ft'], ''],
+        11.5,
+        ['get', unitsMetric ? 'label_m' : 'label_ft'],
+      ],
+      'text-font': ['Open Sans Semibold Italic'],
+      'text-size': [
+        'interpolate', ['linear'], ['zoom'],
+        8.0, 9.0,
+        10.5, 10.5,
+        13.0, 12.0,
+      ],
+      'text-max-width': 24,
+      'text-offset': [0, -1.1],
+      'text-anchor': 'bottom',
+      'text-letter-spacing': 0.03,
+      'text-keep-upright': true,
+      'text-pitch-alignment': 'viewport',
+      'text-rotation-alignment': 'viewport',
+      'text-padding': 4,
+      'text-optional': true,
+    },
+    paint: {
+      'text-color': isDark ? '#BAE6FD' : '#1E3A5F',
+      'text-halo-color': isDark ? '#1C1B18' : '#FAF8F3',
+      'text-halo-width': 2.2,
       'text-halo-blur': 0.5,
     },
   });

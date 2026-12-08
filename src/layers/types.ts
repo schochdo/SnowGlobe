@@ -15,6 +15,7 @@ export const SOURCE_IDS = {
   SELECTED_RESORT: 'selected-resort-source',
   GLOBAL_SKI_AREAS: 'global-ski-areas-source',
   MAJOR_PEAKS: 'major-peaks-source',
+  ALPINE_HUTS: 'alpine-huts-source',
   FIRE_LOOKOUTS: 'fire-lookouts-source',
   USER_LOCATION: 'user-location-source',
 } as const;
@@ -86,6 +87,12 @@ export const LAYER_IDS = {
   MAJOR_PEAKS_TIER1: 'major-peaks-marker-tier1',
   MAJOR_PEAKS_LABEL: 'major-peaks-label',
 
+  // Alpine Huts
+  ALPINE_HUTS_TIER3: 'alpine-huts-marker-tier3',
+  ALPINE_HUTS_TIER2: 'alpine-huts-marker-tier2',
+  ALPINE_HUTS_TIER1: 'alpine-huts-marker-tier1',
+  ALPINE_HUTS_LABEL: 'alpine-huts-label',
+
   // Fire Lookouts
   FIRE_LOOKOUTS_TIER3: 'fire-lookouts-marker-tier3',
   FIRE_LOOKOUTS_TIER2: 'fire-lookouts-marker-tier2',
@@ -104,6 +111,7 @@ export interface VectorLayerRegistrationOptions {
   showHighways?: boolean;
   showLongTrails?: boolean;
   showPeaks: boolean;
+  showHuts?: boolean;
   showLookouts: boolean;
   unitsMetric: boolean;
   basemapMode: BasemapMode;

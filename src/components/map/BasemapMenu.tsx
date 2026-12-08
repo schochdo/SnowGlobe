@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { Menu, X, Layers, Mountain, Globe, Flame, Route, Satellite, Sun, Map, Signpost, Compass } from 'lucide-react';
+import { Menu, X, Layers, Mountain, Globe, Flame, Route, Satellite, Sun, Map, Signpost, Compass, Home } from 'lucide-react';
 import type { BasemapMode, TerrainOverlayMode, EarthProjectionMode } from '../../types';
 
 interface BasemapMenuProps {
@@ -13,6 +13,8 @@ interface BasemapMenuProps {
   onSelectProjection?: (mode: EarthProjectionMode) => void;
   showPeaks: boolean;
   onTogglePeaks: () => void;
+  showHuts?: boolean;
+  onToggleHuts?: () => void;
   showLookouts?: boolean;
   onToggleLookouts?: () => void;
   showTouring?: boolean;
@@ -42,6 +44,8 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
   onSelectProjection,
   showPeaks,
   onTogglePeaks,
+  showHuts = false,
+  onToggleHuts,
   showLookouts = false,
   onToggleLookouts,
   showTouring = false,
@@ -208,7 +212,7 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                 >
                   <Layers className="w-3.5 h-3.5" />
                   <span>Layers</span>
-                  {(showLookouts || showTouring || showHighways || showLongTrails || terrainOverlay !== 'none') && (
+                  {(showHuts || showLookouts || showTouring || showHighways || showLongTrails || terrainOverlay !== 'none') && (
                     <span className="w-1.5 h-1.5 rounded-full bg-[#D96B27]" />
                   )}
                 </button>
@@ -512,105 +516,136 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                   </div>
                 </div>
 
-                {/* MAP OVERLAYS (COMPACT SINGLE-ROW TOGGLES) */}
-                <div className="pt-2.5 border-t border-[#D6D0C2] space-y-1.5">
-                  <span className="text-[10px] uppercase text-[#8A847C] font-semibold tracking-wider block">
-                    Map Layers
-                  </span>
-                  <div className="space-y-1">
-                    {[
-                      {
-                        key: 'borders',
-                        label: 'Borders & Places',
-                        active: showCountryOutlines,
-                        onClick: onToggleCountryOutlines,
-                        icon: <Globe className="w-3.5 h-3.5 text-[#2C4C64] shrink-0" />,
-                        title: 'Toggle international political borders, provinces, and settlements with auto-contrast styling',
-                      },
-                      {
-                        key: 'peaks',
-                        label: 'Mountain Summits',
-                        active: showPeaks,
-                        onClick: onTogglePeaks,
-                        icon: <Mountain className="w-3.5 h-3.5 text-[#B84A39] shrink-0" />,
-                        title: 'Toggle prominent mountain summits and elevations on the 3D horizon',
-                      },
-                      ...(onToggleLookouts
-                        ? [
-                            {
-                              key: 'lookouts',
-                              label: 'Fire Lookouts',
-                              active: showLookouts,
-                              onClick: onToggleLookouts,
-                              icon: <Flame className="w-3.5 h-3.5 text-[#D96B27] shrink-0" />,
-                              title: 'Toggle historic and standing fire lookouts and watchtowers across North America',
-                            },
-                          ]
-                        : []),
-                      ...(onToggleTouring
-                        ? [
-                            {
-                              key: 'touring',
-                              label: 'Ski Touring Routes',
-                              active: showTouring,
-                              onClick: onToggleTouring,
-                              icon: <Route className="w-3.5 h-3.5 text-[#D97706] shrink-0" />,
-                              title: 'Toggle mapped backcountry ski touring routes and skin tracks worldwide',
-                            },
-                          ]
-                        : []),
-                      ...(onToggleHighways
-                        ? [
-                            {
-                              key: 'highways',
-                              label: 'Highways & Passes',
-                              active: showHighways,
-                              onClick: onToggleHighways,
-                              icon: <Signpost className="w-3.5 h-3.5 text-[#5C5852] shrink-0" />,
-                              title: 'Toggle major highways and named mountain passes',
-                            },
-                          ]
-                        : []),
-                      ...(onToggleLongTrails
-                        ? [
-                            {
-                              key: 'longTrails',
-                              label: 'Long-Distance Trails',
-                              active: showLongTrails,
-                              onClick: onToggleLongTrails,
-                              icon: <Compass className="w-3.5 h-3.5 text-[#9A5B13] shrink-0" />,
-                              title: 'Toggle flagship national, alpine & pilgrimage trails (PCT, CDT, AT, ADT, Colorado Trail, Pennine Way, Rennsteig, E5, GR10, Camino Francés, Shinetsu, Milford Track, Te Araroa, Annapurna & more)',
-                            },
-                          ]
-                        : []),
-                    ].map((layer) => (
-                      <button
-                        key={layer.key}
-                        type="button"
-                        onClick={layer.onClick}
-                        title={layer.title}
-                        className={`w-full flex items-center justify-between px-2 py-1.5 rounded-md border text-xs transition-all cursor-pointer ${
-                          layer.active
-                            ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299] shadow-2xs font-bold'
-                            : 'bg-[#F7F4ED] text-[#736E67] border-[#D6D0C2] hover:bg-[#EFECE4] hover:text-[#1C1B18] font-medium'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2">
-                          {layer.icon}
-                          <span>{layer.label}</span>
-                        </span>
-                        <span
-                          className={`text-[9px] uppercase font-bold px-1.5 py-0.5 rounded border ${
-                            layer.active
-                              ? 'bg-[#FAF8F3] text-[#1C1B18] border-[#A8A299]'
-                              : 'bg-transparent text-[#8A847C] border-transparent'
-                          }`}
-                        >
-                          {layer.active ? 'On' : 'Off'}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
+                {/* THEMATIC MAP LAYERS */}
+                <div className="pt-2.5 border-t border-[#D6D0C2] space-y-2.5">
+                  {[
+                    {
+                      theme: 'Reference',
+                      items: [
+                        {
+                          key: 'borders',
+                          label: 'Borders & Places',
+                          active: showCountryOutlines,
+                          onClick: onToggleCountryOutlines,
+                          icon: <Globe className="w-3.5 h-3.5 text-[#2C4C64] shrink-0" />,
+                          title: 'Toggle international political borders, provinces, and settlements with auto-contrast styling',
+                        },
+                        ...(onToggleHighways
+                          ? [
+                              {
+                                key: 'highways',
+                                label: 'Highways & Passes',
+                                active: showHighways,
+                                onClick: onToggleHighways,
+                                icon: <Signpost className="w-3.5 h-3.5 text-[#5C5852] shrink-0" />,
+                                title: 'Toggle major highways and named mountain passes',
+                              },
+                            ]
+                          : []),
+                      ],
+                    },
+                    {
+                      theme: 'Landmarks',
+                      items: [
+                        {
+                          key: 'peaks',
+                          label: 'Mountain Summits',
+                          active: showPeaks,
+                          onClick: onTogglePeaks,
+                          icon: <Mountain className="w-3.5 h-3.5 text-[#B84A39] shrink-0" />,
+                          title: 'Toggle prominent mountain summits and elevations on the 3D horizon',
+                        },
+                        ...(onToggleHuts
+                          ? [
+                              {
+                                key: 'huts',
+                                label: 'Alpine Huts',
+                                active: showHuts,
+                                onClick: onToggleHuts,
+                                icon: <Home className="w-3.5 h-3.5 text-[#2B5B84] shrink-0" />,
+                                title: 'Toggle major alpine huts & mountain refuges worldwide (Alps, Norway, Sweden, NH, CO, Canada, Japan, NZ)',
+                              },
+                            ]
+                          : []),
+                        ...(onToggleLookouts
+                          ? [
+                              {
+                                key: 'lookouts',
+                                label: 'Fire Lookouts',
+                                active: showLookouts,
+                                onClick: onToggleLookouts,
+                                icon: <Flame className="w-3.5 h-3.5 text-[#D96B27] shrink-0" />,
+                                title: 'Toggle historic and standing fire lookouts and watchtowers across North America',
+                              },
+                            ]
+                          : []),
+                      ],
+                    },
+                    {
+                      theme: 'Routes',
+                      items: [
+                        ...(onToggleTouring
+                          ? [
+                              {
+                                key: 'touring',
+                                label: 'Ski Touring Routes',
+                                active: showTouring,
+                                onClick: onToggleTouring,
+                                icon: <Route className="w-3.5 h-3.5 text-[#D97706] shrink-0" />,
+                                title: 'Toggle mapped backcountry ski touring routes and skin tracks worldwide',
+                              },
+                            ]
+                          : []),
+                        ...(onToggleLongTrails
+                          ? [
+                              {
+                                key: 'longTrails',
+                                label: 'Long-Distance Trails',
+                                active: showLongTrails,
+                                onClick: onToggleLongTrails,
+                                icon: <Compass className="w-3.5 h-3.5 text-[#9A5B13] shrink-0" />,
+                                title: 'Toggle flagship national, alpine & pilgrimage trails (PCT, CDT, AT, ADT, Colorado Trail, Pennine Way, Rennsteig, E5, GR10, Camino Francés, Milford Track, Te Araroa, Annapurna & more)',
+                              },
+                            ]
+                          : []),
+                      ],
+                    },
+                  ].map((group) => (
+                    <div key={group.theme} className="space-y-1">
+                      <span className="text-[9.5px] uppercase text-[#8A847C] font-semibold tracking-wider block">
+                        {group.theme}
+                      </span>
+                      <div className="space-y-1">
+                        {group.items.map((layer) => (
+                          <button
+                            key={layer.key}
+                            type="button"
+                            onClick={layer.onClick}
+                            title={layer.title}
+                            className={`w-full flex items-center justify-between px-2 py-1.5 rounded-md border text-xs transition-all cursor-pointer ${
+                              layer.active
+                                ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299] shadow-2xs font-bold'
+                                : 'bg-[#F7F4ED] text-[#736E67] border-[#D6D0C2] hover:bg-[#EFECE4] hover:text-[#1C1B18] font-medium'
+                            }`}
+                          >
+                            <span className="flex items-center gap-2">
+                              {layer.icon}
+                              <span>{layer.label}</span>
+                            </span>
+                            <span
+                              className={`text-[9px] uppercase font-bold px-1.5 py-0.5 rounded border ${
+                                layer.active
+                                  ? 'bg-[#FAF8F3] text-[#1C1B18] border-[#A8A299]'
+                                  : 'bg-transparent text-[#8A847C] border-transparent'
+                              }`}
+                            >
+                              {layer.active ? 'On' : 'Off'}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}

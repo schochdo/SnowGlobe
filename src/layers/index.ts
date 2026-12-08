@@ -41,13 +41,14 @@ export function registerAllVectorLayers(
   // 3. Curated Flagship Resorts & Clustered Global Points
   registerResortLayers(map, options.curatedFeatures, options.globalFeatures, options.basemapMode);
 
-  // 4. Mountain Summits & Historic Fire Lookouts
+  // 4. Mountain Summits, Alpine Huts & Historic Fire Lookouts
   registerPoiLayers(
     map,
     options.showPeaks,
     options.showLookouts,
     options.unitsMetric,
-    options.basemapMode
+    options.basemapMode,
+    options.showHuts ?? false
   );
 
   // 4b. Elevate OpenFreeMap vector labels above pistes and lifts so place/road/water text is never obscured behind trails
