@@ -457,6 +457,65 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                   )}
                 </div>
 
+                {/* 3D TERRAIN RELIEF (DEM EXAGGERATION MULTIPLIER) */}
+                <div className="pt-2.5 border-t border-[#D6D0C2] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] uppercase text-[#8A847C] font-semibold tracking-wider">
+                      Terrain Relief Multiplier
+                    </span>
+                    <span className="text-xs font-bold text-[#1C1B18] tabular-nums">
+                      {terrainExaggeration.toFixed(2)}×
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    {(() => {
+                      const pct = Math.min(100, Math.max(0, (terrainExaggeration / 2.5) * 100));
+                      return (
+                        <input
+                          type="range"
+                          min="0"
+                          max="2.5"
+                          step="0.05"
+                          value={terrainExaggeration}
+                          onChange={(e) => onChangeTerrainExaggeration(parseFloat(e.target.value))}
+                          style={{
+                            background: `linear-gradient(to right, #1C1B18 0%, #1C1B18 ${pct}%, #D6D0C2 ${pct}%, #D6D0C2 100%)`,
+                          }}
+                          className="w-full tufte-slider cursor-pointer"
+                          aria-label="3D terrain relief vertical exaggeration multiplier"
+                        />
+                      );
+                    })()}
+
+                    {/* Preset Quick Toggles */}
+                    <div className="grid grid-cols-4 gap-1 pt-0.5">
+                      {[
+                        { label: 'Flat (0×)', val: 0.0 },
+                        { label: '0.7×', val: 0.7 },
+                        { label: '1.0×', val: 1.0 },
+                        { label: 'Alpine (2×)', val: 2.0 },
+                      ].map((preset) => {
+                        const isActive = Math.abs(terrainExaggeration - preset.val) < 0.04;
+                        return (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() => onChangeTerrainExaggeration(preset.val)}
+                            className={`py-1 px-1 text-center rounded-[4px] border text-[10px] transition-all cursor-pointer ${
+                              isActive
+                                ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299] shadow-2xs font-bold'
+                                : 'bg-[#F7F4ED] text-[#5C5852] border-[#D6D0C2] hover:bg-[#EFECE4] hover:text-[#1C1B18] font-medium'
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
                 {/* MAP OVERLAYS (COMPACT SINGLE-ROW TOGGLES) */}
                 <div className="pt-2.5 border-t border-[#D6D0C2] space-y-1.5">
                   <span className="text-[10px] uppercase text-[#8A847C] font-semibold tracking-wider block">
@@ -567,65 +626,6 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                         </span>
                       </button>
                     ))}
-                  </div>
-                </div>
-
-                {/* 3D TERRAIN RELIEF (DEM EXAGGERATION MULTIPLIER) */}
-                <div className="pt-2.5 border-t border-[#D6D0C2] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase text-[#8A847C] font-semibold tracking-wider">
-                      Terrain Relief Multiplier
-                    </span>
-                    <span className="text-xs font-bold text-[#1C1B18] tabular-nums">
-                      {terrainExaggeration.toFixed(2)}×
-                    </span>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    {(() => {
-                      const pct = Math.min(100, Math.max(0, (terrainExaggeration / 2.5) * 100));
-                      return (
-                        <input
-                          type="range"
-                          min="0"
-                          max="2.5"
-                          step="0.05"
-                          value={terrainExaggeration}
-                          onChange={(e) => onChangeTerrainExaggeration(parseFloat(e.target.value))}
-                          style={{
-                            background: `linear-gradient(to right, #1C1B18 0%, #1C1B18 ${pct}%, #D6D0C2 ${pct}%, #D6D0C2 100%)`,
-                          }}
-                          className="w-full tufte-slider cursor-pointer"
-                          aria-label="3D terrain relief vertical exaggeration multiplier"
-                        />
-                      );
-                    })()}
-
-                    {/* Preset Quick Toggles */}
-                    <div className="grid grid-cols-4 gap-1 pt-0.5">
-                      {[
-                        { label: 'Flat (0×)', val: 0.0 },
-                        { label: '0.7×', val: 0.7 },
-                        { label: '1.0×', val: 1.0 },
-                        { label: 'Alpine (2×)', val: 2.0 },
-                      ].map((preset) => {
-                        const isActive = Math.abs(terrainExaggeration - preset.val) < 0.04;
-                        return (
-                          <button
-                            key={preset.label}
-                            type="button"
-                            onClick={() => onChangeTerrainExaggeration(preset.val)}
-                            className={`py-1 px-1 text-center rounded-[4px] border text-[10px] transition-all cursor-pointer ${
-                              isActive
-                                ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299] shadow-2xs font-bold'
-                                : 'bg-[#F7F4ED] text-[#5C5852] border-[#D6D0C2] hover:bg-[#EFECE4] hover:text-[#1C1B18] font-medium'
-                            }`}
-                          >
-                            {preset.label}
-                          </button>
-                        );
-                      })}
-                    </div>
                   </div>
                 </div>
               </div>
