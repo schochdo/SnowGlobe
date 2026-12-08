@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Audited & Healed Alpine Hut Website URLs (`scripts/audit_alpine_hut_urls.mjs`, `public/data/alpine_huts.geojson`, `src/layers/poiLayers.ts`)**:
+  - **What was wrong**: Upstream Wikidata `P856` website links on alpine huts included dead domains and stale deep paths (e.g., `Hakuba Sansō`'s `https://www.hakuba-sanso.co.jp/yamagoya/hakubasanso.html`).
+  - **The fix**: Checked all `1,473` unique URLs (`1,477` huts with links): **1,043** live links kept, **79** deep-path `404`/`410` links healed to live root origins, and **355** dead/unreachable URLs removed so popups omit broken links cleanly. Bumped `alpine_huts.geojson` cache key to `?v=20261208_urls_verified`.
+
 ### Feat & Changed
 - **Added Global Alpine Huts Layer (Off by Default) & Organized Layers Panel by Theme (`scripts/build_alpine_huts.mjs`, `public/data/alpine_huts.geojson`, `src/layers/types.ts`, `src/layers/poiLayers.ts`, `src/layers/index.ts`, `src/layers/layerThemeManager.ts`, `src/components/map/BasemapMenu.tsx`, `src/App.tsx`)**:
   - **Global Alpine Huts Dataset (`3,639` huts, `1,044.8 KB`)**: Built from Wikidata `Q182676` (mountain huts / alpine refuges with SI-normalized elevation), targeted club networks (all 8 NH **AMC High Huts**, **Alpine Club of Canada**, **DNT Norway**), and the official 10th Mountain Division Hut Association directory (`huts.org` — `35` Colorado backcountry huts), spatially deduplicated (`< 120 m`) and tiered by regional spatial dominance (`35 km` Tier 1 `z8+`, `10 km` Tier 2 `z10+`, Tier 3 `z11.5+`).

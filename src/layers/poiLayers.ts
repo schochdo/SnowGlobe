@@ -267,7 +267,7 @@ export function registerPoiLayers(
   map.addSource(SOURCE_IDS.ALPINE_HUTS, {
     type: 'geojson',
     generateId: true,
-    data: getStaticDataUrl('data/alpine_huts.geojson?v=20261208'),
+    data: getStaticDataUrl('data/alpine_huts.geojson?v=20261208_urls_verified'),
   });
 
   // Markers: Tier 3 -> Tier 2 -> Tier 1
