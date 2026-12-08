@@ -326,277 +326,12 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
               </div>
             ) : (
               <div className="space-y-3">
-                {/* GEOGRAPHIC REFERENCE (BORDERS & PLACES) */}
+                {/* TERRAIN ANALYSIS OVERLAYS (SLOPE & ASPECT) */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] uppercase text-[#8A847C] font-semibold tracking-wider">
-                      Geographic Reference
+                      Terrain Overlay
                     </span>
-                    <span
-                      className={`text-[9px] uppercase font-bold px-1.5 py-0.5 rounded border ${
-                        showCountryOutlines
-                          ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299]'
-                          : 'bg-[#F2EFE8] text-[#8A847C] border-[#D6D0C2]'
-                      }`}
-                    >
-                      {showCountryOutlines ? 'Active' : 'Off'}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={onToggleCountryOutlines}
-                    className={`w-full flex items-center justify-between p-2 rounded-md border text-xs transition-all cursor-pointer ${
-                      showCountryOutlines
-                        ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299] shadow-2xs font-bold'
-                        : 'bg-[#F7F4ED] text-[#736E67] border-[#D6D0C2] hover:bg-[#EFECE4] hover:text-[#1C1B18] font-medium'
-                    }`}
-                    title="Toggle international political borders, provinces, and settlements with auto-contrast styling"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Globe className="w-3.5 h-3.5 text-[#2C4C64]" />
-                      <span>Borders & Places</span>
-                    </div>
-                    <span className="text-[10px] font-semibold text-[#5C5852]">
-                      {showCountryOutlines ? 'Visible' : 'Hidden'}
-                    </span>
-                  </button>
-                </div>
-
-                {/* MOUNTAIN SUMMITS (PEAKFINDER HORIZON LABELS) */}
-                <div className="pt-2.5 border-t border-[#D6D0C2] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase text-[#8A847C] font-semibold tracking-wider">
-                      Horizon Summits
-                    </span>
-                    <span
-                      className={`text-[9px] uppercase font-bold px-1.5 py-0.5 rounded border ${
-                        showPeaks
-                          ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299]'
-                          : 'bg-[#F2EFE8] text-[#8A847C] border-[#D6D0C2]'
-                      }`}
-                    >
-                      {showPeaks ? 'Active' : 'Off'}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={onTogglePeaks}
-                    className={`w-full flex items-center justify-between p-2 rounded-md border text-xs transition-all cursor-pointer ${
-                      showPeaks
-                        ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299] shadow-2xs font-bold'
-                        : 'bg-[#F7F4ED] text-[#736E67] border-[#D6D0C2] hover:bg-[#EFECE4] hover:text-[#1C1B18] font-medium'
-                    }`}
-                    title="Toggle prominent mountain summits and elevations on the 3D horizon"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Mountain className="w-3.5 h-3.5 text-[#B84A39]" />
-                      <span>Mountain Summits</span>
-                    </div>
-                    <span className="text-[10px] font-semibold text-[#5C5852]">
-                      {showPeaks ? 'Visible' : 'Hidden'}
-                    </span>
-                  </button>
-                </div>
-
-                {/* FIRE LOOKOUTS & TOWERS */}
-                <div className="pt-2.5 border-t border-[#D6D0C2] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase text-[#8A847C] font-semibold tracking-wider">
-                      Fire Lookouts & Towers
-                    </span>
-                    <span
-                      className={`text-[9px] uppercase font-bold px-1.5 py-0.5 rounded border ${
-                        showLookouts
-                          ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299]'
-                          : 'bg-[#F2EFE8] text-[#8A847C] border-[#D6D0C2]'
-                      }`}
-                    >
-                      {showLookouts ? 'Active' : 'Off'}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={onToggleLookouts}
-                    className={`w-full flex items-center justify-between p-2 rounded-md border text-xs transition-all cursor-pointer ${
-                      showLookouts
-                        ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299] shadow-2xs font-bold'
-                        : 'bg-[#F7F4ED] text-[#736E67] border-[#D6D0C2] hover:bg-[#EFECE4] hover:text-[#1C1B18] font-medium'
-                    }`}
-                    title="Toggle historic and standing fire lookouts and watchtowers across North America"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Flame className="w-3.5 h-3.5 text-[#D96B27]" />
-                      <span>Fire Lookouts</span>
-                    </div>
-                    <span className="text-[10px] font-semibold text-[#5C5852]">
-                      {showLookouts ? 'Visible' : 'Hidden'}
-                    </span>
-                  </button>
-                </div>
-
-                {/* BACKCOUNTRY TOURING ROUTES */}
-                {onToggleTouring && (
-                  <div className="pt-2.5 border-t border-[#D6D0C2] space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] uppercase text-[#8A847C] font-semibold tracking-wider">
-                        Backcountry Touring
-                      </span>
-                      <span
-                        className={`text-[9px] uppercase font-bold px-1.5 py-0.5 rounded border ${
-                          showTouring
-                            ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299]'
-                            : 'bg-[#F2EFE8] text-[#8A847C] border-[#D6D0C2]'
-                        }`}
-                      >
-                        {showTouring ? 'Active' : 'Off'}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={onToggleTouring}
-                      className={`w-full flex items-center justify-between p-2 rounded-md border text-xs transition-all cursor-pointer ${
-                        showTouring
-                          ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299] shadow-2xs font-bold'
-                          : 'bg-[#F7F4ED] text-[#736E67] border-[#D6D0C2] hover:bg-[#EFECE4] hover:text-[#1C1B18] font-medium'
-                      }`}
-                      title="Toggle mapped backcountry ski touring routes and skin tracks worldwide"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Route className="w-3.5 h-3.5 text-[#D97706]" />
-                        <span>Ski Touring Routes</span>
-                      </div>
-                      <span className="text-[10px] font-semibold text-[#5C5852]">
-                        {showTouring ? 'Visible' : 'Hidden'}
-                      </span>
-                    </button>
-                  </div>
-                )}
-
-                {/* MAJOR HIGHWAYS & MOUNTAIN PASSES */}
-                {onToggleHighways && (
-                  <div className="pt-2.5 border-t border-[#D6D0C2] space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] uppercase text-[#8A847C] font-semibold tracking-wider">
-                        Highways & Passes
-                      </span>
-                      <span
-                        className={`text-[9px] uppercase font-bold px-1.5 py-0.5 rounded border ${
-                          showHighways
-                            ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299]'
-                            : 'bg-[#F2EFE8] text-[#8A847C] border-[#D6D0C2]'
-                        }`}
-                      >
-                        {showHighways ? 'Active' : 'Off'}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={onToggleHighways}
-                      className={`w-full flex items-center justify-between p-2 rounded-md border text-xs transition-all cursor-pointer ${
-                        showHighways
-                          ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299] shadow-2xs font-bold'
-                          : 'bg-[#F7F4ED] text-[#736E67] border-[#D6D0C2] hover:bg-[#EFECE4] hover:text-[#1C1B18] font-medium'
-                      }`}
-                      title="Toggle major highways and named mountain passes"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Signpost className="w-3.5 h-3.5 text-[#5C5852]" />
-                        <span>Highways & Passes</span>
-                      </div>
-                      <span className="text-[10px] font-semibold text-[#5C5852]">
-                        {showHighways ? 'Visible' : 'Hidden'}
-                      </span>
-                    </button>
-                  </div>
-                )}
-
-                {/* CURATED LONG-DISTANCE HIKING TRAILS */}
-                {onToggleLongTrails && (
-                  <div className="pt-2.5 border-t border-[#D6D0C2] space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] uppercase text-[#8A847C] font-semibold tracking-wider">
-                        Long-Distance Trails
-                      </span>
-                      <span
-                        className={`text-[9px] uppercase font-bold px-1.5 py-0.5 rounded border ${
-                          showLongTrails
-                            ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299]'
-                            : 'bg-[#F2EFE8] text-[#8A847C] border-[#D6D0C2]'
-                        }`}
-                      >
-                        {showLongTrails ? 'Active' : 'Off'}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={onToggleLongTrails}
-                      className={`w-full flex items-center justify-between p-2 rounded-md border text-xs transition-all cursor-pointer ${
-                        showLongTrails
-                          ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299] shadow-2xs font-bold'
-                          : 'bg-[#F7F4ED] text-[#736E67] border-[#D6D0C2] hover:bg-[#EFECE4] hover:text-[#1C1B18] font-medium'
-                      }`}
-                      title="Toggle AT, PCT, CDT, PNT, Long Trail, AZT, GDT, Via Alpina, TMB, Haute Route, Alta Via 1, GR20, Kungsleden & Te Araroa"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Compass className="w-3.5 h-3.5 text-[#9A5B13]" />
-                        <span>Long-Distance Trails</span>
-                      </div>
-                      <span className="text-[10px] font-semibold text-[#5C5852]">
-                        {showLongTrails ? 'Visible' : 'Hidden'}
-                      </span>
-                    </button>
-                  </div>
-                )}
-
-                {/* CURATED HISTORIC OVERLAND ROUTES */}
-                {onToggleHistoricTrails && (
-                  <div className="pt-2.5 border-t border-[#D6D0C2] space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] uppercase text-[#8A847C] font-semibold tracking-wider">
-                        Historic Routes
-                      </span>
-                      <span
-                        className={`text-[9px] uppercase font-bold px-1.5 py-0.5 rounded border ${
-                          showHistoricTrails
-                            ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299]'
-                            : 'bg-[#F2EFE8] text-[#8A847C] border-[#D6D0C2]'
-                        }`}
-                      >
-                        {showHistoricTrails ? 'Active' : 'Off'}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={onToggleHistoricTrails}
-                      className={`w-full flex items-center justify-between p-2 rounded-md border text-xs transition-all cursor-pointer ${
-                        showHistoricTrails
-                          ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299] shadow-2xs font-bold'
-                          : 'bg-[#F7F4ED] text-[#736E67] border-[#D6D0C2] hover:bg-[#EFECE4] hover:text-[#1C1B18] font-medium'
-                      }`}
-                      title="Toggle Oregon Trail, Natchez Trace, Santa Fe, California, Lewis & Clark, Camino Francés, Kumano Kodo & Nakasendo"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Milestone className="w-3.5 h-3.5 text-[#7C4D2B]" />
-                        <span>Historic Routes</span>
-                      </div>
-                      <span className="text-[10px] font-semibold text-[#5C5852]">
-                        {showHistoricTrails ? 'Visible' : 'Hidden'}
-                      </span>
-                    </button>
-                  </div>
-                )}
-
-                {/* TERRAIN ANALYSIS OVERLAYS (SLOPE & ASPECT) */}
-                <div className="pt-2.5 border-t border-[#D6D0C2] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase text-[#8A847C] font-semibold tracking-wider">
-                      Terrain Overlays
-                    </span>
-                    {terrainOverlay !== 'none' && (
-                      <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-[#EAE5D9] text-[#1C1B18] border border-[#A8A299]">
-                        {terrainOverlay === 'slope' ? 'Slope Active' : 'Aspect Active'}
-                      </span>
-                    )}
                   </div>
 
                   {/* Segmented Toggles: None / Slope / Aspect */}
@@ -720,6 +455,119 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                       )}
                     </div>
                   )}
+                </div>
+
+                {/* MAP OVERLAYS (COMPACT SINGLE-ROW TOGGLES) */}
+                <div className="pt-2.5 border-t border-[#D6D0C2] space-y-1.5">
+                  <span className="text-[10px] uppercase text-[#8A847C] font-semibold tracking-wider block">
+                    Map Layers
+                  </span>
+                  <div className="space-y-1">
+                    {[
+                      {
+                        key: 'borders',
+                        label: 'Borders & Places',
+                        active: showCountryOutlines,
+                        onClick: onToggleCountryOutlines,
+                        icon: <Globe className="w-3.5 h-3.5 text-[#2C4C64] shrink-0" />,
+                        title: 'Toggle international political borders, provinces, and settlements with auto-contrast styling',
+                      },
+                      {
+                        key: 'peaks',
+                        label: 'Mountain Summits',
+                        active: showPeaks,
+                        onClick: onTogglePeaks,
+                        icon: <Mountain className="w-3.5 h-3.5 text-[#B84A39] shrink-0" />,
+                        title: 'Toggle prominent mountain summits and elevations on the 3D horizon',
+                      },
+                      ...(onToggleLookouts
+                        ? [
+                            {
+                              key: 'lookouts',
+                              label: 'Fire Lookouts',
+                              active: showLookouts,
+                              onClick: onToggleLookouts,
+                              icon: <Flame className="w-3.5 h-3.5 text-[#D96B27] shrink-0" />,
+                              title: 'Toggle historic and standing fire lookouts and watchtowers across North America',
+                            },
+                          ]
+                        : []),
+                      ...(onToggleTouring
+                        ? [
+                            {
+                              key: 'touring',
+                              label: 'Ski Touring Routes',
+                              active: showTouring,
+                              onClick: onToggleTouring,
+                              icon: <Route className="w-3.5 h-3.5 text-[#D97706] shrink-0" />,
+                              title: 'Toggle mapped backcountry ski touring routes and skin tracks worldwide',
+                            },
+                          ]
+                        : []),
+                      ...(onToggleHighways
+                        ? [
+                            {
+                              key: 'highways',
+                              label: 'Highways & Passes',
+                              active: showHighways,
+                              onClick: onToggleHighways,
+                              icon: <Signpost className="w-3.5 h-3.5 text-[#5C5852] shrink-0" />,
+                              title: 'Toggle major highways and named mountain passes',
+                            },
+                          ]
+                        : []),
+                      ...(onToggleLongTrails
+                        ? [
+                            {
+                              key: 'longTrails',
+                              label: 'Long-Distance Trails',
+                              active: showLongTrails,
+                              onClick: onToggleLongTrails,
+                              icon: <Compass className="w-3.5 h-3.5 text-[#9A5B13] shrink-0" />,
+                              title: 'Toggle AT, PCT, CDT, PNT, Long Trail, AZT, GDT, Via Alpina, TMB, Haute Route, Alta Via 1, GR20, Kungsleden & Te Araroa',
+                            },
+                          ]
+                        : []),
+                      ...(onToggleHistoricTrails
+                        ? [
+                            {
+                              key: 'historicTrails',
+                              label: 'Historic Routes',
+                              active: showHistoricTrails,
+                              onClick: onToggleHistoricTrails,
+                              icon: <Milestone className="w-3.5 h-3.5 text-[#7C4D2B] shrink-0" />,
+                              title: 'Toggle Oregon Trail, Natchez Trace, Santa Fe, California, Lewis & Clark, Camino Francés, Kumano Kodo & Nakasendo',
+                            },
+                          ]
+                        : []),
+                    ].map((layer) => (
+                      <button
+                        key={layer.key}
+                        type="button"
+                        onClick={layer.onClick}
+                        title={layer.title}
+                        className={`w-full flex items-center justify-between px-2 py-1.5 rounded-md border text-xs transition-all cursor-pointer ${
+                          layer.active
+                            ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299] shadow-2xs font-bold'
+                            : 'bg-[#F7F4ED] text-[#736E67] border-[#D6D0C2] hover:bg-[#EFECE4] hover:text-[#1C1B18] font-medium'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          {layer.icon}
+                          <span>{layer.label}</span>
+                        </span>
+                        <span
+                          className={`text-[9px] uppercase font-bold px-1.5 py-0.5 rounded border ${
+                            layer.active
+                              ? 'bg-[#FAF8F3] text-[#1C1B18] border-[#A8A299]'
+                              : 'bg-transparent text-[#8A847C] border-transparent'
+                          }`}
+                        >
+                          {layer.active ? 'On' : 'Off'}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {/* 3D TERRAIN RELIEF (DEM EXAGGERATION MULTIPLIER) */}

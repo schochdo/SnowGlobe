@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Changed
+- **Compacted Layers Panel & Promoted Terrain Overlay to Top (`src/components/map/BasemapMenu.tsx`)**:
+  - **What was wrong**: Every toggle in the `Layers` tab repeated its own section header + `Active`/`Off` badge above a button that repeated the label + `Visible`/`Hidden`, making the panel unnecessarily tall and pushing `Terrain Overlay` (Slope Angle / Aspect) out of sight near the bottom.
+  - **What changed**: Collapsed the 7 map layer toggles (`Borders & Places`, `Mountain Summits`, `Fire Lookouts`, `Ski Touring Routes`, `Highways & Passes`, `Long-Distance Trails`, `Historic Routes`) into a single compact `Map Layers` list with one `On`/`Off` indicator per row, and moved `Terrain Overlay` (None / Slope Angle / Aspect + opacity/legend) to the top of the `Layers` tab. Kept it in `Layers` rather than `Basemap` because Slope/Aspect are semi-transparent overlays draped over any basemap, and `Layers` is the default active tab.
+
 ### Feat & Changed
 - **Added International Long-Distance & Historic Routes and De-Cluttered US Historic Corridors (`public/data/long_distance_trails.geojson`, `scripts/build_long_distance_trails.mjs`, `src/components/map/BasemapMenu.tsx`)**:
   - Added **Via Alpina**, **Walker's Haute Route**, **GR20**, **Kungsleden**, and **Te Araroa** to `Long-Distance Trails`, and **Camino Francés** and **Nakasendo** to `Historic Routes` (19 total routes, 521 KB).
