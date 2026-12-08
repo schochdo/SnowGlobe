@@ -224,13 +224,13 @@ const ROUTES = [
     offset: 0.0003,
   },
   {
-    name: 'E5 Alpine Crossing',
-    short_name: 'E5 Alpine',
+    name: 'European Path E5',
+    short_name: 'E5',
     kind: 'scenic',
-    region: 'Germany · Austria · Italy',
-    length_mi: 370,
-    length_km: 600,
-    summary: 'Germany’s famed European long-distance footpath from Lake Constance over Oberstdorf and the Ötztal Alps to Verona.',
+    region: 'France · Switzerland · Germany · Austria · Italy',
+    length_mi: 1990,
+    length_km: 3200,
+    summary: 'Trans-European footpath spanning from Brittany across Lake Constance, Oberstdorf, and the Ötztal Alps to Verona.',
     wmtId: 300393,
     offset: 0.0006,
   },
@@ -290,8 +290,9 @@ const ROUTES = [
     length_mi: 635,
     length_km: 1025,
     summary: 'Japan’s flagship national long-distance trail along the Pacific coast of Tohoku from Hachinohe to Soma.',
-    wmtId: 19047964,
-    offset: 0.0006,
+    kmlUrl: 'https://www.google.com/maps/d/kml?mid=1gUdWx_hNctNunDhX2Ft1zS7Mxgs1tdVf&forcekml=1',
+    kmlFolderMatch: 'mctmap',
+    offset: 0.0005,
   },
   {
     name: 'Kumano Kodo (Nakahechi)',
@@ -506,7 +507,45 @@ async function fetchWaymarkedTrailsLines(route) {
   return lines;
 }
 
+function fetchKmlLines(route) {
+  const kml = execFileSync(
+    'curl',
+    ['-4', '-sS', '-L', '--compressed', '--max-time', '30', '-H', 'User-Agent: SnowGlobe/1.0', route.kmlUrl],
+    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+  );
+
+  let scope = kml;
+  if (route.kmlFolderMatch) {
+    const folders = [...kml.matchAll(/<Folder>([\s\S]*?)<\/Folder>/gi)];
+    const matched = folders.find((m) => {
+      const nameMatch = m[1].match(/<name>([^<]+)<\/name>/i);
+      return nameMatch && nameMatch[1].toLowerCase().includes(route.kmlFolderMatch.toLowerCase());
+    });
+    if (matched) scope = matched[1];
+  }
+
+  const lines = [];
+  const lineBlocks = [...scope.matchAll(/<LineString>[\s\S]*?<coordinates>([\s\S]*?)<\/coordinates>[\s\S]*?<\/LineString>/gi)];
+  for (const m of lineBlocks) {
+    const pts = [];
+    for (const tok of m[1].trim().split(/\s+/)) {
+      const parts = tok.split(',');
+      const lng = parseFloat(parts[0]);
+      const lat = parseFloat(parts[1]);
+      if (Number.isFinite(lng) && Number.isFinite(lat)) {
+        pts.push([lng, lat]);
+      }
+    }
+    const clean = roundLine(pts, route.offset * 0.7);
+    if (clean) lines.push(clean);
+  }
+  return lines;
+}
+
 async function fetchRouteLines(route) {
+  if (route.kmlUrl) {
+    return fetchKmlLines(route);
+  }
   if (route.wmtId) {
     return fetchWaymarkedTrailsLines(route);
   }
@@ -549,9 +588,44 @@ async function fetchRouteLines(route) {
 }
 
 async function main() {
+  const onlyArg = process.argv.find((a) => a.startsWith('--only='));
+  const onlyFilter = onlyArg ? onlyArg.slice('--only='.length).toLowerCase() : null;
+  const outPath = path.resolve('public/data/long_distance_trails.geojson');
+
+  let existingByName = new Map();
+  if (onlyFilter && fs.existsSync(outPath)) {
+    const existing = JSON.parse(fs.readFileSync(outPath, 'utf8'));
+    for (const f of existing.features || []) {
+      existingByName.set(f.properties?.name, f);
+    }
+  }
+
   const features = [];
   const warnings = [];
   for (const route of ROUTES) {
+    const shouldFetch = !onlyFilter || route.name.toLowerCase().includes(onlyFilter);
+    if (!shouldFetch) {
+      // Preserve existing geometry while syncing updated metadata (e.g. E5 rename)
+      const prev =
+        existingByName.get(route.name) ||
+        (route.short_name === 'E5' ? existingByName.get('E5 Alpine Crossing') : null);
+      if (prev) {
+        features.push({
+          ...prev,
+          properties: {
+            name: route.name,
+            short_name: route.short_name,
+            kind: route.kind,
+            region: route.region,
+            length_mi: route.length_mi,
+            length_km: route.length_km,
+            summary: route.summary,
+          },
+        });
+      }
+      continue;
+    }
+
     try {
       process.stdout.write(`Fetching ${route.name}... `);
       const lines = await fetchRouteLines(route);
@@ -587,7 +661,6 @@ async function main() {
     }
   }
 
-  const outPath = path.resolve('public/data/long_distance_trails.geojson');
   const fc = { type: 'FeatureCollection', features };
   const json = JSON.stringify(fc);
   fs.writeFileSync(outPath, json);

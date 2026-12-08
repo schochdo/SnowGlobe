@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Replaced Fragmented OSM Michinoku Coastal Trail With Official Complete MCTA Route & Synced `European Path E5` Metadata (`scripts/build_long_distance_trails.mjs`, `public/data/long_distance_trails.geojson`, `src/layers/boundaryLayers.ts`)**:
+  - **What was wrong**: OpenStreetMap's `Michinoku Coastal Trail` superrelation (`19047964`) was missing the southern half below Kesennuma (`38.99° N`) and had `34` disconnected gaps (`435 / 1,025 km`, `42%`). In addition, `E5` rendered the full European `300393` route (`France → Italy`) while its popup metadata described only the Alpine Crossing segment.
+  - **The fix**: Added `fetchKmlLines()` + `--only=<name>` support to `scripts/build_long_distance_trails.mjs` and sourced `Michinoku Coastal Trail` directly from the official Certified NPO Michinoku Coastal Trail Association (MCTA) KML (`mctmap` mainline: `1,050 km` continuous from Hachinohe `40.54° N` to Soma `37.80° N`, `4,552 pts`, `11` segments). Updated `European Path E5` popup metadata (`1,990 mi / 3,200 km`, `France · Switzerland · Germany · Austria · Italy`) and bumped `long_distance_trails.geojson` cache key to `?v=20261208_global_v3`.
+
 ### Changed
 - **Split Passes & Gaps Into Dedicated High-Contrast Layer (`src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `src/layers/types.ts`, `src/layers/index.ts`, `src/components/map/BasemapMenu.tsx`, `src/App.tsx`)**:
   - **What was wrong**: Mountain passes & gaps (`MOUNTAIN_PASSES_LABELS`) were bundled under the `Highways & Passes` toggle and rendered in warm yellow (`#FDE68A`), causing yellow-on-yellow legibility collisions when displayed over long-distance trails and peak labels.

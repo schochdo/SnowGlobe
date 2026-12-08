@@ -816,7 +816,7 @@ export function registerBoundaryLayers(
   // Curated Global Long-Distance Hiking, Alpine, National-Connector & Pilgrimage Trails (OFF by default)
   map.addSource(SOURCE_IDS.LONG_DISTANCE_TRAILS, {
     type: 'geojson',
-    data: getStaticDataUrl('data/long_distance_trails.geojson?v=20261208_global_v2'),
+    data: getStaticDataUrl('data/long_distance_trails.geojson?v=20261208_global_v3'),
   });
 
   map.addLayer({
