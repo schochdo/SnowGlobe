@@ -35,7 +35,8 @@ export function registerAllVectorLayers(
     options.basemapMode,
     options.showHighways ?? false,
     options.showLongTrails ?? false,
-    options.unitsMetric
+    options.unitsMetric,
+    options.showHistoricTrails ?? false
   );
 
   // 3. Curated Flagship Resorts & Clustered Global Points

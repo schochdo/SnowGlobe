@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+- **Split Historic Overland Routes into Separate Layer Toggle (`src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `src/layers/types.ts`, `src/layers/index.ts`, `src/components/map/BasemapMenu.tsx`, `src/App.tsx`)**:
+  - Separated `Long-Distance Trails` (`kind == 'scenic'`: AT, PCT, CDT, PNT, Long Trail, AZT, Tour du Mont Blanc) and `Historic Routes` (`kind == 'historic'`: Oregon Trail, Natchez Trace, Santa Fe Trail, California Trail, Lewis & Clark Trail) into two independent toggles in `BasemapMenu` (both off by default) so enabling hiking trails does not clutter the map with historic overland routes.
+
 ### Feat
 - **Added Orientation Layers: Major Highways & Passes (Off by Default), Curated Continental & Historic Trails (Off by Default), and Flagship National Park Labels (`src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `src/layers/types.ts`, `src/layers/index.ts`, `src/components/map/BasemapMenu.tsx`, `src/App.tsx`, `public/data/major_national_parks.geojson`, `public/data/long_distance_trails.geojson`, `scripts/build_long_distance_trails.mjs`)**:
   - **Major Highways & Mountain Passes** (`showHighways`, **off by default**): Added very light translucent hairlines (`motorway`, `trunk`, `primary`), route reference labels (`transportation_name`), and unit-aware named mountain passes with elevations (`mountain_peak` `class == 'saddle'`, e.g., `⤫ Berthoud Pass · 11,315'`) directly from the existing `openfreemap` vector source with zero extra network files.
