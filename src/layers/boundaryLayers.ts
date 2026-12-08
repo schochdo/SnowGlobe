@@ -12,63 +12,192 @@ const TRANSPORTATION_NAME_SOURCE_LAYER = 'transportation_name';
 const MOUNTAIN_PEAK_SOURCE_LAYER = 'mountain_peak';
 
 /**
- * Registers crisp 2x DPI stretchable cartographic highway shield sprites on the map
- * (`highway-shield-motorway` in deep slate-navy, `highway-shield-primary` in warm ivory).
+ * Registers authentic 2x DPI cartographic highway shield sprites on the map:
+ * - `highway-shield-interstate`: Classic US Interstate red-crown / blue-body shield
+ * - `highway-shield-us`: Classic US Route notched white crest
+ * - `highway-shield-oval`: Clean white oval/pill for US State & primary routes
+ * - `highway-shield-motorway`: Clean European/international motorway plate
  */
 function ensureHighwayShieldImages(map: MapLibreMap): void {
   if (typeof document === 'undefined') return;
 
-  const specs: Array<{
-    id: string;
-    fill: string;
-    stroke: string;
-  }> = [
-    { id: 'highway-shield-motorway', fill: '#1E3A5F', stroke: '#FAF8F3' },
-    { id: 'highway-shield-primary', fill: '#FAF8F3', stroke: '#334155' },
-  ];
-
-  const w = 64;
-  const h = 36;
-  const r = 8;
-
-  for (const spec of specs) {
-    if (map.hasImage(spec.id)) continue;
+  // 1. Classic US Interstate Shield (red crown + blue shield body + white border)
+  if (!map.hasImage('highway-shield-interstate')) {
+    const w = 48;
+    const h = 48;
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext('2d');
-    if (!ctx) continue;
+    if (ctx) {
+      const traceShield = () => {
+        ctx.beginPath();
+        // Top slightly arched crown
+        ctx.moveTo(6, 5);
+        ctx.quadraticCurveTo(w / 2, 10, w - 6, 5);
+        // Right side curving down to bottom point
+        ctx.bezierCurveTo(w - 2, 18, w - 4, 36, w / 2, h - 3);
+        // Left side curving up from bottom point
+        ctx.bezierCurveTo(4, 36, 2, 18, 6, 5);
+        ctx.closePath();
+      };
 
-    const x = 2;
-    const y = 2;
-    const rw = w - 4;
-    const rh = h - 4;
+      // Clip to shield shape to paint red crown + blue body
+      ctx.save();
+      traceShield();
+      ctx.clip();
 
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + rw - r, y);
-    ctx.quadraticCurveTo(x + rw, y, x + rw, y + r);
-    ctx.lineTo(x + rw, y + rh - r);
-    ctx.quadraticCurveTo(x + rw, y + rh, x + rw - r, y + rh);
-    ctx.lineTo(x + r, y + rh);
-    ctx.quadraticCurveTo(x, y + rh, x, y + rh - r);
-    ctx.lineTo(x, y + r);
-    ctx.quadraticCurveTo(x, y, x + r, y);
-    ctx.closePath();
+      // Blue lower body
+      ctx.fillStyle = '#003F87';
+      ctx.fillRect(0, 0, w, h);
 
-    ctx.fillStyle = spec.fill;
-    ctx.fill();
-    ctx.lineWidth = 2.2;
-    ctx.strokeStyle = spec.stroke;
-    ctx.stroke();
+      // Red upper crown
+      ctx.fillStyle = '#C8102E';
+      ctx.fillRect(0, 0, w, 15);
 
-    const imageData = ctx.getImageData(0, 0, w, h);
-    map.addImage(spec.id, imageData, {
-      pixelRatio: 2,
-      stretchX: [[14, w - 14]],
-      stretchY: [[10, h - 10]],
-      content: [10, 6, w - 10, h - 6],
-    });
+      // White horizontal divider between red crown and blue body
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 14, w, 2);
+      ctx.restore();
+
+      // Outer white border + subtle dark hairline for light-basemap contrast
+      traceShield();
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.stroke();
+
+      traceShield();
+      ctx.lineWidth = 1.0;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.stroke();
+
+      map.addImage('highway-shield-interstate', ctx.getImageData(0, 0, w, h), {
+        pixelRatio: 2,
+        stretchX: [[20, 28]],
+        stretchY: [[20, 32]],
+        content: [9, 17, 39, 39],
+      });
+    }
+  }
+
+  // 2. Classic US Route Shield (notched white crest with dark border)
+  if (!map.hasImage('highway-shield-us')) {
+    const w = 48;
+    const h = 44;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.beginPath();
+      // Top-left crest notch
+      ctx.moveTo(10, 4);
+      ctx.quadraticCurveTo(17, 7, w / 2, 4);
+      ctx.quadraticCurveTo(w - 17, 7, w - 10, 4);
+      // Right upper notch
+      ctx.lineTo(w - 4, 10);
+      ctx.quadraticCurveTo(w - 8, 15, w - 5, 22);
+      // Right lower curve to bottom point
+      ctx.quadraticCurveTo(w - 4, 34, w / 2, h - 4);
+      // Left lower curve
+      ctx.quadraticCurveTo(4, 34, 5, 22);
+      // Left upper notch
+      ctx.quadraticCurveTo(8, 15, 4, 10);
+      ctx.closePath();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = '#1C1B18';
+      ctx.stroke();
+
+      map.addImage('highway-shield-us', ctx.getImageData(0, 0, w, h), {
+        pixelRatio: 2,
+        stretchX: [[20, 28]],
+        stretchY: [[16, 28]],
+        content: [9, 10, 39, 34],
+      });
+    }
+  }
+
+  // 3. Clean White Oval/Pill (US State Routes & Primary Highways)
+  if (!map.hasImage('highway-shield-oval')) {
+    const w = 48;
+    const h = 34;
+    const r = 14;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const x = 3;
+      const y = 3;
+      const rw = w - 6;
+      const rh = h - 6;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + rw - r, y);
+      ctx.quadraticCurveTo(x + rw, y, x + rw, y + rh / 2);
+      ctx.quadraticCurveTo(x + rw, y + rh, x + rw - r, y + rh);
+      ctx.lineTo(x + r, y + rh);
+      ctx.quadraticCurveTo(x, y + rh, x, y + rh / 2);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = '#1C1B18';
+      ctx.stroke();
+
+      map.addImage('highway-shield-oval', ctx.getImageData(0, 0, w, h), {
+        pixelRatio: 2,
+        stretchX: [[18, 30]],
+        stretchY: [[12, 22]],
+        content: [10, 7, 38, 27],
+      });
+    }
+  }
+
+  // 4. International / European Motorway Plate
+  if (!map.hasImage('highway-shield-motorway')) {
+    const w = 48;
+    const h = 32;
+    const r = 6;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const x = 2;
+      const y = 2;
+      const rw = w - 4;
+      const rh = h - 4;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + rw - r, y);
+      ctx.quadraticCurveTo(x + rw, y, x + rw, y + r);
+      ctx.lineTo(x + rw, y + rh - r);
+      ctx.quadraticCurveTo(x + rw, y + rh, x + rw - r, y + rh);
+      ctx.lineTo(x + r, y + rh);
+      ctx.quadraticCurveTo(x, y + rh, x, y + rh - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+
+      ctx.fillStyle = '#00529B';
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.stroke();
+
+      map.addImage('highway-shield-motorway', ctx.getImageData(0, 0, w, h), {
+        pixelRatio: 2,
+        stretchX: [[14, 34]],
+        stretchY: [[10, 22]],
+        content: [9, 6, 39, 26],
+      });
+    }
   }
 }
 
@@ -596,12 +725,14 @@ export function registerBoundaryLayers(
       'symbol-placement': 'line',
       'symbol-spacing': 420,
       'icon-image': [
-        'match', ['get', 'class'],
-        'motorway', 'highway-shield-motorway',
-        'highway-shield-primary',
+        'case',
+        ['==', ['get', 'network'], 'us-interstate'], 'highway-shield-interstate',
+        ['==', ['get', 'network'], 'us-highway'], 'highway-shield-us',
+        ['==', ['get', 'class'], 'motorway'], 'highway-shield-motorway',
+        'highway-shield-oval',
       ],
       'icon-text-fit': 'both',
-      'icon-text-fit-padding': [1.5, 4, 1.5, 4],
+      'icon-text-fit-padding': [1.5, 3.5, 1.5, 3.5],
       'icon-rotation-alignment': 'viewport',
       'icon-pitch-alignment': 'viewport',
       'text-field': ['get', 'ref'],
@@ -611,7 +742,7 @@ export function registerBoundaryLayers(
         7.5, 8.5,
         11.0, 9.5,
       ],
-      'text-letter-spacing': 0.03,
+      'text-letter-spacing': 0.02,
       'text-rotation-alignment': 'viewport',
       'text-pitch-alignment': 'viewport',
       'text-allow-overlap': false,
@@ -619,8 +750,10 @@ export function registerBoundaryLayers(
     },
     paint: {
       'text-color': [
-        'match', ['get', 'class'],
-        'motorway', '#FAF8F3',
+        'case',
+        ['==', ['get', 'network'], 'us-interstate'], '#FFFFFF',
+        ['==', ['get', 'network'], 'us-highway'], '#1C1B18',
+        ['==', ['get', 'class'], 'motorway'], '#FFFFFF',
         '#1C1B18',
       ],
       'text-halo-width': 0,
