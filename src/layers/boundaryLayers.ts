@@ -203,7 +203,7 @@ function ensureHighwayShieldImages(map: MapLibreMap): void {
 
 /**
  * Registers high-resolution OpenStreetMap country/state boundaries (via OpenFreeMap
- * vector tiles), optional highways & passes, curated long-distance trails,
+ * vector tiles), optional highways, passes & gaps, curated long-distance trails,
  * flagship national park labels, and hierarchical place reference labels.
  */
 export function registerBoundaryLayers(
@@ -212,11 +212,13 @@ export function registerBoundaryLayers(
   basemapMode: BasemapMode,
   showHighways: boolean = false,
   showLongTrails: boolean = false,
-  unitsMetric: boolean = false
+  unitsMetric: boolean = false,
+  showPasses: boolean = false
 ): void {
   const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
   const visibility = showCountryOutlines ? 'visible' : 'none';
   const highwaysVisibility = showHighways ? 'visible' : 'none';
+  const passesVisibility = showPasses ? 'visible' : 'none';
   const longTrailsVisibility = showLongTrails ? 'visible' : 'none';
 
   // Country International Borders — Subtle contrast casing (keeps ridgeline & river borders crisp on snowfields and valleys)
@@ -786,7 +788,7 @@ export function registerBoundaryLayers(
     ],
     minzoom: 8.5,
     layout: {
-      visibility: highwaysVisibility,
+      visibility: passesVisibility,
       'symbol-sort-key': ['coalesce', ['get', 'rank'], 10],
       'text-field': buildPassLabelExpr(unitsMetric),
       'text-font': ['Open Sans Semibold'],
@@ -803,11 +805,11 @@ export function registerBoundaryLayers(
       'text-padding': 5,
     },
     paint: {
-      'text-color': isDark ? '#FDE68A' : '#7C4D2B',
-      'text-halo-color': isDark ? 'rgba(15, 23, 42, 0.84)' : 'rgba(250, 248, 243, 0.92)',
-      'text-halo-width': 1.6,
+      'text-color': isDark ? '#A7F3D0' : '#115E59',
+      'text-halo-color': isDark ? 'rgba(15, 23, 42, 0.90)' : 'rgba(250, 248, 243, 0.95)',
+      'text-halo-width': 2.0,
       'text-halo-blur': 0.4,
-      'text-opacity': 0.88,
+      'text-opacity': 0.96,
     },
   });
 

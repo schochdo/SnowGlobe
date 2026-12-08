@@ -141,6 +141,7 @@ import {
   registerAllVectorLayers,
   syncGeoReferenceTheme,
   syncHighwaysLayers,
+  syncPassesLayers,
   syncLongTrailsLayers,
   syncPeakLayers,
   syncAlpineHutsLayers,
@@ -355,6 +356,7 @@ export default function App() {
   const [showLookouts, setShowLookouts] = useState<boolean>(false);
   const [showCountryOutlines, setShowCountryOutlines] = useState<boolean>(true);
   const [showHighways, setShowHighways] = useState<boolean>(false);
+  const [showPasses, setShowPasses] = useState<boolean>(false);
   const [showLongTrails, setShowLongTrails] = useState<boolean>(false);
   const [attributionOpen, setAttributionOpen] = useState(false);
 
@@ -1965,6 +1967,7 @@ export default function App() {
         showDownhill,
         showCountryOutlines,
         showHighways,
+        showPasses,
         showLongTrails,
         showPeaks,
         showHuts,
@@ -2875,8 +2878,13 @@ export default function App() {
 
   useEffect(() => {
     if (!mapRef.current || !mapLoaded) return;
-    syncHighwaysLayers(mapRef.current, showHighways, unitsMetric, basemapMode);
-  }, [showHighways, unitsMetric, basemapMode, mapLoaded]);
+    syncHighwaysLayers(mapRef.current, showHighways, basemapMode);
+  }, [showHighways, basemapMode, mapLoaded]);
+
+  useEffect(() => {
+    if (!mapRef.current || !mapLoaded) return;
+    syncPassesLayers(mapRef.current, showPasses, unitsMetric, basemapMode);
+  }, [showPasses, unitsMetric, basemapMode, mapLoaded]);
 
   useEffect(() => {
     if (!mapRef.current || !mapLoaded) return;
@@ -3850,6 +3858,8 @@ export default function App() {
         }}
         showPeaks={showPeaks}
         onTogglePeaks={() => setShowPeaks((prev) => !prev)}
+        showPasses={showPasses}
+        onTogglePasses={() => setShowPasses((prev) => !prev)}
         showHuts={showHuts}
         onToggleHuts={() => setShowHuts((prev) => !prev)}
         showLookouts={showLookouts}

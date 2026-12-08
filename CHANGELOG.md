@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Changed
+- **Split Passes & Gaps Into Dedicated High-Contrast Layer (`src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `src/layers/types.ts`, `src/layers/index.ts`, `src/components/map/BasemapMenu.tsx`, `src/App.tsx`)**:
+  - **What was wrong**: Mountain passes & gaps (`MOUNTAIN_PASSES_LABELS`) were bundled under the `Highways & Passes` toggle and rendered in warm yellow (`#FDE68A`), causing yellow-on-yellow legibility collisions when displayed over long-distance trails and peak labels.
+  - **What changed**: Moved `Passes & Gaps` (`showPasses`, off by default) to its own toggle under **Landmarks** in `BasemapMenu` (renaming `Highways & Passes` to `Major Highways` under **Reference**), wired `syncPassesLayers()`, and updated pass label styling to crisp sage-mint / deep-teal (`#A7F3D0` on dark satellite, `#115E59` on light basemaps) with a `2.0 px` halo.
+
 ### Fixed
 - **Audited & Healed Alpine Hut Website URLs (`scripts/audit_alpine_hut_urls.mjs`, `public/data/alpine_huts.geojson`, `src/layers/poiLayers.ts`)**:
   - **What was wrong**: Upstream Wikidata `P856` website links on alpine huts included dead domains and stale deep paths (e.g., `Hakuba Sansō`'s `https://www.hakuba-sanso.co.jp/yamagoya/hakubasanso.html`).

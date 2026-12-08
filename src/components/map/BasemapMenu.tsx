@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { Menu, X, Layers, Mountain, Globe, Flame, Route, Satellite, Sun, Map, Signpost, Compass, Home } from 'lucide-react';
+import { Menu, X, Layers, Mountain, Globe, Flame, Route, Satellite, Sun, Map, Signpost, Compass, Home, ArrowLeftRight } from 'lucide-react';
 import type { BasemapMode, TerrainOverlayMode, EarthProjectionMode } from '../../types';
 
 interface BasemapMenuProps {
@@ -13,6 +13,8 @@ interface BasemapMenuProps {
   onSelectProjection?: (mode: EarthProjectionMode) => void;
   showPeaks: boolean;
   onTogglePeaks: () => void;
+  showPasses?: boolean;
+  onTogglePasses?: () => void;
   showHuts?: boolean;
   onToggleHuts?: () => void;
   showLookouts?: boolean;
@@ -44,6 +46,8 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
   onSelectProjection,
   showPeaks,
   onTogglePeaks,
+  showPasses = false,
+  onTogglePasses,
   showHuts = false,
   onToggleHuts,
   showLookouts = false,
@@ -212,7 +216,7 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                 >
                   <Layers className="w-3.5 h-3.5" />
                   <span>Layers</span>
-                  {(showHuts || showLookouts || showTouring || showHighways || showLongTrails || terrainOverlay !== 'none') && (
+                  {(showPasses || showHuts || showLookouts || showTouring || showHighways || showLongTrails || terrainOverlay !== 'none') && (
                     <span className="w-1.5 h-1.5 rounded-full bg-[#D96B27]" />
                   )}
                 </button>
@@ -534,11 +538,11 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                           ? [
                               {
                                 key: 'highways',
-                                label: 'Highways & Passes',
+                                label: 'Major Highways',
                                 active: showHighways,
                                 onClick: onToggleHighways,
                                 icon: <Signpost className="w-3.5 h-3.5 text-[#5C5852] shrink-0" />,
-                                title: 'Toggle major highways and named mountain passes',
+                                title: 'Toggle major highways and route shields',
                               },
                             ]
                           : []),
@@ -555,6 +559,18 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                           icon: <Mountain className="w-3.5 h-3.5 text-[#B84A39] shrink-0" />,
                           title: 'Toggle prominent mountain summits and elevations on the 3D horizon',
                         },
+                        ...(onTogglePasses
+                          ? [
+                              {
+                                key: 'passes',
+                                label: 'Passes & Gaps',
+                                active: showPasses,
+                                onClick: onTogglePasses,
+                                icon: <ArrowLeftRight className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />,
+                                title: 'Toggle named mountain passes, cols, saddles, and gaps with elevations',
+                              },
+                            ]
+                          : []),
                         ...(onToggleHuts
                           ? [
                               {

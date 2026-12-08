@@ -109,6 +109,7 @@ export interface VectorLayerRegistrationOptions {
   showTouring?: boolean;
   showCountryOutlines: boolean;
   showHighways?: boolean;
+  showPasses?: boolean;
   showLongTrails?: boolean;
   showPeaks: boolean;
   showHuts?: boolean;

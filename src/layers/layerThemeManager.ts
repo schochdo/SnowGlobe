@@ -144,12 +144,11 @@ export function syncGeoReferenceTheme(
 }
 
 /**
- * Synchronizes major highways and mountain pass labels with visibility, units, and basemap theme
+ * Synchronizes major highways with visibility and basemap theme
  */
 export function syncHighwaysLayers(
   map: MapLibreMap,
   showHighways: boolean,
-  unitsMetric: boolean,
   basemapMode: BasemapMode
 ): void {
   const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
@@ -168,14 +167,28 @@ export function syncHighwaysLayers(
   if (map.getLayer(LAYER_IDS.HIGHWAYS_LABELS)) {
     map.setLayoutProperty(LAYER_IDS.HIGHWAYS_LABELS, 'visibility', vis);
   }
+}
+
+/**
+ * Synchronizes mountain passes & gaps labels with visibility, units, and basemap theme
+ */
+export function syncPassesLayers(
+  map: MapLibreMap,
+  showPasses: boolean,
+  unitsMetric: boolean,
+  basemapMode: BasemapMode
+): void {
+  const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
+  const vis = showPasses ? 'visible' : 'none';
+
   if (map.getLayer(LAYER_IDS.MOUNTAIN_PASSES_LABELS)) {
     map.setLayoutProperty(LAYER_IDS.MOUNTAIN_PASSES_LABELS, 'visibility', vis);
     map.setLayoutProperty(LAYER_IDS.MOUNTAIN_PASSES_LABELS, 'text-field', buildPassLabelExpr(unitsMetric));
-    map.setPaintProperty(LAYER_IDS.MOUNTAIN_PASSES_LABELS, 'text-color', isDark ? '#FDE68A' : '#7C4D2B');
+    map.setPaintProperty(LAYER_IDS.MOUNTAIN_PASSES_LABELS, 'text-color', isDark ? '#A7F3D0' : '#115E59');
     map.setPaintProperty(
       LAYER_IDS.MOUNTAIN_PASSES_LABELS,
       'text-halo-color',
-      isDark ? 'rgba(15, 23, 42, 0.84)' : 'rgba(250, 248, 243, 0.92)'
+      isDark ? 'rgba(15, 23, 42, 0.90)' : 'rgba(250, 248, 243, 0.95)'
     );
   }
 }
