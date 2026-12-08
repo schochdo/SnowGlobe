@@ -871,19 +871,19 @@ export function registerBoundaryLayers(
     filter: [
       'all',
       ['==', ['get', 'class'], 'saddle'],
-      ['has', 'name'],
+      ['any', ['has', 'name'], ['has', 'name:en'], ['has', 'name:de']],
       ['any', ['<=', ['coalesce', ['get', 'rank'], 99], 4], ['has', 'ele']],
     ],
-    minzoom: 8.5,
+    minzoom: 11.5,
     layout: {
       visibility: passesVisibility,
-      'symbol-sort-key': ['coalesce', ['get', 'rank'], 10],
+      'symbol-sort-key': ['+', 20, ['coalesce', ['get', 'rank'], 10]],
       'text-field': buildPassLabelExpr(unitsMetric),
       'text-font': ['Open Sans Semibold'],
       'text-size': [
         'interpolate', ['linear'], ['zoom'],
-        8.5, 9.0,
-        11.5, 10.5,
+        11.5, 9.0,
+        13.5, 10.5,
       ],
       'text-offset': [0, 0.2],
       'text-rotation-alignment': 'viewport',
@@ -898,6 +898,50 @@ export function registerBoundaryLayers(
       'text-halo-width': 2.0,
       'text-halo-blur': 0.4,
       'text-opacity': 0.96,
+    },
+  });
+
+  // Curated Global Major Mountain Passes (Wikidata Q133056, tiered z7.5+)
+  // Registered AFTER MOUNTAIN_PASSES_LABELS so major road passes take collision priority over raw OSM saddles.
+  map.addSource(SOURCE_IDS.MAJOR_PASSES, {
+    type: 'geojson',
+    data: getStaticDataUrl('data/major_passes.geojson?v=20261208'),
+  });
+
+  map.addLayer({
+    id: LAYER_IDS.MAJOR_PASSES_LABELS,
+    type: 'symbol',
+    source: SOURCE_IDS.MAJOR_PASSES,
+    minzoom: 7.5,
+    layout: {
+      visibility: passesVisibility,
+      'symbol-sort-key': ['-', 1000, ['coalesce', ['get', 'sl'], 0]],
+      'text-field': buildMajorPassLabelExpr(unitsMetric),
+      'text-font': ['Open Sans Semibold'],
+      'text-size': [
+        'interpolate', ['linear'], ['zoom'],
+        7.5, 9.5,
+        10.0, 10.5,
+        12.5, 11.5,
+      ],
+      'text-offset': [0, 0.2],
+      'text-rotation-alignment': 'viewport',
+      'text-pitch-alignment': 'viewport',
+      'text-keep-upright': true,
+      'text-allow-overlap': false,
+      'text-padding': [
+        'interpolate', ['linear'], ['zoom'],
+        7.5, 8,
+        11.0, 6,
+        13.0, 5,
+      ],
+    },
+    paint: {
+      'text-color': isDark ? '#A7F3D0' : '#115E59',
+      'text-halo-color': isDark ? 'rgba(15, 23, 42, 0.90)' : 'rgba(250, 248, 243, 0.95)',
+      'text-halo-width': 2.0,
+      'text-halo-blur': 0.4,
+      'text-opacity': 0.98,
     },
   });
 
@@ -1017,7 +1061,7 @@ export function registerBoundaryLayers(
 }
 
 export function buildPassLabelExpr(unitsMetric: boolean): any {
-  const baseName = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name'], ''];
+  const baseName = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name'], ['get', 'name:de'], ''];
   if (unitsMetric) {
     return [
       'case',
@@ -1033,5 +1077,17 @@ export function buildPassLabelExpr(unitsMetric: boolean): any {
     ['has', 'ele'],
     ['concat', '⤫ ', baseName, ' · ', ['to-string', ['round', ['*', ['get', 'ele'], 3.28084]]], "'"],
     ['concat', '⤫ ', baseName],
+  ];
+}
+
+export function buildMajorPassLabelExpr(unitsMetric: boolean): any {
+  const field = unitsMetric ? 'label_m' : 'label_ft';
+  return [
+    'step', ['zoom'],
+    ['case', ['==', ['coalesce', ['get', 'tier'], 3], 1], ['get', field], ''],
+    9.0,
+    ['case', ['<=', ['coalesce', ['get', 'tier'], 3], 2], ['get', field], ''],
+    10.5,
+    ['get', field],
   ];
 }

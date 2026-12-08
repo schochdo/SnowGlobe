@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **Added Curated Global Major Mountain Passes Layer (`scripts/build_major_passes.mjs`, `public/data/major_passes.geojson`, `src/layers/types.ts`, `src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`)**:
+  - **What was wrong**: OpenFreeMap's `mountain_peak` tiles only ingest `natural=saddle` and drop OSM road passes tagged `mountain_pass=yes` without `natural=saddle` (omitting **Furka Pass** and **Gardena Pass** completely at all zooms `z9–z14`), while **Grimsel Pass** lacked a bare `name` property (`name:de` / `name:en` only) and failed `['has', 'name']`. Planetiler also ranked obscure ~3,000 m glacial notches above lower road passes at `z8–z12`.
+  - **The fix**: Added `scripts/build_major_passes.mjs` to build `public/data/major_passes.geojson` (`2,025` Wikidata `Q133056` passes worldwide including `654` Alpine passes, `448.7 KB`, spatially deduped & tiered T1 `z7.5+` / T2 `z9.0+` / T3 `z10.5+` by sitelinks). Registered `MAJOR_PASSES_LABELS` above `MOUNTAIN_PASSES_LABELS` so iconic road passes (`Grimsel`, `Furka`, `Gotthard`, `Susten`, `Stelvio`, `Pordoi`, `Gardena`, `Brenner`, `Galibier`, `Iseran`, etc.) render reliably from `z7.5+` and suppress duplicate saddles, while raising OpenFreeMap `MOUNTAIN_PASSES_LABELS` `minzoom` to `11.5` for high-zoom backcountry cols and gaps.
+
+### Fixed
 - **Kept Minimap Defaulted to Regional View on Startup (`src/components/map/RegionalLocator.tsx`)**:
   - **What was wrong**: Although commit `7a1fbb18` initialized `locatorZoomPreset` to `'regional'`, a `useEffect` watching `mapZoom < 2.5 && !selectedResort` immediately overwrote `locatorZoomPreset` to `'global'` and `savedZoomRef.current = 0.5` on initial 3D globe load (`mapZoom = 2.2`, `selectedResort = null`), leaving the inset stuck in World mode until manually switched or a resort was selected.
   - **The fix**: Removed the `mapZoom < 2.5` auto-override to `'global'` (and unused destructured `mapZoom` prop) so the locator genuinely defaults to `'regional'` (`5.2`) unless the user explicitly selects `Continent` or `World`, and ensured resort selection also restores `locator-viewport-line` visibility to `'visible'`.

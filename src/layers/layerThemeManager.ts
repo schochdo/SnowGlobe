@@ -1,7 +1,7 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { BasemapMode, SkiResort } from '../types';
 import { LAYER_IDS } from './types';
-import { buildPassLabelExpr } from './boundaryLayers';
+import { buildMajorPassLabelExpr, buildPassLabelExpr } from './boundaryLayers';
 
 export interface ResortFilterSyncOptions {
   showDownhill: boolean;
@@ -178,16 +178,20 @@ export function syncPassesLayers(
 ): void {
   const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
   const vis = showPasses ? 'visible' : 'none';
+  const color = isDark ? '#A7F3D0' : '#115E59';
+  const haloColor = isDark ? 'rgba(15, 23, 42, 0.90)' : 'rgba(250, 248, 243, 0.95)';
 
   if (map.getLayer(LAYER_IDS.MOUNTAIN_PASSES_LABELS)) {
     map.setLayoutProperty(LAYER_IDS.MOUNTAIN_PASSES_LABELS, 'visibility', vis);
     map.setLayoutProperty(LAYER_IDS.MOUNTAIN_PASSES_LABELS, 'text-field', buildPassLabelExpr(unitsMetric));
-    map.setPaintProperty(LAYER_IDS.MOUNTAIN_PASSES_LABELS, 'text-color', isDark ? '#A7F3D0' : '#115E59');
-    map.setPaintProperty(
-      LAYER_IDS.MOUNTAIN_PASSES_LABELS,
-      'text-halo-color',
-      isDark ? 'rgba(15, 23, 42, 0.90)' : 'rgba(250, 248, 243, 0.95)'
-    );
+    map.setPaintProperty(LAYER_IDS.MOUNTAIN_PASSES_LABELS, 'text-color', color);
+    map.setPaintProperty(LAYER_IDS.MOUNTAIN_PASSES_LABELS, 'text-halo-color', haloColor);
+  }
+  if (map.getLayer(LAYER_IDS.MAJOR_PASSES_LABELS)) {
+    map.setLayoutProperty(LAYER_IDS.MAJOR_PASSES_LABELS, 'visibility', vis);
+    map.setLayoutProperty(LAYER_IDS.MAJOR_PASSES_LABELS, 'text-field', buildMajorPassLabelExpr(unitsMetric));
+    map.setPaintProperty(LAYER_IDS.MAJOR_PASSES_LABELS, 'text-color', color);
+    map.setPaintProperty(LAYER_IDS.MAJOR_PASSES_LABELS, 'text-halo-color', haloColor);
   }
 }
 
