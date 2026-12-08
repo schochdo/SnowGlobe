@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Changed
+- **Re-Baked Long-Distance Hiking & Historic Routes at High Resolution (`scripts/build_long_distance_trails.mjs`, `public/data/long_distance_trails.geojson`, `src/layers/boundaryLayers.ts`)**:
+  - **What was wrong**: Aggressive simplification tolerances (`0.0025°` / ~280 m on scenic trails like the CDT/PCT/AT and `0.010°–0.014°` / ~1.1–1.5 km on US historic trails like Oregon & California Trails) made trails look visibly jagged and angular when zoomed in.
+  - **What changed**: Tightened simplification to `0.0003°–0.0005°` (~33–55 m) on scenic trails and `0.0005°–0.0010°` (~55–110 m) on historic routes (19 routes, 1,976 KB; e.g., CDT `19,569 pts`, Oregon Trail `415 → 3,225 pts`, California Trail `2,984 → 10,060 pts`, Lewis & Clark `1,289 → 6,438 pts`) and bumped the GeoJSON cache key to `?v=20261208_hires`.
+
+### Changed
 - **Calibrated Line-Label Density Across Highway Shields, Country Borders & Long Trails (`src/layers/boundaryLayers.ts`)**:
   - **What was wrong**: `HIGHWAYS_LABELS` used a flat `symbol-spacing: 420` with `text-padding: 6` and no `icon-padding`, causing fragmented OSM highway segments to stamp multiple redundant shields (e.g., 4× `I-70` shields) within a single viewport. Country border labels and long-distance/historic trail labels were also slightly dense at mid-to-high zooms.
   - **What changed**: Added `icon-padding: 42`, `text-padding: 28`, `symbol-avoid-edges: true`, class-priority `symbol-sort-key`, and zoom-interpolated `symbol-spacing` (`520 → 760 → 1050 px`) to `HIGHWAYS_LABELS`, and increased `symbol-spacing` on country border labels (`380 → 540 → 780 → 1100 px`) and long-distance/historic trail labels (`360–380 → 520–540 → 760–780 px`).

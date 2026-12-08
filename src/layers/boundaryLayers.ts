@@ -816,7 +816,7 @@ export function registerBoundaryLayers(
   // Curated Continental Long-Distance Hiking Trails (AT, PCT, CDT, PNT, Long Trail, AZT, TMB — OFF by default)
   map.addSource(SOURCE_IDS.LONG_DISTANCE_TRAILS, {
     type: 'geojson',
-    data: getStaticDataUrl('data/long_distance_trails.geojson?v=20261208'),
+    data: getStaticDataUrl('data/long_distance_trails.geojson?v=20261208_hires'),
   });
 
   map.addLayer({
