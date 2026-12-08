@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **Promoted Lift-Returning Open-Snowfield Chutes Across OSM Top-Entry Gaps (Winter Park `Shadow Chute` / `Waterfall` & 5 Global Resorts) (`src/utils/pisteTopologyGraph.ts`, `public/data/trails/*.json`)**:
+  - **What was wrong**: Inbounds alpine chutes that drain directly back into lift-returning downhill runs (`canReturnToLift === true`) but whose top drop-in sits `65–250 m` across an unmapped open snowfield from an adjacent inbounds run (e.g., Winter Park's `Shadow Chute` `196 m` from `Go-Joe` → `Waterfall` `0 m` into `Upper Egress`, and A-Basin's `Steep Gully 4/5`) missed the 65 m forward BFS hop and fell into `touring`.
+  - **The fix**: Added Pass 3C (`Open-Snowfield Ridge-Traverse Entry Closure`) in `src/utils/pisteTopologyGraph.ts` to promote non-backcountry `piste:type=downhill` candidates that already satisfy `canReturnToLift` when their entry lies within `250 m` of a served lift-returning run. Verified 12/12 canary checks (`node scripts/verify_topology_canary.cjs`) and re-baked `public/data/trails/*.json` (6 files updated globally with zero backcountry false positives).
+
+### Fixed
 - **Added 4° Trackpad Twist Deadzone During Pinch-to-Zoom (`src/App.tsx`)**:
   - **What was wrong**: Safari's `gesturechange` handler applied `e.rotation` with zero deadzone, so natural ±1–3° finger twist during a two-finger pinch-to-zoom rotated the camera heading back and forth while zooming in at an angle.
   - **The fix**: Added a `4.0°` smooth deadzone (`effectiveRot = sign(rot) * (|rot| - 4)`) so pure pinches keep bearing locked while deliberate twists still rotate smoothly without a jump.

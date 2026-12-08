@@ -997,6 +997,33 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
     pisteFeatures[bIdx].properties.atlas_category = rescuedBootpacks.has(bIdx) ? 'downhill' : 'touring';
   }
 
+  // Pass 3C: Open-Snowfield Ridge-Traverse Entry Closure
+  // In alpine cirques and hike-to gullies (e.g. Winter Park's Shadow Chute -> Waterfall,
+  // A-Basin's Steep Gully 4/5), OSM mappers often omit the short open-snowfield traverse
+  // between an adjacent inbounds run and the drop-in point of the next chute. If a
+  // `piste:type=downhill` run already satisfies `canReturnToLift` (drains back to the lifts)
+  // and its entry is within 250m of a served lift-returning run, promote it to `liftServed`.
+  let traversePromoted = true;
+  let tpIter = 0;
+  while (traversePromoted && tpIter < 4) {
+    traversePromoted = false;
+    tpIter++;
+    for (const dIdx of downhillCandidates) {
+      if (liftServed.has(dIdx) || !canReturnToLift.has(dIdx)) continue;
+      const props = pisteFeatures[dIdx].properties || {};
+      const highway = String(props.highway || '').toLowerCase();
+      const grooming = String(props['piste:grooming'] || props.grooming || '').toLowerCase();
+      if (grooming === 'backcountry' || ['path', 'footway', 'track'].includes(highway)) continue;
+
+      const entPts = entryCheckPtsByIdx[dIdx];
+      const nearInboundsEntry = entPts.some(([ex, ey]) => isPointNearServedReturnRun(ex, ey, 250));
+      if (nearInboundsEntry) {
+        liftServed.add(dIdx);
+        traversePromoted = true;
+      }
+    }
+  }
+
   // 7. Assign final categories to downhill candidates + Universal Gravity Sink Law
   for (const idx of downhillCandidates) {
     if (verifiedInbounds.has(idx)) {
