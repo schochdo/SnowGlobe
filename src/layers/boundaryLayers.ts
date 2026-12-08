@@ -383,10 +383,10 @@ export function registerBoundaryLayers(
         'symbol-placement': 'line',
         'symbol-spacing': [
           'interpolate', ['linear'], ['zoom'],
-          6.5, 300,
-          9, 420,
-          12, 650,
-          14, 950,
+          6.5, 380,
+          9, 540,
+          12, 780,
+          14, 1100,
         ],
         'symbol-sort-key': 0.5,
         'symbol-avoid-edges': false,
@@ -723,7 +723,19 @@ export function registerBoundaryLayers(
     layout: {
       visibility: highwaysVisibility,
       'symbol-placement': 'line',
-      'symbol-spacing': 420,
+      'symbol-spacing': [
+        'interpolate', ['linear'], ['zoom'],
+        7.5, 520,
+        10.5, 760,
+        13.5, 1050,
+      ],
+      'symbol-sort-key': [
+        'match', ['get', 'class'],
+        'motorway', 1,
+        'trunk', 2,
+        3,
+      ],
+      'symbol-avoid-edges': true,
       'icon-image': [
         'case',
         ['==', ['get', 'network'], 'us-interstate'], 'highway-shield-interstate',
@@ -733,6 +745,7 @@ export function registerBoundaryLayers(
       ],
       'icon-text-fit': 'both',
       'icon-text-fit-padding': [1.5, 3.5, 1.5, 3.5],
+      'icon-padding': 42,
       'icon-rotation-alignment': 'viewport',
       'icon-pitch-alignment': 'viewport',
       'text-field': ['get', 'ref'],
@@ -746,7 +759,7 @@ export function registerBoundaryLayers(
       'text-rotation-alignment': 'viewport',
       'text-pitch-alignment': 'viewport',
       'text-allow-overlap': false,
-      'text-padding': 6,
+      'text-padding': 28,
     },
     paint: {
       'text-color': [
@@ -865,9 +878,9 @@ export function registerBoundaryLayers(
       'symbol-placement': 'line',
       'symbol-spacing': [
         'interpolate', ['linear'], ['zoom'],
-        4.5, 280,
-        8.0, 380,
-        12.0, 560,
+        4.5, 360,
+        8.0, 520,
+        12.0, 760,
       ],
       'text-field': ['upcase', ['get', 'name']],
       'text-font': ['Open Sans Bold'],
@@ -955,9 +968,9 @@ export function registerBoundaryLayers(
       'symbol-placement': 'line',
       'symbol-spacing': [
         'interpolate', ['linear'], ['zoom'],
-        4.5, 300,
-        8.0, 420,
-        12.0, 600,
+        4.5, 380,
+        8.0, 540,
+        12.0, 780,
       ],
       'text-field': ['upcase', ['get', 'name']],
       'text-font': ['Open Sans Bold'],

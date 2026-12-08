@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Changed
+- **Calibrated Line-Label Density Across Highway Shields, Country Borders & Long Trails (`src/layers/boundaryLayers.ts`)**:
+  - **What was wrong**: `HIGHWAYS_LABELS` used a flat `symbol-spacing: 420` with `text-padding: 6` and no `icon-padding`, causing fragmented OSM highway segments to stamp multiple redundant shields (e.g., 4× `I-70` shields) within a single viewport. Country border labels and long-distance/historic trail labels were also slightly dense at mid-to-high zooms.
+  - **What changed**: Added `icon-padding: 42`, `text-padding: 28`, `symbol-avoid-edges: true`, class-priority `symbol-sort-key`, and zoom-interpolated `symbol-spacing` (`520 → 760 → 1050 px`) to `HIGHWAYS_LABELS`, and increased `symbol-spacing` on country border labels (`380 → 540 → 780 → 1100 px`) and long-distance/historic trail labels (`360–380 → 520–540 → 760–780 px`).
+
+### Changed
 - **Added Cartographic Route Shields to Highway Labels (`src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`)**:
   - **What was wrong**: `HIGHWAYS_LABELS` rendered plain haloed text along road lines (including long street names) without route shields.
   - **What changed**: Added 2x DPI stretchable authentic highway shield sprites using MapLibre `icon-text-fit: 'both'`—classic red-crown/blue-body US Interstate shield (`us-interstate`), notched white US Route crest (`us-highway`), white oval for US State & primary routes, and blue plate for international motorways—filtered strictly to concise `ref` route numbers (`<= 8` chars) with `text-halo-width: 0`.
