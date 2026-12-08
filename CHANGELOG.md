@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **Re-Tiered Global Mountain Peaks by Regional Spatial Dominance (`public/data/major_peaks.geojson`, `src/layers/poiLayers.ts`)**:
+  - **What was wrong**: Peak visibility tiers (`tier 1` at `z6+`, `tier 2` at `z8+`, `tier 3` at `z10+`) were previously assigned using global absolute elevation thresholds—giving the Himalaya (45 T1 / 44 T2) and Alps (48 T1 / 132 T2) dense regional labels while leaving the Eastern US (3 T1 / 0 T2 out of 68), Cascades/PNW (0 T2 out of 352), Japan (0 T1 / 0 T2, hiding even Mount Fuji until `z10`), Scandinavia (0 T2), and UK/Scotland (0 T1 / 0 T2) nearly blank until `z10+`.
+  - **The fix**: Re-computed `tier` across all `2,214` peaks using elevation-ordered spatial non-maximum suppression (`95 km` radius for Tier 1 → `398` peaks; `30 km` radius for Tier 2 → `349` peaks; remaining `1,467` in Tier 3), so regional highpoints (*Mount Washington*, *Mount Mitchell*, *Clingmans Dome*, *Mount Marcy*, *Mount Katahdin*, *Mount Mansfield*, *Mount Rogers*, *Fuji-san*, *Ben Nevis*) appear consistently at `z6–z8` worldwide. Bumped `major_peaks.geojson` cache query to `?v=20261208_spatial_tiers`.
+
+### Fixed
 - **Promoted Lift-Returning Open-Snowfield Chutes Across OSM Top-Entry Gaps (Winter Park `Shadow Chute` / `Waterfall` & 5 Global Resorts) (`src/utils/pisteTopologyGraph.ts`, `public/data/trails/*.json`)**:
   - **What was wrong**: Inbounds alpine chutes that drain directly back into lift-returning downhill runs (`canReturnToLift === true`) but whose top drop-in sits `65–250 m` across an unmapped open snowfield from an adjacent inbounds run (e.g., Winter Park's `Shadow Chute` `196 m` from `Go-Joe` → `Waterfall` `0 m` into `Upper Egress`, and A-Basin's `Steep Gully 4/5`) missed the 65 m forward BFS hop and fell into `touring`.
   - **The fix**: Added Pass 3C (`Open-Snowfield Ridge-Traverse Entry Closure`) in `src/utils/pisteTopologyGraph.ts` to promote non-backcountry `piste:type=downhill` candidates that already satisfy `canReturnToLift` when their entry lies within `250 m` of a served lift-returning run. Verified 12/12 canary checks (`node scripts/verify_topology_canary.cjs`) and re-baked `public/data/trails/*.json` (6 files updated globally with zero backcountry false positives).
