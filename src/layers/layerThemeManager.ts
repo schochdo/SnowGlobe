@@ -215,40 +215,6 @@ export function syncLongTrailsLayers(
 }
 
 /**
- * Synchronizes curated historic overland routes with visibility and basemap theme
- */
-export function syncHistoricTrailsLayers(
-  map: MapLibreMap,
-  showHistoricTrails: boolean,
-  basemapMode: BasemapMode
-): void {
-  const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
-  const vis = showHistoricTrails ? 'visible' : 'none';
-
-  if (map.getLayer(LAYER_IDS.HISTORIC_TRAILS_CASING)) {
-    map.setLayoutProperty(LAYER_IDS.HISTORIC_TRAILS_CASING, 'visibility', vis);
-    map.setPaintProperty(
-      LAYER_IDS.HISTORIC_TRAILS_CASING,
-      'line-color',
-      isDark ? 'rgba(15, 23, 42, 0.60)' : 'rgba(250, 248, 243, 0.75)'
-    );
-  }
-  if (map.getLayer(LAYER_IDS.HISTORIC_TRAILS_LINES)) {
-    map.setLayoutProperty(LAYER_IDS.HISTORIC_TRAILS_LINES, 'visibility', vis);
-    map.setPaintProperty(LAYER_IDS.HISTORIC_TRAILS_LINES, 'line-color', isDark ? '#D4A373' : '#7C4D2B');
-  }
-  if (map.getLayer(LAYER_IDS.HISTORIC_TRAILS_LABELS)) {
-    map.setLayoutProperty(LAYER_IDS.HISTORIC_TRAILS_LABELS, 'visibility', vis);
-    map.setPaintProperty(LAYER_IDS.HISTORIC_TRAILS_LABELS, 'text-color', isDark ? '#E6C29F' : '#6B3E1E');
-    map.setPaintProperty(
-      LAYER_IDS.HISTORIC_TRAILS_LABELS,
-      'text-halo-color',
-      isDark ? 'rgba(15, 23, 42, 0.84)' : 'rgba(250, 248, 243, 0.92)'
-    );
-  }
-}
-
-/**
  * Synchronizes major mountain summit layers with visibility toggle and unit system
  */
 export function syncPeakLayers(

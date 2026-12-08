@@ -54,9 +54,6 @@ export const LAYER_IDS = {
   LONG_TRAILS_CASING: 'long-trails-casing',
   LONG_TRAILS_LINES: 'long-trails-lines',
   LONG_TRAILS_LABELS: 'long-trails-labels',
-  HISTORIC_TRAILS_CASING: 'historic-trails-casing',
-  HISTORIC_TRAILS_LINES: 'historic-trails-lines',
-  HISTORIC_TRAILS_LABELS: 'historic-trails-labels',
   GEO_REFERENCE_MEGACITIES: 'geo-reference-megacities',
   GEO_REFERENCE_MAJOR_CITIES: 'geo-reference-major-cities',
   GEO_REFERENCE_REGIONAL_CITIES: 'geo-reference-regional-cities',
@@ -105,7 +102,6 @@ export interface VectorLayerRegistrationOptions {
   showCountryOutlines: boolean;
   showHighways?: boolean;
   showLongTrails?: boolean;
-  showHistoricTrails?: boolean;
   showPeaks: boolean;
   showLookouts: boolean;
   unitsMetric: boolean;

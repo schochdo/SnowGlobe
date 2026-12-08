@@ -113,66 +113,6 @@ const ROUTES = [
     overpassQuery: '[out:json][timeout:30];rel["route"="hiking"]["name"~"Great Divide Trail",i](48.9,-121.0,54.2,-113.5);way(r);out geom;',
     offset: 0.0004,
   },
-
-  // Historic Overland & Pilgrimage Routes
-  {
-    name: 'Oregon Trail',
-    short_name: 'Oregon Trail',
-    kind: 'historic',
-    url: 'https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/OREG_NHT/FeatureServer',
-    offset: 0.0010,
-  },
-  {
-    name: 'Natchez Trace',
-    short_name: 'Natchez Trace',
-    kind: 'historic',
-    url: 'https://services8.arcgis.com/gChEJJDXE5xyPrQH/arcgis/rest/services/NatchezTraceParkway/FeatureServer',
-    offset: 0.0006,
-  },
-  {
-    name: 'Santa Fe Trail',
-    short_name: 'Santa Fe Trail',
-    kind: 'historic',
-    url: 'https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/SAFE_NHT/FeatureServer',
-    where: "ROUTENAME = 'Main Corridor'",
-    offset: 0.0010,
-  },
-  {
-    name: 'California Trail',
-    short_name: 'California Trail',
-    kind: 'historic',
-    url: 'https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/CALI_NHT/FeatureServer',
-    offset: 0.0010,
-  },
-  {
-    name: 'Lewis & Clark Trail',
-    short_name: 'Lewis & Clark Trail',
-    kind: 'historic',
-    url: 'https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/Lewis_and_Clark_National_Historic_Trail_Congressionally_Designated_Route/FeatureServer',
-    where: "JOURNEY IN ('OUTBOUND', 'OUTBOUND AND RETURN')",
-    offset: 0.0010,
-  },
-  {
-    name: 'Camino Francés',
-    short_name: 'Camino Francés',
-    kind: 'historic',
-    url: 'https://services.arcgis.com/8df8p0NlLFEShl0r/arcgis/rest/services/Camino_Frances_Trail/FeatureServer',
-    offset: 0.0006,
-  },
-  {
-    name: 'Kumano Kodo',
-    short_name: 'Kumano Kodo',
-    kind: 'historic',
-    url: 'https://services2.arcgis.com/DBcRJmfPI2l07jMS/arcgis/rest/services/Kumano_Kodo_Pilgrimage_Trail_WFL1/FeatureServer',
-    offset: 0.0005,
-  },
-  {
-    name: 'Nakasendo',
-    short_name: 'Nakasendo',
-    kind: 'historic',
-    url: 'https://services1.arcgis.com/4GMefrLcjv8z16wh/arcgis/rest/services/nakasendo/FeatureServer',
-    offset: 0.0006,
-  },
 ];
 
 function perpDistSq(p, a, b) {

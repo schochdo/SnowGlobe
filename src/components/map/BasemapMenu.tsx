@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { Menu, X, Layers, Mountain, Globe, Flame, Route, Satellite, Sun, Map, Signpost, Compass, Milestone } from 'lucide-react';
+import { Menu, X, Layers, Mountain, Globe, Flame, Route, Satellite, Sun, Map, Signpost, Compass } from 'lucide-react';
 import type { BasemapMode, TerrainOverlayMode, EarthProjectionMode } from '../../types';
 
 interface BasemapMenuProps {
@@ -21,8 +21,6 @@ interface BasemapMenuProps {
   onToggleHighways?: () => void;
   showLongTrails?: boolean;
   onToggleLongTrails?: () => void;
-  showHistoricTrails?: boolean;
-  onToggleHistoricTrails?: () => void;
   showCountryOutlines: boolean;
   onToggleCountryOutlines: () => void;
   terrainExaggeration: number;
@@ -52,8 +50,6 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
   onToggleHighways,
   showLongTrails = false,
   onToggleLongTrails,
-  showHistoricTrails = false,
-  onToggleHistoricTrails,
   showCountryOutlines,
   onToggleCountryOutlines,
   terrainExaggeration,
@@ -212,7 +208,7 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                 >
                   <Layers className="w-3.5 h-3.5" />
                   <span>Layers</span>
-                  {(showLookouts || showTouring || showHighways || showLongTrails || showHistoricTrails || terrainOverlay !== 'none') && (
+                  {(showLookouts || showTouring || showHighways || showLongTrails || terrainOverlay !== 'none') && (
                     <span className="w-1.5 h-1.5 rounded-full bg-[#D96B27]" />
                   )}
                 </button>
@@ -584,18 +580,6 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                               onClick: onToggleLongTrails,
                               icon: <Compass className="w-3.5 h-3.5 text-[#9A5B13] shrink-0" />,
                               title: 'Toggle AT, PCT, CDT, PNT, Long Trail, AZT, GDT, Via Alpina, TMB, Haute Route, Alta Via 1, GR20, Kungsleden & Te Araroa',
-                            },
-                          ]
-                        : []),
-                      ...(onToggleHistoricTrails
-                        ? [
-                            {
-                              key: 'historicTrails',
-                              label: 'Historic Routes',
-                              active: showHistoricTrails,
-                              onClick: onToggleHistoricTrails,
-                              icon: <Milestone className="w-3.5 h-3.5 text-[#7C4D2B] shrink-0" />,
-                              title: 'Toggle Oregon Trail, Natchez Trace, Santa Fe, California, Lewis & Clark, Camino Francés, Kumano Kodo & Nakasendo',
                             },
                           ]
                         : []),

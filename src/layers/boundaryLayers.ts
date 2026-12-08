@@ -203,7 +203,7 @@ function ensureHighwayShieldImages(map: MapLibreMap): void {
 
 /**
  * Registers high-resolution OpenStreetMap country/state boundaries (via OpenFreeMap
- * vector tiles), optional highways & passes, curated long-distance/historic trails,
+ * vector tiles), optional highways & passes, curated long-distance trails,
  * flagship national park labels, and hierarchical place reference labels.
  */
 export function registerBoundaryLayers(
@@ -212,14 +212,12 @@ export function registerBoundaryLayers(
   basemapMode: BasemapMode,
   showHighways: boolean = false,
   showLongTrails: boolean = false,
-  unitsMetric: boolean = false,
-  showHistoricTrails: boolean = false
+  unitsMetric: boolean = false
 ): void {
   const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
   const visibility = showCountryOutlines ? 'visible' : 'none';
   const highwaysVisibility = showHighways ? 'visible' : 'none';
   const longTrailsVisibility = showLongTrails ? 'visible' : 'none';
-  const historicTrailsVisibility = showHistoricTrails ? 'visible' : 'none';
 
   // Country International Borders — Subtle contrast casing (keeps ridgeline & river borders crisp on snowfields and valleys)
   map.addLayer({
@@ -816,7 +814,7 @@ export function registerBoundaryLayers(
   // Curated Continental Long-Distance Hiking Trails (AT, PCT, CDT, PNT, Long Trail, AZT, TMB — OFF by default)
   map.addSource(SOURCE_IDS.LONG_DISTANCE_TRAILS, {
     type: 'geojson',
-    data: getStaticDataUrl('data/long_distance_trails.geojson?v=20261208_hires'),
+    data: getStaticDataUrl('data/long_distance_trails.geojson?v=20261208_scenic_only'),
   });
 
   map.addLayer({
@@ -905,96 +903,6 @@ export function registerBoundaryLayers(
       'text-halo-width': 1.5,
       'text-halo-blur': 0.4,
       'text-opacity': 0.92,
-    },
-  });
-
-  // Curated Historic Overland Routes (Oregon Trail, Natchez Trace, Santa Fe Trail, California Trail, Lewis & Clark — OFF by default)
-  map.addLayer({
-    id: LAYER_IDS.HISTORIC_TRAILS_CASING,
-    type: 'line',
-    source: SOURCE_IDS.LONG_DISTANCE_TRAILS,
-    filter: ['==', ['get', 'kind'], 'historic'],
-    minzoom: 3.0,
-    layout: {
-      visibility: historicTrailsVisibility,
-      'line-cap': 'round',
-      'line-join': 'round',
-    },
-    paint: {
-      'line-color': isDark ? 'rgba(15, 23, 42, 0.60)' : 'rgba(250, 248, 243, 0.75)',
-      'line-width': [
-        'interpolate', ['linear'], ['zoom'],
-        3.5, 2.0,
-        8.0, 3.0,
-        12.0, 3.6,
-      ],
-      'line-opacity': 0.60,
-    },
-  });
-
-  map.addLayer({
-    id: LAYER_IDS.HISTORIC_TRAILS_LINES,
-    type: 'line',
-    source: SOURCE_IDS.LONG_DISTANCE_TRAILS,
-    filter: ['==', ['get', 'kind'], 'historic'],
-    minzoom: 3.0,
-    layout: {
-      visibility: historicTrailsVisibility,
-      'line-cap': 'round',
-      'line-join': 'round',
-    },
-    paint: {
-      'line-color': isDark ? '#D4A373' : '#7C4D2B',
-      'line-width': [
-        'interpolate', ['linear'], ['zoom'],
-        3.5, 1.15,
-        8.0, 1.65,
-        12.0, 2.1,
-      ],
-      'line-dasharray': [1.8, 2.4],
-      'line-opacity': 0.85,
-    },
-  });
-
-  map.addLayer({
-    id: LAYER_IDS.HISTORIC_TRAILS_LABELS,
-    type: 'symbol',
-    source: SOURCE_IDS.LONG_DISTANCE_TRAILS,
-    filter: ['==', ['get', 'kind'], 'historic'],
-    minzoom: 4.5,
-    maxzoom: 13.5,
-    layout: {
-      visibility: historicTrailsVisibility,
-      'symbol-placement': 'line',
-      'symbol-spacing': [
-        'interpolate', ['linear'], ['zoom'],
-        4.5, 380,
-        8.0, 540,
-        12.0, 780,
-      ],
-      'text-field': ['upcase', ['get', 'name']],
-      'text-font': ['Open Sans Bold'],
-      'text-size': [
-        'interpolate', ['linear'], ['zoom'],
-        4.5, 8.5,
-        8.5, 9.5,
-        12.0, 10.5,
-      ],
-      'text-letter-spacing': 0.16,
-      'text-offset': [0, -0.7],
-      'text-max-angle': 40,
-      'text-rotation-alignment': 'map',
-      'text-pitch-alignment': 'map',
-      'text-keep-upright': true,
-      'text-allow-overlap': false,
-      'text-padding': 4,
-    },
-    paint: {
-      'text-color': isDark ? '#E6C29F' : '#6B3E1E',
-      'text-halo-color': isDark ? 'rgba(15, 23, 42, 0.84)' : 'rgba(250, 248, 243, 0.92)',
-      'text-halo-width': 1.5,
-      'text-halo-blur': 0.4,
-      'text-opacity': 0.90,
     },
   });
 }

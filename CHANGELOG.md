@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Removed
+- **Removed `Historic Routes` Layer & Data (`public/data/long_distance_trails.geojson`, `scripts/build_long_distance_trails.mjs`, `src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `src/layers/types.ts`, `src/layers/index.ts`, `src/components/map/BasemapMenu.tsx`, `src/App.tsx`)**:
+  - Removed the `Historic Routes` toggle, layer definitions, sync hook, and historic features (`Oregon Trail`, `Natchez Trace`, `Santa Fe Trail`, `California Trail`, `Lewis & Clark Trail`, `Camino Francés`, `Kumano Kodo`, `Nakasendo`) due to incomplete/broken upstream corridors (Santa Fe) and messy multi-braid/parallel overlaps (California & Oregon Trails). Kept `Long-Distance Trails` focused strictly on scenic hiking trails (`12` routes, `1,555.7 KB`, cache bumped to `?v=20261208_scenic_only`).
+
 ### Changed
 - **Brightened Cloudless Satellite (2024) & Added `z11.0 → z12.5` High-Res Cross-Fade (`src/utils/mapStyles.ts`, `src/App.tsx`)**:
   - **What was wrong**: `Satellite (Cloudless)` used `s2cloudless-2020` with a dark Berann paint curve (`raster-brightness-min: 0.04`, muted saturation/contrast) and stayed capped at Sentinel-2's 10 m/px (`maxzoom: 14`) resolution when zooming onto ski runs.

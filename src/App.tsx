@@ -142,7 +142,6 @@ import {
   syncGeoReferenceTheme,
   syncHighwaysLayers,
   syncLongTrailsLayers,
-  syncHistoricTrailsLayers,
   syncPeakLayers,
   syncLookoutLayers,
   syncTrailFilterAndVisibility,
@@ -353,7 +352,6 @@ export default function App() {
   const [showCountryOutlines, setShowCountryOutlines] = useState<boolean>(true);
   const [showHighways, setShowHighways] = useState<boolean>(false);
   const [showLongTrails, setShowLongTrails] = useState<boolean>(false);
-  const [showHistoricTrails, setShowHistoricTrails] = useState<boolean>(false);
   const [attributionOpen, setAttributionOpen] = useState(false);
 
   const handleTerrainExaggerationChange = (val: number) => {
@@ -1895,7 +1893,6 @@ export default function App() {
         showCountryOutlines,
         showHighways,
         showLongTrails,
-        showHistoricTrails,
         showPeaks,
         showLookouts,
         unitsMetric,
@@ -2692,11 +2689,6 @@ export default function App() {
     if (!mapRef.current || !mapLoaded) return;
     syncLongTrailsLayers(mapRef.current, showLongTrails, basemapMode);
   }, [showLongTrails, basemapMode, mapLoaded]);
-
-  useEffect(() => {
-    if (!mapRef.current || !mapLoaded) return;
-    syncHistoricTrailsLayers(mapRef.current, showHistoricTrails, basemapMode);
-  }, [showHistoricTrails, basemapMode, mapLoaded]);
 
   /* =========================================================================
      MODULAR 60 FPS KEYBOARD CAMERA FLIGHT SUBSYSTEM (WASD + QE + ARROW KEYS)
@@ -3673,8 +3665,6 @@ export default function App() {
         onToggleHighways={() => setShowHighways((prev) => !prev)}
         showLongTrails={showLongTrails}
         onToggleLongTrails={() => setShowLongTrails((prev) => !prev)}
-        showHistoricTrails={showHistoricTrails}
-        onToggleHistoricTrails={() => setShowHistoricTrails((prev) => !prev)}
         showCountryOutlines={showCountryOutlines}
         onToggleCountryOutlines={() => setShowCountryOutlines((prev) => !prev)}
         terrainExaggeration={terrainExaggeration}
