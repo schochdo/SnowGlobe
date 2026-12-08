@@ -140,6 +140,8 @@ import {
   SOURCE_IDS,
   registerAllVectorLayers,
   syncGeoReferenceTheme,
+  syncHighwaysLayers,
+  syncLongTrailsLayers,
   syncPeakLayers,
   syncLookoutLayers,
   syncTrailFilterAndVisibility,
@@ -348,6 +350,8 @@ export default function App() {
   const [showPeaks, setShowPeaks] = useState<boolean>(true);
   const [showLookouts, setShowLookouts] = useState<boolean>(false);
   const [showCountryOutlines, setShowCountryOutlines] = useState<boolean>(true);
+  const [showHighways, setShowHighways] = useState<boolean>(false);
+  const [showLongTrails, setShowLongTrails] = useState<boolean>(false);
   const [attributionOpen, setAttributionOpen] = useState(false);
 
   const handleTerrainExaggerationChange = (val: number) => {
@@ -1885,6 +1889,8 @@ export default function App() {
       registerAllVectorLayers(map, {
         showDownhill,
         showCountryOutlines,
+        showHighways,
+        showLongTrails,
         showPeaks,
         showLookouts,
         unitsMetric,
@@ -2667,6 +2673,16 @@ export default function App() {
     if (!mapRef.current || !mapLoaded) return;
     syncGeoReferenceTheme(mapRef.current, showCountryOutlines, basemapMode);
   }, [showCountryOutlines, basemapMode, mapLoaded]);
+
+  useEffect(() => {
+    if (!mapRef.current || !mapLoaded) return;
+    syncHighwaysLayers(mapRef.current, showHighways, unitsMetric, basemapMode);
+  }, [showHighways, unitsMetric, basemapMode, mapLoaded]);
+
+  useEffect(() => {
+    if (!mapRef.current || !mapLoaded) return;
+    syncLongTrailsLayers(mapRef.current, showLongTrails, basemapMode);
+  }, [showLongTrails, basemapMode, mapLoaded]);
 
   /* =========================================================================
      MODULAR 60 FPS KEYBOARD CAMERA FLIGHT SUBSYSTEM (WASD + QE + ARROW KEYS)
@@ -3639,6 +3655,10 @@ export default function App() {
         onToggleLookouts={() => setShowLookouts((prev) => !prev)}
         showTouring={showTouring}
         onToggleTouring={() => setShowTouring((prev) => !prev)}
+        showHighways={showHighways}
+        onToggleHighways={() => setShowHighways((prev) => !prev)}
+        showLongTrails={showLongTrails}
+        onToggleLongTrails={() => setShowLongTrails((prev) => !prev)}
         showCountryOutlines={showCountryOutlines}
         onToggleCountryOutlines={() => setShowCountryOutlines((prev) => !prev)}
         terrainExaggeration={terrainExaggeration}

@@ -1,6 +1,7 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { BasemapMode, SkiResort } from '../types';
 import { LAYER_IDS } from './types';
+import { buildPassLabelExpr } from './boundaryLayers';
 
 export interface ResortFilterSyncOptions {
   showDownhill: boolean;
@@ -85,6 +86,15 @@ export function syncGeoReferenceTheme(
       isDark ? 'rgba(15, 23, 42, 0.72)' : 'rgba(250, 248, 243, 0.85)'
     );
   }
+  if (map.getLayer(LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL)) {
+    map.setLayoutProperty(LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL, 'visibility', refVisibility);
+    map.setPaintProperty(LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL, 'text-color', isDark ? '#A7D7B8' : '#2E5A44');
+    map.setPaintProperty(
+      LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL,
+      'text-halo-color',
+      isDark ? 'rgba(15, 23, 42, 0.80)' : 'rgba(250, 248, 243, 0.90)'
+    );
+  }
   if (map.getLayer(LAYER_IDS.GEO_REFERENCE_MEGACITIES)) {
     map.setLayoutProperty(LAYER_IDS.GEO_REFERENCE_MEGACITIES, 'visibility', refVisibility);
     map.setPaintProperty(LAYER_IDS.GEO_REFERENCE_MEGACITIES, 'text-color', isDark ? '#F8FAFC' : '#334155');
@@ -130,6 +140,91 @@ export function syncGeoReferenceTheme(
   if (map.getLayer(LAYER_IDS.FIRE_LOOKOUTS_LABEL)) {
     map.setPaintProperty(LAYER_IDS.FIRE_LOOKOUTS_LABEL, 'text-color', isDark ? '#FDBA74' : '#9A3412');
     map.setPaintProperty(LAYER_IDS.FIRE_LOOKOUTS_LABEL, 'text-halo-color', isDark ? '#1C1B18' : '#FAF8F3');
+  }
+}
+
+/**
+ * Synchronizes major highways and mountain pass labels with visibility, units, and basemap theme
+ */
+export function syncHighwaysLayers(
+  map: MapLibreMap,
+  showHighways: boolean,
+  unitsMetric: boolean,
+  basemapMode: BasemapMode
+): void {
+  const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
+  const vis = showHighways ? 'visible' : 'none';
+
+  if (map.getLayer(LAYER_IDS.HIGHWAYS_LINES)) {
+    map.setLayoutProperty(LAYER_IDS.HIGHWAYS_LINES, 'visibility', vis);
+    map.setPaintProperty(LAYER_IDS.HIGHWAYS_LINES, 'line-color', isDark ? '#F5E6C8' : '#64748B');
+    map.setPaintProperty(LAYER_IDS.HIGHWAYS_LINES, 'line-opacity', [
+      'match', ['get', 'class'],
+      'motorway', isDark ? 0.50 : 0.45,
+      'trunk', isDark ? 0.40 : 0.36,
+      isDark ? 0.30 : 0.28,
+    ]);
+  }
+  if (map.getLayer(LAYER_IDS.HIGHWAYS_LABELS)) {
+    map.setLayoutProperty(LAYER_IDS.HIGHWAYS_LABELS, 'visibility', vis);
+    map.setPaintProperty(LAYER_IDS.HIGHWAYS_LABELS, 'text-color', isDark ? '#F5E6C8' : '#334155');
+    map.setPaintProperty(
+      LAYER_IDS.HIGHWAYS_LABELS,
+      'text-halo-color',
+      isDark ? 'rgba(15, 23, 42, 0.82)' : 'rgba(250, 248, 243, 0.90)'
+    );
+  }
+  if (map.getLayer(LAYER_IDS.MOUNTAIN_PASSES_LABELS)) {
+    map.setLayoutProperty(LAYER_IDS.MOUNTAIN_PASSES_LABELS, 'visibility', vis);
+    map.setLayoutProperty(LAYER_IDS.MOUNTAIN_PASSES_LABELS, 'text-field', buildPassLabelExpr(unitsMetric));
+    map.setPaintProperty(LAYER_IDS.MOUNTAIN_PASSES_LABELS, 'text-color', isDark ? '#FDE68A' : '#7C4D2B');
+    map.setPaintProperty(
+      LAYER_IDS.MOUNTAIN_PASSES_LABELS,
+      'text-halo-color',
+      isDark ? 'rgba(15, 23, 42, 0.84)' : 'rgba(250, 248, 243, 0.92)'
+    );
+  }
+}
+
+/**
+ * Synchronizes curated long-distance & historic trails with visibility and basemap theme
+ */
+export function syncLongTrailsLayers(
+  map: MapLibreMap,
+  showLongTrails: boolean,
+  basemapMode: BasemapMode
+): void {
+  const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
+  const vis = showLongTrails ? 'visible' : 'none';
+
+  if (map.getLayer(LAYER_IDS.LONG_TRAILS_CASING)) {
+    map.setLayoutProperty(LAYER_IDS.LONG_TRAILS_CASING, 'visibility', vis);
+    map.setPaintProperty(
+      LAYER_IDS.LONG_TRAILS_CASING,
+      'line-color',
+      isDark ? 'rgba(15, 23, 42, 0.65)' : 'rgba(250, 248, 243, 0.75)'
+    );
+  }
+  if (map.getLayer(LAYER_IDS.LONG_TRAILS_LINES)) {
+    map.setLayoutProperty(LAYER_IDS.LONG_TRAILS_LINES, 'visibility', vis);
+    map.setPaintProperty(LAYER_IDS.LONG_TRAILS_LINES, 'line-color', [
+      'match', ['get', 'kind'],
+      'historic', isDark ? '#D4A373' : '#7C4D2B',
+      isDark ? '#E9C46A' : '#9A5B13',
+    ]);
+  }
+  if (map.getLayer(LAYER_IDS.LONG_TRAILS_LABELS)) {
+    map.setLayoutProperty(LAYER_IDS.LONG_TRAILS_LABELS, 'visibility', vis);
+    map.setPaintProperty(LAYER_IDS.LONG_TRAILS_LABELS, 'text-color', [
+      'match', ['get', 'kind'],
+      'historic', isDark ? '#E6C29F' : '#6B3E1E',
+      isDark ? '#F4D58D' : '#7C450A',
+    ]);
+    map.setPaintProperty(
+      LAYER_IDS.LONG_TRAILS_LABELS,
+      'text-halo-color',
+      isDark ? 'rgba(15, 23, 42, 0.84)' : 'rgba(250, 248, 243, 0.92)'
+    );
   }
 }
 

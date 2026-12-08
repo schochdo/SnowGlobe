@@ -9,6 +9,8 @@ export const SOURCE_IDS = {
   SELECTED_TRAIL: 'selected-trail-source',
   WORLD_BOUNDARIES: 'world-boundaries-source',
   GEO_REFERENCE: 'geo-reference-source',
+  MAJOR_NATIONAL_PARKS: 'major-national-parks-source',
+  LONG_DISTANCE_TRAILS: 'long-distance-trails-source',
   RESORTS: 'resorts-source',
   SELECTED_RESORT: 'selected-resort-source',
   GLOBAL_SKI_AREAS: 'global-ski-areas-source',
@@ -45,6 +47,13 @@ export const LAYER_IDS = {
   WORLD_COUNTRY_BORDER_LABELS_LEFT: 'world-country-border-labels-left',
   WORLD_COUNTRY_BORDER_LABELS_RIGHT: 'world-country-border-labels-right',
   GEO_REFERENCE_STATES: 'geo-reference-states',
+  MAJOR_NATIONAL_PARKS_LABEL: 'major-national-parks-label',
+  HIGHWAYS_LINES: 'highways-lines',
+  HIGHWAYS_LABELS: 'highways-labels',
+  MOUNTAIN_PASSES_LABELS: 'mountain-passes-labels',
+  LONG_TRAILS_CASING: 'long-trails-casing',
+  LONG_TRAILS_LINES: 'long-trails-lines',
+  LONG_TRAILS_LABELS: 'long-trails-labels',
   GEO_REFERENCE_MEGACITIES: 'geo-reference-megacities',
   GEO_REFERENCE_MAJOR_CITIES: 'geo-reference-major-cities',
   GEO_REFERENCE_REGIONAL_CITIES: 'geo-reference-regional-cities',
@@ -91,6 +100,8 @@ export interface VectorLayerRegistrationOptions {
   showDownhill: boolean;
   showTouring?: boolean;
   showCountryOutlines: boolean;
+  showHighways?: boolean;
+  showLongTrails?: boolean;
   showPeaks: boolean;
   showLookouts: boolean;
   unitsMetric: boolean;

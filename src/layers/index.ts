@@ -28,8 +28,15 @@ export function registerAllVectorLayers(
   // 1. Trails & Aerialway Infrastructure
   registerTrailLayers(map, options.showDownhill);
 
-  // 2. World Boundaries & Geographic Reference Places
-  registerBoundaryLayers(map, options.showCountryOutlines, options.basemapMode);
+  // 2. World Boundaries, Geographic Reference Places, Highways/Passes & Long-Distance Trails
+  registerBoundaryLayers(
+    map,
+    options.showCountryOutlines,
+    options.basemapMode,
+    options.showHighways ?? false,
+    options.showLongTrails ?? false,
+    options.unitsMetric
+  );
 
   // 3. Curated Flagship Resorts & Clustered Global Points
   registerResortLayers(map, options.curatedFeatures, options.globalFeatures, options.basemapMode);

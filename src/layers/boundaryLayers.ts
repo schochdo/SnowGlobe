@@ -6,18 +6,27 @@ import { getStaticDataUrl } from '../utils/url';
 const OPENFREEMAP_SOURCE = 'openfreemap';
 const BOUNDARY_SOURCE_LAYER = 'boundary';
 const PLACE_SOURCE_LAYER = 'place';
+const TRANSPORTATION_SOURCE_LAYER = 'transportation';
+const TRANSPORTATION_NAME_SOURCE_LAYER = 'transportation_name';
+const MOUNTAIN_PEAK_SOURCE_LAYER = 'mountain_peak';
 
 /**
  * Registers high-resolution OpenStreetMap country/state boundaries (via OpenFreeMap
- * vector tiles) and hierarchical place reference labels.
+ * vector tiles), optional highways & passes, curated long-distance/historic trails,
+ * flagship national park labels, and hierarchical place reference labels.
  */
 export function registerBoundaryLayers(
   map: MapLibreMap,
   showCountryOutlines: boolean,
-  basemapMode: BasemapMode
+  basemapMode: BasemapMode,
+  showHighways: boolean = false,
+  showLongTrails: boolean = false,
+  unitsMetric: boolean = false
 ): void {
   const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
   const visibility = showCountryOutlines ? 'visible' : 'none';
+  const highwaysVisibility = showHighways ? 'visible' : 'none';
+  const longTrailsVisibility = showLongTrails ? 'visible' : 'none';
 
   // Country International Borders — Subtle contrast casing (keeps ridgeline & river borders crisp on snowfields and valleys)
   map.addLayer({
@@ -425,4 +434,282 @@ export function registerBoundaryLayers(
       'text-halo-blur': 0.5,
     },
   });
+
+  // Major National Parks Labels (Curated ~84 flagship parks worldwide — ON by default with Borders & Places, no boundaries)
+  map.addSource(SOURCE_IDS.MAJOR_NATIONAL_PARKS, {
+    type: 'geojson',
+    data: getStaticDataUrl('data/major_national_parks.geojson?v=20261208'),
+  });
+
+  map.addLayer({
+    id: LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL,
+    type: 'symbol',
+    source: SOURCE_IDS.MAJOR_NATIONAL_PARKS,
+    minzoom: 5.0,
+    maxzoom: 12.2,
+    layout: {
+      visibility,
+      'symbol-sort-key': ['coalesce', ['get', 'tier'], 2],
+      'text-field': [
+        'step', ['zoom'],
+        ['case', ['==', ['get', 'tier'], 1], ['upcase', ['get', 'name']], ''],
+        6.6,
+        ['upcase', ['get', 'name']],
+      ],
+      'text-font': ['Open Sans Semibold'],
+      'text-size': [
+        'interpolate', ['linear'], ['zoom'],
+        5.0, 8.5,
+        8.0, 9.5,
+        11.0, 10.5,
+      ],
+      'text-letter-spacing': 0.14,
+      'text-max-width': 10,
+      'text-rotation-alignment': 'viewport',
+      'text-pitch-alignment': 'viewport',
+      'text-keep-upright': true,
+      'text-allow-overlap': false,
+      'text-padding': 6,
+    },
+    paint: {
+      'text-color': isDark ? '#A7D7B8' : '#2E5A44',
+      'text-halo-color': isDark ? 'rgba(15, 23, 42, 0.80)' : 'rgba(250, 248, 243, 0.90)',
+      'text-halo-width': 1.6,
+      'text-halo-blur': 0.5,
+      'text-opacity': [
+        'interpolate', ['linear'], ['zoom'],
+        5.0, 0.0,
+        5.8, 0.85,
+        11.0, 0.82,
+        12.2, 0.0,
+      ],
+    },
+  });
+
+  // Major Highways & Mountain Passes (Very light hairlines + route refs + named passes, OFF by default)
+  map.addLayer({
+    id: LAYER_IDS.HIGHWAYS_LINES,
+    type: 'line',
+    source: OPENFREEMAP_SOURCE,
+    'source-layer': TRANSPORTATION_SOURCE_LAYER,
+    filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary']]],
+    minzoom: 5.5,
+    layout: {
+      visibility: highwaysVisibility,
+      'line-cap': 'round',
+      'line-join': 'round',
+    },
+    paint: {
+      'line-color': isDark ? '#F5E6C8' : '#64748B',
+      'line-opacity': [
+        'match', ['get', 'class'],
+        'motorway', isDark ? 0.50 : 0.45,
+        'trunk', isDark ? 0.40 : 0.36,
+        isDark ? 0.30 : 0.28,
+      ],
+      'line-width': [
+        'interpolate', ['linear'], ['zoom'],
+        5.5, ['match', ['get', 'class'], 'motorway', 0.7, 'trunk', 0.55, 0.4],
+        9.0, ['match', ['get', 'class'], 'motorway', 1.25, 'trunk', 0.95, 0.7],
+        13.0, ['match', ['get', 'class'], 'motorway', 1.9, 'trunk', 1.4, 1.05],
+      ],
+    },
+  });
+
+  map.addLayer({
+    id: LAYER_IDS.HIGHWAYS_LABELS,
+    type: 'symbol',
+    source: OPENFREEMAP_SOURCE,
+    'source-layer': TRANSPORTATION_NAME_SOURCE_LAYER,
+    filter: [
+      'all',
+      ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary']]],
+      ['any', ['has', 'ref'], ['has', 'name']],
+    ],
+    minzoom: 7.5,
+    layout: {
+      visibility: highwaysVisibility,
+      'symbol-placement': 'line',
+      'symbol-spacing': 380,
+      'text-field': ['coalesce', ['get', 'ref'], ['get', 'name:en'], ['get', 'name'], ''],
+      'text-font': ['Open Sans Semibold'],
+      'text-size': [
+        'interpolate', ['linear'], ['zoom'],
+        7.5, 8.5,
+        11.0, 9.5,
+      ],
+      'text-letter-spacing': 0.05,
+      'text-max-angle': 35,
+      'text-rotation-alignment': 'map',
+      'text-pitch-alignment': 'viewport',
+      'text-keep-upright': true,
+      'text-allow-overlap': false,
+      'text-padding': 4,
+    },
+    paint: {
+      'text-color': isDark ? '#F5E6C8' : '#334155',
+      'text-halo-color': isDark ? 'rgba(15, 23, 42, 0.82)' : 'rgba(250, 248, 243, 0.90)',
+      'text-halo-width': 1.5,
+      'text-halo-blur': 0.4,
+      'text-opacity': 0.85,
+    },
+  });
+
+  map.addLayer({
+    id: LAYER_IDS.MOUNTAIN_PASSES_LABELS,
+    type: 'symbol',
+    source: OPENFREEMAP_SOURCE,
+    'source-layer': MOUNTAIN_PEAK_SOURCE_LAYER,
+    filter: [
+      'all',
+      ['==', ['get', 'class'], 'saddle'],
+      ['has', 'name'],
+      ['any', ['<=', ['coalesce', ['get', 'rank'], 99], 4], ['has', 'ele']],
+    ],
+    minzoom: 8.5,
+    layout: {
+      visibility: highwaysVisibility,
+      'symbol-sort-key': ['coalesce', ['get', 'rank'], 10],
+      'text-field': buildPassLabelExpr(unitsMetric),
+      'text-font': ['Open Sans Semibold'],
+      'text-size': [
+        'interpolate', ['linear'], ['zoom'],
+        8.5, 9.0,
+        11.5, 10.5,
+      ],
+      'text-offset': [0, 0.2],
+      'text-rotation-alignment': 'viewport',
+      'text-pitch-alignment': 'viewport',
+      'text-keep-upright': true,
+      'text-allow-overlap': false,
+      'text-padding': 5,
+    },
+    paint: {
+      'text-color': isDark ? '#FDE68A' : '#7C4D2B',
+      'text-halo-color': isDark ? 'rgba(15, 23, 42, 0.84)' : 'rgba(250, 248, 243, 0.92)',
+      'text-halo-width': 1.6,
+      'text-halo-blur': 0.4,
+      'text-opacity': 0.88,
+    },
+  });
+
+  // Curated Continental Long-Distance & Historic Trails (AT, PCT, CDT, Oregon Trail, Natchez Trace, etc. — OFF by default)
+  map.addSource(SOURCE_IDS.LONG_DISTANCE_TRAILS, {
+    type: 'geojson',
+    data: getStaticDataUrl('data/long_distance_trails.geojson?v=20261208'),
+  });
+
+  map.addLayer({
+    id: LAYER_IDS.LONG_TRAILS_CASING,
+    type: 'line',
+    source: SOURCE_IDS.LONG_DISTANCE_TRAILS,
+    minzoom: 3.0,
+    layout: {
+      visibility: longTrailsVisibility,
+      'line-cap': 'round',
+      'line-join': 'round',
+    },
+    paint: {
+      'line-color': isDark ? 'rgba(15, 23, 42, 0.65)' : 'rgba(250, 248, 243, 0.75)',
+      'line-width': [
+        'interpolate', ['linear'], ['zoom'],
+        3.5, 2.2,
+        8.0, 3.2,
+        12.0, 4.0,
+      ],
+      'line-opacity': 0.65,
+    },
+  });
+
+  map.addLayer({
+    id: LAYER_IDS.LONG_TRAILS_LINES,
+    type: 'line',
+    source: SOURCE_IDS.LONG_DISTANCE_TRAILS,
+    minzoom: 3.0,
+    layout: {
+      visibility: longTrailsVisibility,
+      'line-cap': 'round',
+      'line-join': 'round',
+    },
+    paint: {
+      'line-color': [
+        'match', ['get', 'kind'],
+        'historic', isDark ? '#D4A373' : '#7C4D2B',
+        isDark ? '#E9C46A' : '#9A5B13',
+      ],
+      'line-width': [
+        'interpolate', ['linear'], ['zoom'],
+        3.5, 1.2,
+        8.0, 1.8,
+        12.0, 2.3,
+      ],
+      'line-dasharray': [3, 2.5],
+      'line-opacity': 0.88,
+    },
+  });
+
+  map.addLayer({
+    id: LAYER_IDS.LONG_TRAILS_LABELS,
+    type: 'symbol',
+    source: SOURCE_IDS.LONG_DISTANCE_TRAILS,
+    minzoom: 4.5,
+    maxzoom: 13.5,
+    layout: {
+      visibility: longTrailsVisibility,
+      'symbol-placement': 'line',
+      'symbol-spacing': [
+        'interpolate', ['linear'], ['zoom'],
+        4.5, 280,
+        8.0, 380,
+        12.0, 560,
+      ],
+      'text-field': ['upcase', ['get', 'name']],
+      'text-font': ['Open Sans Bold'],
+      'text-size': [
+        'interpolate', ['linear'], ['zoom'],
+        4.5, 8.5,
+        8.5, 9.5,
+        12.0, 10.5,
+      ],
+      'text-letter-spacing': 0.16,
+      'text-offset': [0, -0.7],
+      'text-max-angle': 40,
+      'text-rotation-alignment': 'map',
+      'text-pitch-alignment': 'map',
+      'text-keep-upright': true,
+      'text-allow-overlap': false,
+      'text-padding': 4,
+    },
+    paint: {
+      'text-color': [
+        'match', ['get', 'kind'],
+        'historic', isDark ? '#E6C29F' : '#6B3E1E',
+        isDark ? '#F4D58D' : '#7C450A',
+      ],
+      'text-halo-color': isDark ? 'rgba(15, 23, 42, 0.84)' : 'rgba(250, 248, 243, 0.92)',
+      'text-halo-width': 1.5,
+      'text-halo-blur': 0.4,
+      'text-opacity': 0.92,
+    },
+  });
+}
+
+export function buildPassLabelExpr(unitsMetric: boolean): any {
+  const baseName = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name'], ''];
+  if (unitsMetric) {
+    return [
+      'case',
+      ['has', 'ele'],
+      ['concat', '⤫ ', baseName, ' · ', ['to-string', ['round', ['get', 'ele']]], 'm'],
+      ['concat', '⤫ ', baseName],
+    ];
+  }
+  return [
+    'case',
+    ['has', 'ele_ft'],
+    ['concat', '⤫ ', baseName, ' · ', ['to-string', ['round', ['get', 'ele_ft']]], "'"],
+    ['has', 'ele'],
+    ['concat', '⤫ ', baseName, ' · ', ['to-string', ['round', ['*', ['get', 'ele'], 3.28084]]], "'"],
+    ['concat', '⤫ ', baseName],
+  ];
 }
