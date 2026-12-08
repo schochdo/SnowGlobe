@@ -22,7 +22,6 @@ export const RegionalLocator: React.FC<RegionalLocatorProps> = ({
   onCloseLocator,
   selectedResort,
   mapCenter,
-  mapZoom,
   mapBearing,
   viewportBounds,
   resorts,
@@ -60,28 +59,18 @@ export const RegionalLocator: React.FC<RegionalLocatorProps> = ({
           pitch: 0,
           duration: 350,
         });
+        if (locatorMapRef.current.getLayer('locator-viewport-line')) {
+          locatorMapRef.current.setLayoutProperty(
+            'locator-viewport-line',
+            'visibility',
+            'visible'
+          );
+        }
       }
     } else {
       lastResortIdRef.current = currentId;
     }
   }, [selectedResort]);
-
-  // When main map resets to global extent with no selection, auto-focus preset to global
-  useEffect(() => {
-    if (mapZoom < 2.5 && !selectedResort) {
-      setLocatorZoomPreset('global');
-      savedZoomRef.current = 0.5;
-      if (locatorMapRef.current && locatorMapRef.current.getZoom() > 1.0) {
-        locatorMapRef.current.easeTo({
-          center: mapCenter,
-          zoom: 0.5,
-          bearing: 0,
-          pitch: 0,
-          duration: 350,
-        });
-      }
-    }
-  }, [mapZoom, selectedResort, mapCenter]);
 
   // Geographic context dynamically derived from live camera center
   const activeRegionContext = useMemo(() => {

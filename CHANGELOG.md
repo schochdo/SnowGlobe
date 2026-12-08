@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **Kept Minimap Defaulted to Regional View on Startup (`src/components/map/RegionalLocator.tsx`)**:
+  - **What was wrong**: Although commit `7a1fbb18` initialized `locatorZoomPreset` to `'regional'`, a `useEffect` watching `mapZoom < 2.5 && !selectedResort` immediately overwrote `locatorZoomPreset` to `'global'` and `savedZoomRef.current = 0.5` on initial 3D globe load (`mapZoom = 2.2`, `selectedResort = null`), leaving the inset stuck in World mode until manually switched or a resort was selected.
+  - **The fix**: Removed the `mapZoom < 2.5` auto-override to `'global'` (and unused destructured `mapZoom` prop) so the locator genuinely defaults to `'regional'` (`5.2`) unless the user explicitly selects `Continent` or `World`, and ensured resort selection also restores `locator-viewport-line` visibility to `'visible'`.
+
+### Fixed
 - **Prevented Repeating Border-Segment Label Clusters & Restored Missing German/Austrian Border Labels (`src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `src/layers/types.ts`, `public/data/de_at_border_labels.geojson`)**:
   - **What was wrong**: (1) Short/fragmented OSM `boundary` line segments bypassed `symbol-spacing`, stamping repeated pairs (e.g., `LIECHTENSTEIN / SWITZERLAND` 4× across one screen), while jagged mountain borders over `38°` dropped labels completely. (2) OpenFreeMap's Planetiler build omits `adm0_l`/`adm0_r` on German and Austrian borders (`DE-AT`, `AT-LI`, `AT-IT`, `DE-FR`), leaving `AUSTRIA` and `GERMANY` unlabeled.
   - **The fix**: Added a transparent `56×1 px` horizontal inline spacer (`border-h-spacer`) around border labels alongside `symbol-avoid-edges: true`, wider `symbol-spacing` (`520 → 760 → 1100 → 1500 px`), and `text-max-angle: 58` so fragmented segments cannot pack closer than ~220 px while paired sides never collide vertically. Added `public/data/de_at_border_labels.geojson` (`18` borders, `42.6 KB`) filtered strictly to `Austria` and `Germany` (`z6.5–12.2`, fading cleanly before high-res street zoom) so missing DE/AT sides appear without double-labeling neighbors.
