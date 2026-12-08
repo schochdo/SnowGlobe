@@ -1,6 +1,13 @@
 ## [Unreleased]
 
 ### Fixed
+- **Fixed Stuck Bottom Gap After Rotation in iOS Standalone Home Screen Web App (`src/index.css`, `src/App.tsx`)**:
+  - **What was wrong**: In iOS Safari Standalone PWAs (`apple-mobile-web-app-capable` + `viewport-fit=cover` + `black-translucent`), rotating from landscape back to portrait triggers a WebKit bug where `height: 100dvh` on `html, body, #root` miscalculates the viewport short by `env(safe-area-inset-top)` (~59 px), and `window.scrollY` / MapLibre's WebGL canvas can remain stuck at an intermediate pre-settle height—leaving a ~59 px blank `#FAF8F3` strip at the bottom of the screen behind the `Directory` pill.
+  - **The fix**:
+    - Removed `height: 100dvh` from `html, body, #root` in `src/index.css` (keeping `height: 100%` alongside `fixed inset-0` on the root wrapper in `src/App.tsx` so both Standalone PWAs and dynamic-toolbar browsers like Brave iOS fill the exact live viewport edge-to-edge).
+    - Added `orientationchange`, `pageshow`, and `visualViewport.resize` listeners in `src/App.tsx` that reset `window.scrollTo(0, 0)` and call `map.resize()` immediately and after iOS's rotation animation settles (`150 ms` and `450 ms`).
+
+### Fixed
 - **Restored Complete Paired Country Border Labels & Added State/Province/Prefecture Labels (`src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `src/layers/types.ts`)**:
   - **What was wrong**: Switching country border labels to OpenFreeMap's `boundary` vector tiles (`191bb5ae`) caused sporadic and missing labels across Europe and worldwide: OpenFreeMap's Planetiler build omits `adm0_l`/`adm0_r` on many international borders (e.g., Germany–Austria has neither side, Germany–France omits `DEU`, Austria–Italy omits `AUT`, and `z6` Europe is missing at least one side on 10 of 16 border features). In addition, `minzoom: 9`, wide `symbol-spacing` (`800–1300 px`), and tight `text-max-angle: 20` on jagged full-res OSM river/ridge borders caused MapLibre to drop most remaining labels on mobile screens.
   - **The fix**:

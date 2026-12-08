@@ -1445,10 +1445,36 @@ export default function App() {
     // Apply viewport padding synchronously before first render so globe never slides on start
     map.setPadding({ left: initialLeftPad, right: initialRightPad, top: initialTopPad, bottom: initialBottomPad });
 
-    // Keep MapLibre canvas synced with dynamic mobile browser chrome (e.g. Brave/Safari bottom toolbars)
+    // Keep MapLibre canvas synced with dynamic mobile browser chrome (e.g. Brave/Safari toolbars)
+    // and iOS Standalone PWA orientation changes (where WebKit can leave scrollY != 0 or a stale
+    // WebGL canvas height after landscape -> portrait rotation).
     let lastObservedW = initialW;
     let lastObservedH = initialH;
     let mapResizeObserver: ResizeObserver | null = null;
+    const orientationTimers: number[] = [];
+
+    const syncMapViewportAfterRotation = () => {
+      try { window.scrollTo(0, 0); } catch (_) {}
+      if (!mapContainerRef.current) return;
+      const w = Math.round(mapContainerRef.current.clientWidth);
+      const h = Math.round(mapContainerRef.current.clientHeight);
+      if (w > 0 && h > 0) {
+        lastObservedW = w;
+        lastObservedH = h;
+      }
+      map.resize();
+    };
+
+    const handleViewportSettle = () => {
+      syncMapViewportAfterRotation();
+      orientationTimers.forEach((id) => window.clearTimeout(id));
+      orientationTimers.length = 0;
+      orientationTimers.push(
+        window.setTimeout(syncMapViewportAfterRotation, 150),
+        window.setTimeout(syncMapViewportAfterRotation, 450)
+      );
+    };
+
     if (typeof ResizeObserver !== 'undefined' && mapContainerRef.current) {
       mapResizeObserver = new ResizeObserver((entries) => {
         const entry = entries[0];
@@ -1463,6 +1489,10 @@ export default function App() {
       });
       mapResizeObserver.observe(mapContainerRef.current);
     }
+
+    window.addEventListener('orientationchange', handleViewportSettle);
+    window.addEventListener('pageshow', handleViewportSettle);
+    window.visualViewport?.addEventListener('resize', handleViewportSettle);
 
     mapRef.current = map;
     (window as any)._skiMap = map;
@@ -2285,6 +2315,10 @@ export default function App() {
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('mouseenter', onWindowMouseEnter);
       if (rttBumpRaf !== null) cancelAnimationFrame(rttBumpRaf);
+      orientationTimers.forEach((id) => window.clearTimeout(id));
+      window.removeEventListener('orientationchange', handleViewportSettle);
+      window.removeEventListener('pageshow', handleViewportSettle);
+      window.visualViewport?.removeEventListener('resize', handleViewportSettle);
       if (mapResizeObserver) mapResizeObserver.disconnect();
       map.remove();
     };
