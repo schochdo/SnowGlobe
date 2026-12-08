@@ -1,6 +1,14 @@
 ## [Unreleased]
 
 ### Fixed
+- **Restored Complete Paired Country Border Labels & Added State/Province/Prefecture Labels (`src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `src/layers/types.ts`)**:
+  - **What was wrong**: Switching country border labels to OpenFreeMap's `boundary` vector tiles (`191bb5ae`) caused sporadic and missing labels across Europe and worldwide: OpenFreeMap's Planetiler build omits `adm0_l`/`adm0_r` on many international borders (e.g., Germany–Austria has neither side, Germany–France omits `DEU`, Austria–Italy omits `AUT`, and `z6` Europe is missing at least one side on 10 of 16 border features). In addition, `minzoom: 9`, wide `symbol-spacing` (`800–1300 px`), and tight `text-max-angle: 20` on jagged full-res OSM river/ridge borders caused MapLibre to drop most remaining labels on mobile screens.
+  - **The fix**:
+    - Kept OpenFreeMap's full-resolution OSM vector `boundary` tiles for the drawn country and state border strokes, while re-binding `WORLD_COUNTRY_BORDER_LABELS_LEFT` and `WORLD_COUNTRY_BORDER_LABELS_RIGHT` to `public/data/world_boundaries.geojson` (383/383 international borders with verified `name_left` and `name_right` pairs).
+    - Lowered country border label `minzoom` to `6.5`, tightened `symbol-spacing` (`300–950 px`), raised `text-max-angle` to `38`, and added dark/light basemap text contrast in `syncGeoReferenceTheme()`.
+    - Added `GEO_REFERENCE_STATES` (`openfreemap` `place` layer, `class in ['state', 'province']`, `z4.5–10.5`) to label US states, Canadian provinces, European Länder/regions, and Japanese prefectures inside their `admin_level=4` borders (OpenFreeMap `admin_level=4` border polylines do not carry left/right region names for edge-labeling).
+
+### Fixed
 - **Fixed Off-Center 3D Globe on Mobile Brave & Dynamic-Toolbar Browsers (`src/App.tsx`, `src/camera/cameraUtils.ts`)**:
   - **What was wrong**: The root container in `src/App.tsx` used `w-screen h-screen` (`100vh`). On iOS WKWebView browsers with tall bottom chrome—especially Brave iOS with its stacked tab bar, URL bar, and navigation toolbar (~150–170 px)—`100vh` evaluates to the full large viewport height (`100lvh`) rather than the visible dynamic viewport (`100dvh`). As a result, `mapContainerRef` overflowed ~160 px past `#root` (`100dvh; overflow: hidden`), shifting MapLibre's vertical center downward behind the bottom `Directory` pill and leaving a large empty gap under the header.
   - **The fix**:

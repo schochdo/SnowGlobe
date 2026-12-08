@@ -44,6 +44,7 @@ export const LAYER_IDS = {
   WORLD_COUNTRY_BORDER_LABELS: 'world-country-border-labels',
   WORLD_COUNTRY_BORDER_LABELS_LEFT: 'world-country-border-labels-left',
   WORLD_COUNTRY_BORDER_LABELS_RIGHT: 'world-country-border-labels-right',
+  GEO_REFERENCE_STATES: 'geo-reference-states',
   GEO_REFERENCE_MEGACITIES: 'geo-reference-megacities',
   GEO_REFERENCE_MAJOR_CITIES: 'geo-reference-major-cities',
   GEO_REFERENCE_REGIONAL_CITIES: 'geo-reference-regional-cities',

@@ -60,13 +60,30 @@ export function syncGeoReferenceTheme(
   }
   if (map.getLayer(LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_LEFT)) {
     map.setLayoutProperty(LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_LEFT, 'visibility', refVisibility);
-    map.setPaintProperty(LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_LEFT, 'text-color', '#FAF8F3');
-    map.setPaintProperty(LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_LEFT, 'text-halo-color', 'rgba(28, 27, 24, 0.78)');
+    map.setPaintProperty(LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_LEFT, 'text-color', isDark ? '#FAF8F3' : '#1E293B');
+    map.setPaintProperty(
+      LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_LEFT,
+      'text-halo-color',
+      isDark ? 'rgba(28, 27, 24, 0.80)' : 'rgba(250, 248, 243, 0.88)'
+    );
   }
   if (map.getLayer(LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_RIGHT)) {
     map.setLayoutProperty(LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_RIGHT, 'visibility', refVisibility);
-    map.setPaintProperty(LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_RIGHT, 'text-color', '#FAF8F3');
-    map.setPaintProperty(LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_RIGHT, 'text-halo-color', 'rgba(28, 27, 24, 0.78)');
+    map.setPaintProperty(LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_RIGHT, 'text-color', isDark ? '#FAF8F3' : '#1E293B');
+    map.setPaintProperty(
+      LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_RIGHT,
+      'text-halo-color',
+      isDark ? 'rgba(28, 27, 24, 0.80)' : 'rgba(250, 248, 243, 0.88)'
+    );
+  }
+  if (map.getLayer(LAYER_IDS.GEO_REFERENCE_STATES)) {
+    map.setLayoutProperty(LAYER_IDS.GEO_REFERENCE_STATES, 'visibility', refVisibility);
+    map.setPaintProperty(LAYER_IDS.GEO_REFERENCE_STATES, 'text-color', isDark ? '#E2E8F0' : '#475569');
+    map.setPaintProperty(
+      LAYER_IDS.GEO_REFERENCE_STATES,
+      'text-halo-color',
+      isDark ? 'rgba(15, 23, 42, 0.72)' : 'rgba(250, 248, 243, 0.85)'
+    );
   }
   if (map.getLayer(LAYER_IDS.GEO_REFERENCE_MEGACITIES)) {
     map.setLayoutProperty(LAYER_IDS.GEO_REFERENCE_MEGACITIES, 'visibility', refVisibility);

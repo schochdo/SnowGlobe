@@ -2,10 +2,10 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { BasemapMode } from '../types';
 import { SOURCE_IDS, LAYER_IDS } from './types';
 import { getStaticDataUrl } from '../utils/url';
-import { ISO3_COUNTRY_MATCH_ARGS } from '../data/iso3CountryNames';
 
 const OPENFREEMAP_SOURCE = 'openfreemap';
 const BOUNDARY_SOURCE_LAYER = 'boundary';
+const PLACE_SOURCE_LAYER = 'place';
 
 /**
  * Registers high-resolution OpenStreetMap country/state boundaries (via OpenFreeMap
@@ -148,54 +148,63 @@ export function registerBoundaryLayers(
     },
   });
 
+  // Side-verified World Country Boundary source (100% complete name_left / name_right pairs).
+  // OpenFreeMap's OSM `boundary` vector tiles render the crisp high-res border strokes above,
+  // while `world_boundaries.geojson` supplies complete, smooth paired border labels everywhere
+  // (OpenFreeMap omits `adm0_l`/`adm0_r` on many European borders such as DE-FR, DE-AT, and AT-IT).
+  map.addSource(SOURCE_IDS.WORLD_BOUNDARIES, {
+    type: 'geojson',
+    data: getStaticDataUrl('data/world_boundaries.geojson?v=20261124_side_verified'),
+  });
+
   // Flip-invariant Left/Right Country Border Labels:
-  // Bound directly to OpenFreeMap's high-resolution `boundary` polylines (`adm0_l` / `adm0_r`)
-  // so sovereign names stay locked to their true side along rivers and mountain ridges across
-  // 360° camera rotations even when upright-flipped.
+  // Separate symbol layers use `text-offset: [0, ±0.95]`, staying locked to the true
+  // sovereign side across curved borders and 360° camera rotations even when upright-flipped.
   const borderSides: Array<{
     id: string;
-    admKey: 'adm0_l' | 'adm0_r';
+    nameKey: 'name_left' | 'name_right';
+    admKey: 'adm0_left' | 'adm0_right';
     offsetY: number;
   }> = [
-    { id: LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_LEFT, admKey: 'adm0_l', offsetY: -0.95 },
-    { id: LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_RIGHT, admKey: 'adm0_r', offsetY: 0.95 },
+    { id: LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_LEFT, nameKey: 'name_left', admKey: 'adm0_left', offsetY: -0.95 },
+    { id: LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_RIGHT, nameKey: 'name_right', admKey: 'adm0_right', offsetY: 0.95 },
   ];
 
   for (const side of borderSides) {
     map.addLayer({
       id: side.id,
       type: 'symbol',
-      source: OPENFREEMAP_SOURCE,
-      'source-layer': BOUNDARY_SOURCE_LAYER,
+      source: SOURCE_IDS.WORLD_BOUNDARIES,
       filter: [
         'all',
-        ['==', ['get', 'admin_level'], 2],
-        ['!=', ['get', 'maritime'], 1],
-        ['!=', ['get', 'disputed'], 1],
-        ['has', side.admKey],
+        ['==', ['get', 'kind'], 'country_border'],
+        ['any', ['has', side.nameKey], ['has', side.admKey]],
       ],
-      minzoom: 9,
+      minzoom: 6.5,
       maxzoom: 14.5,
       layout: {
         visibility,
         'symbol-placement': 'line',
         'symbol-spacing': [
           'interpolate', ['linear'], ['zoom'],
-          8, 450,
-          11, 800,
-          14, 1300,
+          6.5, 300,
+          9, 420,
+          12, 650,
+          14, 950,
         ],
         'symbol-sort-key': 0.5,
         'symbol-avoid-edges': false,
-        'text-field': [
-          'upcase',
-          ['match', ['get', side.admKey], ...ISO3_COUNTRY_MATCH_ARGS, ['get', side.admKey]],
-        ] as any,
+        'text-field': ['upcase', ['coalesce', ['get', side.nameKey], ['get', side.admKey], '']],
         'text-font': ['Open Sans Bold'],
-        'text-size': 10,
-        'text-letter-spacing': 0.25,
+        'text-size': [
+          'interpolate', ['linear'], ['zoom'],
+          6.5, 9,
+          9.5, 10,
+          13, 10.5,
+        ],
+        'text-letter-spacing': 0.24,
         'text-offset': [0, side.offsetY],
-        'text-max-angle': 20,
+        'text-max-angle': 38,
         'text-rotation-alignment': 'map',
         'text-pitch-alignment': 'map',
         'text-keep-upright': true,
@@ -203,20 +212,67 @@ export function registerBoundaryLayers(
         'text-allow-overlap': false,
       },
       paint: {
-        'text-color': '#FAF8F3',
-        'text-halo-color': 'rgba(28, 27, 24, 0.78)',
-        'text-halo-width': 1.25,
+        'text-color': isDark ? '#FAF8F3' : '#1E293B',
+        'text-halo-color': isDark ? 'rgba(28, 27, 24, 0.80)' : 'rgba(250, 248, 243, 0.88)',
+        'text-halo-width': 1.3,
         'text-halo-blur': 0.5,
         'text-opacity': [
           'interpolate', ['linear'], ['zoom'],
-          9.0, 0.85,
+          6.5, 0.0,
+          7.5, 0.88,
           10.0, 0.95,
           14.0, 0.95,
-          14.5, 0.70,
+          14.5, 0.72,
         ],
       },
     });
   }
+
+  // State / Province / Prefecture Reference Labels (OpenFreeMap `place` centroids):
+  // OpenFreeMap's `admin_level=4` border lines do not carry left/right region names, so
+  // centroid labels identify US states, Canadian provinces, European Länder/regions,
+  // and Japanese prefectures cleanly inside their borders.
+  map.addLayer({
+    id: LAYER_IDS.GEO_REFERENCE_STATES,
+    type: 'symbol',
+    source: OPENFREEMAP_SOURCE,
+    'source-layer': PLACE_SOURCE_LAYER,
+    filter: ['in', ['get', 'class'], ['literal', ['state', 'province']]],
+    minzoom: 4.5,
+    maxzoom: 10.5,
+    layout: {
+      visibility,
+      'symbol-sort-key': ['coalesce', ['get', 'rank'], 10],
+      'text-field': ['upcase', ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name'], '']],
+      'text-font': ['Open Sans Semibold'],
+      'text-size': [
+        'interpolate', ['linear'], ['zoom'],
+        4.5, 8.5,
+        7.0, 10.0,
+        10.0, 11.0,
+      ],
+      'text-letter-spacing': 0.16,
+      'text-max-width': 9,
+      'text-rotation-alignment': 'viewport',
+      'text-pitch-alignment': 'viewport',
+      'text-keep-upright': true,
+      'text-allow-overlap': false,
+      'text-padding': 8,
+    },
+    paint: {
+      'text-color': isDark ? '#E2E8F0' : '#475569',
+      'text-halo-color': isDark ? 'rgba(15, 23, 42, 0.72)' : 'rgba(250, 248, 243, 0.85)',
+      'text-halo-width': 1.4,
+      'text-halo-blur': 0.5,
+      'text-opacity': [
+        'interpolate', ['linear'], ['zoom'],
+        4.5, 0.0,
+        5.5, 0.70,
+        9.0, 0.65,
+        10.5, 0.0,
+      ],
+    },
+  });
 
   // Geographic Reference Places: 4-Tier Population & Alpine Horizon Hierarchy
   map.addSource(SOURCE_IDS.GEO_REFERENCE, {
