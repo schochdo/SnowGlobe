@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Re-Bound Country Border Labels to High-Resolution OpenFreeMap Boundary Polylines (`src/layers/boundaryLayers.ts`)**:
+  - **What was wrong**: Binding `WORLD_COUNTRY_BORDER_LABELS_LEFT` / `WORLD_COUNTRY_BORDER_LABELS_RIGHT` to `public/data/world_boundaries.geojson` (Natural Earth 1:10m) while drawing the border stroke from OpenFreeMap's full-resolution OSM `boundary` tiles caused a geometric offset at zoom `10+`, making paired country names (e.g., `UNITED STATES` / `MEXICO`) float off to one side of the drawn white border line instead of straddling it.
+  - **The fix**: Re-bound both border label layers directly to OpenFreeMap's `boundary` source-layer (`adm0_l` / `adm0_r` mapped via `ISO3_COUNTRY_MATCH_ARGS`) while keeping the improved `minzoom: 6.5`, `symbol-spacing` (`300–950 px`), and `text-max-angle: 38`, so labels straddle the exact drawn border line at every zoom level.
+
 ### Changed
 - **Compacted Layers Panel & Promoted Terrain Overlay to Top (`src/components/map/BasemapMenu.tsx`)**:
   - **What was wrong**: Every toggle in the `Layers` tab repeated its own section header + `Active`/`Off` badge above a button that repeated the label + `Visible`/`Hidden`, making the panel unnecessarily tall and pushing `Terrain Overlay` (Slope Angle / Aspect) out of sight near the bottom.

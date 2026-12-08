@@ -1,6 +1,7 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { BasemapMode } from '../types';
 import { SOURCE_IDS, LAYER_IDS } from './types';
+import { ISO3_COUNTRY_MATCH_ARGS } from '../data/iso3CountryNames';
 import { getStaticDataUrl } from '../utils/url';
 
 const OPENFREEMAP_SOURCE = 'openfreemap';
@@ -159,37 +160,31 @@ export function registerBoundaryLayers(
     },
   });
 
-  // Side-verified World Country Boundary source (100% complete name_left / name_right pairs).
-  // OpenFreeMap's OSM `boundary` vector tiles render the crisp high-res border strokes above,
-  // while `world_boundaries.geojson` supplies complete, smooth paired border labels everywhere
-  // (OpenFreeMap omits `adm0_l`/`adm0_r` on many European borders such as DE-FR, DE-AT, and AT-IT).
-  map.addSource(SOURCE_IDS.WORLD_BOUNDARIES, {
-    type: 'geojson',
-    data: getStaticDataUrl('data/world_boundaries.geojson?v=20261124_side_verified'),
-  });
-
   // Flip-invariant Left/Right Country Border Labels:
-  // Separate symbol layers use `text-offset: [0, ±0.95]`, staying locked to the true
-  // sovereign side across curved borders and 360° camera rotations even when upright-flipped.
+  // Bound directly to OpenFreeMap's high-resolution `boundary` polylines (`adm0_l` / `adm0_r`)
+  // so sovereign names straddle the exact drawn border line at every zoom level and stay locked
+  // to their true geometric side across curved borders and 360° camera rotations.
   const borderSides: Array<{
     id: string;
-    nameKey: 'name_left' | 'name_right';
-    admKey: 'adm0_left' | 'adm0_right';
+    admKey: 'adm0_l' | 'adm0_r';
     offsetY: number;
   }> = [
-    { id: LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_LEFT, nameKey: 'name_left', admKey: 'adm0_left', offsetY: -0.95 },
-    { id: LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_RIGHT, nameKey: 'name_right', admKey: 'adm0_right', offsetY: 0.95 },
+    { id: LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_LEFT, admKey: 'adm0_l', offsetY: -0.95 },
+    { id: LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_RIGHT, admKey: 'adm0_r', offsetY: 0.95 },
   ];
 
   for (const side of borderSides) {
     map.addLayer({
       id: side.id,
       type: 'symbol',
-      source: SOURCE_IDS.WORLD_BOUNDARIES,
+      source: OPENFREEMAP_SOURCE,
+      'source-layer': BOUNDARY_SOURCE_LAYER,
       filter: [
         'all',
-        ['==', ['get', 'kind'], 'country_border'],
-        ['any', ['has', side.nameKey], ['has', side.admKey]],
+        ['==', ['get', 'admin_level'], 2],
+        ['!=', ['get', 'maritime'], 1],
+        ['!=', ['get', 'disputed'], 1],
+        ['has', side.admKey],
       ],
       minzoom: 6.5,
       maxzoom: 14.5,
@@ -205,7 +200,10 @@ export function registerBoundaryLayers(
         ],
         'symbol-sort-key': 0.5,
         'symbol-avoid-edges': false,
-        'text-field': ['upcase', ['coalesce', ['get', side.nameKey], ['get', side.admKey], '']],
+        'text-field': [
+          'upcase',
+          ['match', ['get', side.admKey], ...ISO3_COUNTRY_MATCH_ARGS, ['get', side.admKey]],
+        ] as any,
         'text-font': ['Open Sans Bold'],
         'text-size': [
           'interpolate', ['linear'], ['zoom'],
