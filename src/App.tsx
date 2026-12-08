@@ -201,6 +201,7 @@ export default function App() {
   }, [mobileSheetState]);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mobileHeaderRef = useRef<HTMLElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
 
@@ -1381,12 +1382,16 @@ export default function App() {
     const initialIsMobile = isPhoneViewport();
     const initialLeftPad = initialIsMobile ? 0 : (leftDockOpen ? 404 : 20);
     const initialRightPad = 0;
-    const initialTopPad = 44;
+    const initialTopPad = initialIsMobile
+      ? Math.round(mobileHeaderRef.current?.getBoundingClientRect().height || 44)
+      : 44;
     const initialBottomPad = initialIsMobile ? 56 : 0;
 
+    const initialW = mapContainerRef.current.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 1440);
+    const initialH = mapContainerRef.current.clientHeight || (typeof window !== 'undefined' ? window.innerHeight : 900);
     const initialZoom = computeGlobeFitZoom(
-      typeof window !== 'undefined' ? window.innerWidth : 1440,
-      typeof window !== 'undefined' ? window.innerHeight : 900,
+      initialW,
+      initialH,
       initialIsMobile,
       leftDockOpen,
       DEFAULT_NORTH_AMERICA_CENTER[1],
@@ -1439,6 +1444,25 @@ export default function App() {
 
     // Apply viewport padding synchronously before first render so globe never slides on start
     map.setPadding({ left: initialLeftPad, right: initialRightPad, top: initialTopPad, bottom: initialBottomPad });
+
+    // Keep MapLibre canvas synced with dynamic mobile browser chrome (e.g. Brave/Safari bottom toolbars)
+    let lastObservedW = initialW;
+    let lastObservedH = initialH;
+    let mapResizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && mapContainerRef.current) {
+      mapResizeObserver = new ResizeObserver((entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        const w = Math.round(entry.contentRect.width);
+        const h = Math.round(entry.contentRect.height);
+        if (w > 0 && h > 0 && (w !== lastObservedW || h !== lastObservedH)) {
+          lastObservedW = w;
+          lastObservedH = h;
+          map.resize();
+        }
+      });
+      mapResizeObserver.observe(mapContainerRef.current);
+    }
 
     mapRef.current = map;
     (window as any)._skiMap = map;
@@ -2261,6 +2285,7 @@ export default function App() {
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('mouseenter', onWindowMouseEnter);
       if (rttBumpRaf !== null) cancelAnimationFrame(rttBumpRaf);
+      if (mapResizeObserver) mapResizeObserver.disconnect();
       map.remove();
     };
   }, []);
@@ -2276,7 +2301,9 @@ export default function App() {
     const leftPad = isMob ? 0 : (leftDockOpen ? 404 : 20);
     const rightPad = 0;
     const bottomPad = isMob ? 56 : 0;
-    const topPad = 44;
+    const topPad = isMob
+      ? Math.round(mobileHeaderRef.current?.getBoundingClientRect().height || 44)
+      : 44;
 
     try {
       const curPad = mapRef.current.getPadding();
@@ -3063,8 +3090,8 @@ export default function App() {
     } catch (_) {}
     if (mapRef.current) {
       const isMob = isPhoneViewport();
-      const winW = typeof window !== 'undefined' ? window.innerWidth : 1440;
-      const winH = typeof window !== 'undefined' ? window.innerHeight : 900;
+      const winW = mapContainerRef.current?.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 1440);
+      const winH = mapContainerRef.current?.clientHeight || (typeof window !== 'undefined' ? window.innerHeight : 900);
       const targetZoom = earthProjection === 'globe'
         ? computeGlobeFitZoom(winW, winH, isMob, leftDockOpen, DEFAULT_NORTH_AMERICA_CENTER[1], 0.84)
         : 1.8;
@@ -3097,8 +3124,10 @@ export default function App() {
     if (mapRef.current) {
       const isMob = isPhoneViewport();
       const leftPad = isMob ? 0 : (leftDockOpen ? 404 : 20);
-      const bottomPad = 0;
-      const topPad = isMob ? 0 : 44;
+      const bottomPad = isMob ? 56 : 0;
+      const topPad = isMob
+        ? Math.round(mobileHeaderRef.current?.getBoundingClientRect().height || 44)
+        : 44;
       mapRef.current.easeTo({
         padding: { left: leftPad, right: 0, top: topPad, bottom: bottomPad },
         duration: 300,
@@ -3186,8 +3215,8 @@ export default function App() {
 
   return (
     <div
-      className={`relative w-screen h-screen ${
-        isFullscreen ? 'fixed inset-0 z-50 h-[100dvh] w-[100dvw]' : ''
+      className={`fixed inset-0 ${
+        isFullscreen ? 'z-50' : ''
       } overflow-hidden bg-[#FAF8F3] text-[#1C1B18] font-sans select-none`}
     >
       {/* 3D MAP CANVAS (ALWAYS 100% INSET-0, NEVER BLANK ON START) */}
@@ -3214,7 +3243,7 @@ export default function App() {
 
       {/* MOBILE FULL-WIDTH TOP TITLE BAR (Phone portrait & landscape) */}
       {isMobile && (
-      <header className="fixed top-0 inset-x-0 z-20 h-[calc(44px+max(0px,env(safe-area-inset-top,0px)))] pt-[max(0px,env(safe-area-inset-top,0px))] pl-[max(16px,env(safe-area-inset-left,0px))] pr-[max(16px,env(safe-area-inset-right,0px))] bg-[#F7F4ED] border-b border-[#D6D0C2] flex items-center justify-between select-none">
+      <header ref={mobileHeaderRef} className="fixed top-0 inset-x-0 z-20 h-[calc(44px+max(0px,env(safe-area-inset-top,0px)))] pt-[max(0px,env(safe-area-inset-top,0px))] pl-[max(16px,env(safe-area-inset-left,0px))] pr-[max(16px,env(safe-area-inset-right,0px))] bg-[#F7F4ED] border-b border-[#D6D0C2] flex items-center justify-between select-none">
         <button
           type="button"
           onClick={handleResetToGlobalExtent}

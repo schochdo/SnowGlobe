@@ -1,6 +1,14 @@
 ## [Unreleased]
 
 ### Fixed
+- **Fixed Off-Center 3D Globe on Mobile Brave & Dynamic-Toolbar Browsers (`src/App.tsx`, `src/camera/cameraUtils.ts`)**:
+  - **What was wrong**: The root container in `src/App.tsx` used `w-screen h-screen` (`100vh`). On iOS WKWebView browsers with tall bottom chrome—especially Brave iOS with its stacked tab bar, URL bar, and navigation toolbar (~150–170 px)—`100vh` evaluates to the full large viewport height (`100lvh`) rather than the visible dynamic viewport (`100dvh`). As a result, `mapContainerRef` overflowed ~160 px past `#root` (`100dvh; overflow: hidden`), shifting MapLibre's vertical center downward behind the bottom `Directory` pill and leaving a large empty gap under the header.
+  - **The fix**:
+    - Replaced `relative w-screen h-screen` on the root wrapper with `fixed inset-0` so the map canvas always shares the exact live viewport bounds as the fixed top `<header>` and bottom `MobileSheet` peek pill.
+    - Attached a `ResizeObserver` to `mapContainerRef` to call `map.resize()` whenever mobile browser toolbars expand, collapse, or settle after load.
+    - Measured the rendered mobile `<header>` height (`44px + env(safe-area-inset-top)`) via `mobileHeaderRef` for `topPad`, aligned mobile `topPad`/`bottomPad` across `computeGlobeFitZoom()`, map init, padding sync, and `handleDeselectResort()`, and passed `mapContainerRef`'s actual `clientWidth`/`clientHeight` into `computeGlobeFitZoom()`.
+
+### Fixed
 - **Simplified Camera Controls: Native MapLibre Touch Gestures, Smooth `Z`/`X` Zoom & Removed Arbitrary Pitch Ceiling (`src/App.tsx`, `src/camera/useKeyboardFlight.ts`, `src/camera/cameraUtils.ts`, `src/camera/types.ts`)**:
   - **What was wrong**:
     1. *Mobile Pinch Stairstepping*: `src/App.tsx` ran a 155-line custom `onTouchStart`/`onTouchMove`/`onTouchEnd` arbiter that called `map.jumpTo({ zoom })` on every `touchmove` while leaving MapLibre's built-in `touchZoomRotate` enabled underneath—so both handlers fought on every touch frame (alternating pinch-around-midpoint and jump-around-center).
