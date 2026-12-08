@@ -350,6 +350,12 @@ export function registerBoundaryLayers(
     },
   });
 
+  // Transparent horizontal spacer image keeps fragmented OSM border segments from packing
+  // repeating country labels closer than ~220 px along the line without changing vertical collision box.
+  if (!map.hasImage('border-h-spacer')) {
+    map.addImage('border-h-spacer', { width: 56, height: 1, data: new Uint8Array(56 * 4) }, { pixelRatio: 1 });
+  }
+
   // Flip-invariant Left/Right Country Border Labels:
   // Bound directly to OpenFreeMap's high-resolution `boundary` polylines (`adm0_l` / `adm0_r`)
   // so sovereign names straddle the exact drawn border line at every zoom level and stay locked
@@ -383,16 +389,18 @@ export function registerBoundaryLayers(
         'symbol-placement': 'line',
         'symbol-spacing': [
           'interpolate', ['linear'], ['zoom'],
-          6.5, 380,
-          9, 540,
-          12, 780,
-          14, 1100,
+          6.5, 520,
+          9.5, 760,
+          12, 1100,
+          14, 1500,
         ],
         'symbol-sort-key': 0.5,
-        'symbol-avoid-edges': false,
+        'symbol-avoid-edges': true,
         'text-field': [
-          'upcase',
-          ['match', ['get', side.admKey], ...ISO3_COUNTRY_MATCH_ARGS, ['get', side.admKey]],
+          'format',
+          ['image', 'border-h-spacer'],
+          ['upcase', ['match', ['get', side.admKey], ...ISO3_COUNTRY_MATCH_ARGS, ['get', side.admKey]]],
+          ['image', 'border-h-spacer'],
         ] as any,
         'text-font': ['Open Sans Bold'],
         'text-size': [
@@ -403,7 +411,7 @@ export function registerBoundaryLayers(
         ],
         'text-letter-spacing': 0.24,
         'text-offset': [0, side.offsetY],
-        'text-max-angle': 38,
+        'text-max-angle': 58,
         'text-rotation-alignment': 'map',
         'text-pitch-alignment': 'map',
         'text-keep-upright': true,
@@ -422,6 +430,86 @@ export function registerBoundaryLayers(
           10.0, 0.95,
           14.0, 0.95,
           14.5, 0.72,
+        ],
+      },
+    });
+  }
+
+  // Targeted DE / AT Border Label Fallback:
+  // OpenFreeMap's Planetiler build omits `adm0_l`/`adm0_r` on German and Austrian borders
+  // (e.g. DE-AT, DE-FR, AT-IT, AT-LI). Render ONLY the missing `Austria`/`Germany` side
+  // from our lightweight GeoJSON slice so neighboring countries are never double-labeled.
+  map.addSource(SOURCE_IDS.DE_AT_BORDERS, {
+    type: 'geojson',
+    data: getStaticDataUrl('data/de_at_border_labels.geojson?v=20261208'),
+  });
+
+  const fallbackSides: Array<{
+    id: string;
+    nameKey: 'name_left' | 'name_right';
+    offsetY: number;
+  }> = [
+    { id: LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_FALLBACK_LEFT, nameKey: 'name_left', offsetY: -0.95 },
+    { id: LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_FALLBACK_RIGHT, nameKey: 'name_right', offsetY: 0.95 },
+  ];
+
+  for (const side of fallbackSides) {
+    map.addLayer({
+      id: side.id,
+      type: 'symbol',
+      source: SOURCE_IDS.DE_AT_BORDERS,
+      filter: [
+        'all',
+        ['==', ['get', 'kind'], 'country_border'],
+        ['in', ['get', side.nameKey], ['literal', ['Austria', 'Germany']]],
+      ],
+      minzoom: 6.5,
+      maxzoom: 12.2,
+      layout: {
+        visibility,
+        'symbol-placement': 'line',
+        'symbol-spacing': [
+          'interpolate', ['linear'], ['zoom'],
+          6.5, 520,
+          9.5, 760,
+          12, 1100,
+        ],
+        'symbol-sort-key': 0.7,
+        'symbol-avoid-edges': true,
+        'text-field': [
+          'format',
+          ['image', 'border-h-spacer'],
+          ['upcase', ['get', side.nameKey]],
+          ['image', 'border-h-spacer'],
+        ] as any,
+        'text-font': ['Open Sans Bold'],
+        'text-size': [
+          'interpolate', ['linear'], ['zoom'],
+          6.5, 9,
+          9.5, 10,
+          12.0, 10.5,
+        ],
+        'text-letter-spacing': 0.24,
+        'text-offset': [0, side.offsetY],
+        'text-max-angle': 58,
+        'text-rotation-alignment': 'map',
+        'text-pitch-alignment': 'map',
+        'text-keep-upright': true,
+        'text-padding': 2,
+        'text-allow-overlap': false,
+      },
+      paint: {
+        'text-color': isDark ? '#FAF8F3' : '#1E293B',
+        'text-halo-color': isDark ? 'rgba(28, 27, 24, 0.80)' : 'rgba(250, 248, 243, 0.88)',
+        'text-halo-width': 1.3,
+        'text-halo-blur': 0.5,
+        'text-opacity': [
+          'interpolate', ['linear'], ['zoom'],
+          6.5, 0.0,
+          7.5, 0.88,
+          10.0, 0.95,
+          11.5, 0.90,
+          12.2, 0.0,
         ],
       },
     });
