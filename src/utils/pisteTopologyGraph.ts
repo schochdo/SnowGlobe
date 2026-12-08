@@ -527,6 +527,17 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
         props.atlas_category = 'touring';
       } else if (['track', 'service', 'path', 'footway', 'unclassified'].includes(highway) || !isRealName(name) || diff === 'freeride') {
         props.atlas_category = 'ignore';
+      } else if (
+        liftPoints.length > 0 &&
+        lengthByIdx[i] <= 4500 &&
+        minRunupM <= 120 &&
+        vertDrop <= 250 &&
+        coords.some(([lng, lat]) => isPointWithinMetersOfUpperLift(lng, lat, 850))
+      ) {
+        // High-altitude inbounds ridge traverse / bootpack / cat-track (e.g. Winter Park's Vasquez Cirque Access):
+        // defer to Pass 3B so it is promoted to `downhill` ONLY if it bridges from an upper lift /
+        // inbounds run directly into lift-returning downhill terrain; otherwise falls back to `touring`.
+        bootpackCandidates.push(i);
       } else {
         props.atlas_category = 'touring';
       }

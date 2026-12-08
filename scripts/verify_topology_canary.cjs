@@ -25,6 +25,7 @@ const TEST_RESORTS = [
   { id: 'chamonix', file: 'public/data/trails/chamonix.json', label: 'Chamonix Mont-Blanc' },
   { id: 'zermatt', file: 'public/data/trails/zermatt.json', label: 'Zermatt / Matterhorn' },
   { id: 'crested-butte', file: 'public/data/trails/crested-butte.json', label: 'Crested Butte' },
+  { id: 'winter-park', file: 'public/data/trails/eac3283b22abc1d56081b11e2c4867209961f982.json', label: 'Winter Park' },
 ];
 
 console.log('='.repeat(78));
@@ -46,6 +47,7 @@ const edgeAssertions = {
   revelstokeAndKickingHorseBowlsDownhill: false,
   leviBaseTracksNordic: false,
   crestedButteDownhillBowlGlades: false,
+  winterParkVasquezCirqueAccessDownhill: false,
 };
 
 // Raw un-pruned 4.1-mile Jackson Hole summer hiking path (id: 548d46ed)
@@ -289,6 +291,15 @@ for (const resort of TEST_RESORTS) {
     }
   }
 
+  if (resort.id === 'winter-park') {
+    const vca = clonedPistes.find(p => p.properties?.name === 'Vasquez Cirque Access');
+    if (vca?.properties?.atlas_category === 'downhill') {
+      edgeAssertions.winterParkVasquezCirqueAccessDownhill = true;
+    } else {
+      failures.push(`Winter Park: Vasquez Cirque Access expected 'downhill', got '${vca?.properties?.atlas_category}'`);
+    }
+  }
+
   tableRows.push({
     Resort: resort.label,
     Downhill: counts.downhill,
@@ -317,6 +328,7 @@ console.log(`  ${check(edgeAssertions.whistlerSpearheadBackcountryTouring)} : Wh
 console.log(`  ${check(edgeAssertions.revelstokeAndKickingHorseBowlsDownhill)} : Revelstoke & Kicking Horse hike-to bowls/glades == 'downhill'`);
 console.log(`  ${check(edgeAssertions.leviBaseTracksNordic)} : Levi base tracks == 'nordic' (Strict Discipline Segregation)`);
 console.log(`  ${check(edgeAssertions.crestedButteDownhillBowlGlades)} : Crested Butte Phoenix Steps / Staircase / Treeline == 'downhill'`);
+console.log(`  ${check(edgeAssertions.winterParkVasquezCirqueAccessDownhill)} : Winter Park Vasquez Cirque Access == 'downhill' (Inbounds Ridge Traverse)`);
 
 console.log('='.repeat(78));
 
@@ -325,6 +337,6 @@ if (failures.length > 0) {
   failures.forEach(f => console.error(`  - ${f}`));
   process.exit(1);
 } else {
-  console.log('ALL 11 CANARY TOPOLOGY CHECKS PASSED DETERMINISTICALLY.\n');
+  console.log('ALL 12 CANARY TOPOLOGY CHECKS PASSED DETERMINISTICALLY.\n');
   process.exit(0);
 }

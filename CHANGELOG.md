@@ -1,6 +1,13 @@
 ## [Unreleased]
 
 ### Fixed
+- **Systematic Inbounds Ridge-Traverse & Cat-Track Rescue in Piste Topology Graph (Winter Park `Vasquez Cirque Access` & 10 Global Traverses) (`src/utils/pisteTopologyGraph.ts`, `scripts/verify_topology_canary.cjs`, `public/data/trails/*.json`)**:
+  - **What was wrong**: Tier 2's Universal Physical Gradient Law (`len >= 1,200 m`, `avgSlope <= 4.5°`, `grooming: 'backcountry'`) hard-demoted named `piste:type=downhill` high-altitude ridge traverses and cat-tracks (such as Winter Park's `Vasquez Cirque Access`, Jackson Hole's `Headwall Traverse` segment, and Panorama's `Outback Ridge` / `Stash`) directly to `'touring'` before Tier 3's Pass 3B connectivity check could verify that they bridge an upper lift into lift-returning inbounds chutes—leaving the Cirque chutes classified `'downhill'` while their official access traverse appeared disconnected as `'touring'`.
+  - **The fix**:
+    - Routed named, non-highway, bounded (`<= 4,500 m`, `minRunupM <= 120 m`, `vertDrop <= 250 m`) low-gradient downhill traverses within `850 m` of an upper lift into `bootpackCandidates` for Pass 3B evaluation, so they are promoted to `'downhill'` **only** when their origin connects to an upper lift / served inbounds run AND their destination feeds directly into lift-returning downhill terrain (otherwise falling back to `'touring'`).
+    - Added Winter Park (`Vasquez Cirque Access == 'downhill'`) as Canary #12 in `scripts/verify_topology_canary.cjs` (12/12 passing) and re-baked `public/data/trails/*.json` via `scripts/apply_piste_topology.cjs` (11 trails promoted globally across 10 files with zero backcountry false positives).
+
+### Fixed
 - **Fixed Stuck Bottom Gap After Rotation in iOS Standalone Home Screen Web App (`src/index.css`, `src/App.tsx`)**:
   - **What was wrong**: In iOS Safari Standalone PWAs (`apple-mobile-web-app-capable` + `viewport-fit=cover` + `black-translucent`), rotating from landscape back to portrait triggers a WebKit bug where `height: 100dvh` on `html, body, #root` miscalculates the viewport short by `env(safe-area-inset-top)` (~59 px), and `window.scrollY` / MapLibre's WebGL canvas can remain stuck at an intermediate pre-settle height—leaving a ~59 px blank `#FAF8F3` strip at the bottom of the screen behind the `Directory` pill.
   - **The fix**:
