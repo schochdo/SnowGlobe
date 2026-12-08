@@ -167,8 +167,7 @@ export function jumpToPreservingFrozenElevation(
     options.elevation === undefined &&
     cam?.elevationFreeze &&
     map.terrain &&
-    tr &&
-    !tr.getClippingPlane?.()
+    tr
   ) {
     const curElev = map.getCenterElevation?.();
     if (curElev !== null && curElev !== undefined && isFinite(curElev)) {

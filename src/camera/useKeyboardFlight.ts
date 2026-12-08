@@ -97,9 +97,9 @@ export function useKeyboardFlight({
     const settleOrReanchorAlongRay = (releaseHold: boolean) => {
       const cam = (map as any)._camera;
       const tr = cam?.transform;
-      const isTerrainMercator = Boolean(map.terrain && tr && !tr.getClippingPlane?.());
+      const hasTerrain = Boolean(map.terrain && tr);
 
-      if (!isTerrainMercator) {
+      if (!hasTerrain) {
         if (releaseHold && isElevationHeld) {
           try {
             cam?.releaseElevation?.();
@@ -381,16 +381,16 @@ export function useKeyboardFlight({
 
       const cam = (map as any)._camera;
       const tr = cam?.transform;
-      const isTerrainMercator = Boolean(map.terrain && tr && !tr.getClippingPlane?.());
+      const hasTerrain = Boolean(map.terrain && tr);
 
-      // Maintain continuous elevation hold across ALL flight axes on 3D Mercator terrain
-      if (isTerrainMercator && !isElevationHeld) {
+      // Maintain continuous elevation hold across ALL flight axes on 3D terrain (Globe & Mercator)
+      if (hasTerrain && !isElevationHeld) {
         heldElevation = map.getCenterElevation?.() ?? 0;
         if (typeof cam.holdElevation === 'function') {
           cam.holdElevation(tr, 'gesture');
         }
         isElevationHeld = true;
-      } else if (!isTerrainMercator && isElevationHeld) {
+      } else if (!hasTerrain && isElevationHeld) {
         try {
           cam?.releaseElevation?.();
         } catch (_) {}
@@ -402,7 +402,7 @@ export function useKeyboardFlight({
       // silently re-anchor center onto the visible terrain surface before starting to orbit.
       const hasHorizontalMotion = smoothed.forward !== 0 || smoothed.strafe !== 0;
       const isStartingFreshStationaryOrbit =
-        isTerrainMercator &&
+        hasTerrain &&
         isElevationHeld &&
         !hasHorizontalMotion &&
         rawBearing !== 0 &&
@@ -427,7 +427,7 @@ export function useKeyboardFlight({
       let nextZoom = map.getZoom();
       let nextBearing = map.getBearing();
       let nextPitch = map.getPitch();
-      let nextElevation: number | undefined = isTerrainMercator
+      let nextElevation: number | undefined = hasTerrain
         ? (heldElevation ?? map.getCenterElevation?.() ?? 0)
         : undefined;
 
@@ -444,39 +444,20 @@ export function useKeyboardFlight({
       }
 
       // 3. FOCAL ZOOM (Z / X or + / -)
-      // Uses MapLibre's native moveCenterOntoTerrain on zoom-in so 3D terrain glides smoothly
-      // like scrollZoom instead of diving into slopes and stairstepping against terrain lift.
+      // Zooms along a straight optical ray at constant heldElevation so high-altitude zooms
+      // never bounce or zigzag over ridges underneath.
       if (smoothed.zoom !== 0) {
         const zoomSpeed = rotSprintMult * CAMERA_CONSTANTS.ZOOM_SPEED_PER_SEC;
         const zoomDelta = smoothed.zoom * zoomSpeed * dt;
-
-        if (zoomDelta > 0 && isTerrainMercator && typeof cam?.moveCenterOntoTerrain === 'function') {
-          try {
-            const zoomProbe = tr.clone();
-            cam.moveCenterOntoTerrain(zoomProbe, zoomDelta);
-            nextCenterLng = zoomProbe.center.lng;
-            nextCenterLat = zoomProbe.center.lat;
-            nextZoom = Math.max(1.0, Math.min(20.5, zoomProbe.zoom + zoomDelta));
-            nextElevation = zoomProbe.elevation;
-          } catch (_) {
-            nextZoom = Math.max(1.0, Math.min(20.5, nextZoom + zoomDelta));
-          }
-        } else {
-          nextZoom = Math.max(1.0, Math.min(20.5, nextZoom + zoomDelta));
-        }
-
-        // In globe mode (non-Mercator terrain), preserve current elevation during zoom so
-        // crossing integer tileZoom boundaries doesn't cause discrete vertical steps.
-        if (!isTerrainMercator && map.terrain && tr && isFinite(tr.elevation)) {
-          nextElevation = tr.elevation;
-        }
+        nextZoom = Math.max(1.0, Math.min(20.5, nextZoom + zoomDelta));
       }
 
       // 4. VERTICAL HELICOPTER ELEVATOR (Q / E or PageDown / PageUp)
-      // In Mercator 3D space, shifting centerElevation while holding (center, zoom, bearing, pitch)
-      // translates the 3D camera eye purely vertically (Δlng = 0, Δlat = 0, Δalt = deltaAltMeters).
+      // In regional/mountain views (z >= 7), shifting centerElevation while holding (center, zoom,
+      // bearing, pitch) translates the 3D camera eye purely vertically. At continental/orbital
+      // globe views (z < 7), zoom smoothly instead.
       if (smoothed.altitude !== 0) {
-        if (isTerrainMercator && nextElevation !== undefined) {
+        if (hasTerrain && nextZoom >= 7 && nextElevation !== undefined) {
           const curCamLngLat = tr?.getCameraLngLat?.() || curCenter;
           const curCamAlt = tr?.getCameraAltitude?.();
           const groundUnderCam = map.queryTerrainElevation(curCamLngLat) ?? 0;
@@ -519,11 +500,14 @@ export function useKeyboardFlight({
         nextCenterLat = nextLat;
       }
 
-      // 6. UNIFIED 3D CAMERA-EYE OBSTACLE CLEARANCE (Panning + A/D Orbital Swing + W Pitch)
+      // 6. UNIFIED 3D CAMERA-EYE OBSTACLE CLEARANCE (Panning + A/D Orbital Swing + W Pitch + Z/X Zoom)
+      // Only intervenes when the camera eye comes within MIN_CAMERA_CLEARANCE_METERS (25 m) of terrain;
+      // at high altitude (e.g. 10,000+ ft AGL), totalClimb === 0 so altitude stays rock-steady.
       if (
-        isTerrainMercator &&
+        hasTerrain &&
+        nextZoom >= 7 &&
         nextElevation !== undefined &&
-        (hasHorizontalMotion || smoothed.bearing !== 0 || smoothed.pitch !== 0)
+        (hasHorizontalMotion || smoothed.bearing !== 0 || smoothed.pitch !== 0 || smoothed.zoom !== 0)
       ) {
         try {
           const curCamLngLat = tr.getCameraLngLat();
@@ -590,7 +574,7 @@ export function useKeyboardFlight({
       // Sync heldElevation with MapLibre's actual post-commit elevation so any terrain
       // near-plane lift applied by _keepCameraAboveTerrain is preserved on the next frame
       // instead of being overwritten back down.
-      if (isTerrainMercator) {
+      if (hasTerrain) {
         const committedElev = map.getCenterElevation?.();
         if (committedElev !== null && committedElev !== undefined && isFinite(committedElev)) {
           heldElevation = committedElev;
