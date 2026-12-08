@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Feat & Changed
+- **Added International Long-Distance & Historic Routes and De-Cluttered US Historic Corridors (`public/data/long_distance_trails.geojson`, `scripts/build_long_distance_trails.mjs`, `src/components/map/BasemapMenu.tsx`)**:
+  - Added **Via Alpina**, **Walker's Haute Route**, **GR20**, **Kungsleden**, and **Te Araroa** to `Long-Distance Trails`, and **Camino Francés** and **Nakasendo** to `Historic Routes` (19 total routes, 521 KB).
+  - De-cluttered US historic routes by filtering **Santa Fe Trail** to `ROUTENAME = 'Main Corridor'` (`1,668 → 559 pts`), filtering **Lewis & Clark Trail** to outbound corridors (`3,478 → 1,289 pts`), and increasing simplification on **Oregon Trail** (`1,173 → 415 pts`) and **California Trail** (`4,789 → 2,984 pts`).
+
 ### Changed
 - **Split Historic Overland Routes into Separate Layer Toggle (`src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `src/layers/types.ts`, `src/layers/index.ts`, `src/components/map/BasemapMenu.tsx`, `src/App.tsx`)**:
   - Separated `Long-Distance Trails` (`kind == 'scenic'`: AT, PCT, CDT, PNT, Long Trail, AZT, Tour du Mont Blanc) and `Historic Routes` (`kind == 'historic'`: Oregon Trail, Natchez Trace, Santa Fe Trail, California Trail, Lewis & Clark Trail) into two independent toggles in `BasemapMenu` (both off by default) so enabling hiking trails does not clutter the map with historic overland routes.

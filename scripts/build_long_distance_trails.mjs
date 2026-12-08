@@ -64,42 +64,114 @@ const ROUTES = [
     url: 'https://services8.arcgis.com/tYy9jh5OU966zn2n/arcgis/rest/services/Tour_du_Mont_Blanc_Route_Lines/FeatureServer',
     offset: 0.001,
   },
+  {
+    name: 'Via Alpina',
+    short_name: 'Via Alpina',
+    kind: 'scenic',
+    url: 'https://services.arcgis.com/OLiydejKCZTGhvWg/arcgis/rest/services/Roter_Weg/FeatureServer',
+    offset: 0.003,
+  },
+  {
+    name: "Walker's Haute Route",
+    short_name: 'Haute Route',
+    kind: 'scenic',
+    url: 'https://services8.arcgis.com/tYy9jh5OU966zn2n/arcgis/rest/services/Summer_Haute_Route_Lines/FeatureServer',
+    offset: 0.0015,
+  },
+  {
+    name: 'GR20',
+    short_name: 'GR20',
+    kind: 'scenic',
+    url: 'https://services.arcgis.com/for2CDQLY9vTWeDK/arcgis/rest/services/GR20/FeatureServer',
+    offset: 0.0015,
+  },
+  {
+    name: 'Kungsleden',
+    short_name: 'Kungsleden',
+    kind: 'scenic',
+    url: 'https://services.arcgis.com/V6ZHFr6zdgNZuVG0/arcgis/rest/services/Kungsleden_med_etapper/FeatureServer',
+    offset: 0.0025,
+  },
+  {
+    name: 'Te Araroa',
+    short_name: 'Te Araroa',
+    kind: 'scenic',
+    url: 'https://services7.arcgis.com/mOWOr0bFV6IaaFfb/arcgis/rest/services/Te_Araroa_Trail_and_Campsites_WFL1/FeatureServer',
+    offset: 0.004,
+  },
+  {
+    name: 'Alta Via 1',
+    short_name: 'Alta Via 1',
+    kind: 'scenic',
+    overpassQuery: '[out:json][timeout:25];rel["route"="hiking"]["name"~"Alta Via.*1",i](46.0,11.8,46.8,12.4);way(r);out geom;',
+    offset: 0.0012,
+  },
+  {
+    name: 'Great Divide Trail',
+    short_name: 'GDT',
+    kind: 'scenic',
+    overpassQuery: '[out:json][timeout:30];rel["route"="hiking"]["name"~"Great Divide Trail",i](48.9,-121.0,54.2,-113.5);way(r);out geom;',
+    offset: 0.003,
+  },
 
-  // Historic Overland Routes
+  // Historic Overland & Pilgrimage Routes
   {
     name: 'Oregon Trail',
     short_name: 'Oregon Trail',
     kind: 'historic',
     url: 'https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/OREG_NHT/FeatureServer',
-    offset: 0.004,
+    offset: 0.012,
   },
   {
     name: 'Natchez Trace',
     short_name: 'Natchez Trace',
     kind: 'historic',
     url: 'https://services8.arcgis.com/gChEJJDXE5xyPrQH/arcgis/rest/services/NatchezTraceParkway/FeatureServer',
-    offset: 0.0025,
+    offset: 0.003,
   },
   {
     name: 'Santa Fe Trail',
     short_name: 'Santa Fe Trail',
     kind: 'historic',
     url: 'https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/SAFE_NHT/FeatureServer',
-    offset: 0.004,
+    where: "ROUTENAME = 'Main Corridor'",
+    offset: 0.010,
   },
   {
     name: 'California Trail',
     short_name: 'California Trail',
     kind: 'historic',
     url: 'https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/CALI_NHT/FeatureServer',
-    offset: 0.004,
+    offset: 0.014,
   },
   {
     name: 'Lewis & Clark Trail',
     short_name: 'Lewis & Clark Trail',
     kind: 'historic',
     url: 'https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/Lewis_and_Clark_National_Historic_Trail_Congressionally_Designated_Route/FeatureServer',
-    offset: 0.004,
+    where: "JOURNEY IN ('OUTBOUND', 'OUTBOUND AND RETURN')",
+    offset: 0.012,
+  },
+  {
+    name: 'Camino Francés',
+    short_name: 'Camino Francés',
+    kind: 'historic',
+    url: 'https://services.arcgis.com/8df8p0NlLFEShl0r/arcgis/rest/services/Camino_Frances_Trail/FeatureServer',
+    offset: 0.003,
+  },
+  {
+    name: 'Kumano Kodo',
+    short_name: 'Kumano Kodo',
+    kind: 'historic',
+    url: 'https://services2.arcgis.com/DBcRJmfPI2l07jMS/arcgis/rest/services/Kumano_Kodo_Pilgrimage_Trail_WFL1/FeatureServer',
+    offset: 0.0015,
+  },
+  {
+    name: 'Nakasendo',
+    short_name: 'Nakasendo',
+    kind: 'historic',
+    url: 'https://services1.arcgis.com/4GMefrLcjv8z16wh/arcgis/rest/services/nakasendo/FeatureServer',
+    offset: 0.0025,
   },
 ];
 
@@ -163,7 +235,29 @@ async function findLineLayerId(serviceUrl) {
   return layers[0]?.id ?? 0;
 }
 
+async function fetchOverpassLines(route) {
+  const res = await fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `data=${encodeURIComponent(route.overpassQuery)}`,
+  });
+  if (!res.ok) throw new Error(`Overpass HTTP ${res.status} for ${route.name}`);
+  const data = await res.json();
+  const lines = [];
+  for (const el of data.elements || []) {
+    if (el.type === 'way' && Array.isArray(el.geometry)) {
+      const pts = el.geometry.map((g) => [g.lon, g.lat]);
+      const clean = roundLine(pts, route.offset * 0.7);
+      if (clean) lines.push(clean);
+    }
+  }
+  return lines;
+}
+
 async function fetchRouteLines(route) {
+  if (route.overpassQuery) {
+    return fetchOverpassLines(route);
+  }
   const layerId = await findLineLayerId(route.url);
   const lines = [];
   let offset = 0;
@@ -171,7 +265,7 @@ async function fetchRouteLines(route) {
 
   while (true) {
     const params = new URLSearchParams({
-      where: '1=1',
+      where: route.where || '1=1',
       outFields: '',
       returnGeometry: 'true',
       outSR: '4326',

@@ -535,7 +535,7 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                           ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299] shadow-2xs font-bold'
                           : 'bg-[#F7F4ED] text-[#736E67] border-[#D6D0C2] hover:bg-[#EFECE4] hover:text-[#1C1B18] font-medium'
                       }`}
-                      title="Toggle AT, PCT, CDT, PNT, Long Trail, AZT, and Tour du Mont Blanc"
+                      title="Toggle AT, PCT, CDT, PNT, Long Trail, AZT, GDT, Via Alpina, TMB, Haute Route, Alta Via 1, GR20, Kungsleden & Te Araroa"
                     >
                       <div className="flex items-center gap-2">
                         <Compass className="w-3.5 h-3.5 text-[#9A5B13]" />
@@ -573,7 +573,7 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                           ? 'bg-[#EAE5D9] text-[#1C1B18] border-[#A8A299] shadow-2xs font-bold'
                           : 'bg-[#F7F4ED] text-[#736E67] border-[#D6D0C2] hover:bg-[#EFECE4] hover:text-[#1C1B18] font-medium'
                       }`}
-                      title="Toggle Oregon Trail, Natchez Trace, Santa Fe Trail, California Trail & Lewis & Clark"
+                      title="Toggle Oregon Trail, Natchez Trace, Santa Fe, California, Lewis & Clark, Camino Francés, Kumano Kodo & Nakasendo"
                     >
                       <div className="flex items-center gap-2">
                         <Milestone className="w-3.5 h-3.5 text-[#7C4D2B]" />
