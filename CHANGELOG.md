@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Feat
+- **Added Editorial Italic Labels for Oceans, Major Seas & Major Lakes (`public/data/major_water_bodies.geojson`, `src/layers/types.ts`, `src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `src/components/map/BasemapMenu.tsx`)**:
+  - **What changed**: Added a curated `77`-feature `public/data/major_water_bodies.geojson` dataset (`7` oceans + `70` seas, gulfs, bays, channels, and straits — filling OpenFreeMap `water_name` omissions such as Indian/Arctic/Southern Oceans, Black Sea, Caspian Sea, Red Sea, Persian Gulf, Bay of Bengal, Norwegian Sea, English Channel, and Dead Sea) alongside OpenFreeMap `water_name` (`class === 'lake'`, `LineString` medial-axis paths) for major and regional lakes (`z4.5+`). Styled in `Open Sans Italic` / `Semibold Italic` ice-blue (`#93C5FD`/`#BAE6FD`) on dark satellite/cloudless basemaps and deep steel-blue (`#2B5E82`/`#2E668C`) on topo/OSM basemaps, synced under **Borders & Places** (`WATER_LAKE_LABELS` hides automatically on `osm` basemap to avoid duplicating `osm-vector-water-label`).
+
 ### Fixed
 - **Added Curated Global Major Mountain Passes Layer (`scripts/build_major_passes.mjs`, `public/data/major_passes.geojson`, `src/layers/types.ts`, `src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`)**:
   - **What was wrong**: OpenFreeMap's `mountain_peak` tiles only ingest `natural=saddle` and drop OSM road passes tagged `mountain_pass=yes` without `natural=saddle` (omitting **Furka Pass** and **Gardena Pass** completely at all zooms `z9–z14`), while **Grimsel Pass** lacked a bare `name` property (`name:de` / `name:en` only) and failed `['has', 'name']`. Planetiler also ranked obscure ~3,000 m glacial notches above lower road passes at `z8–z12`.

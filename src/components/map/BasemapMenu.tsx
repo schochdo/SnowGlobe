@@ -532,7 +532,7 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                           active: showCountryOutlines,
                           onClick: onToggleCountryOutlines,
                           icon: <Globe className="w-3.5 h-3.5 text-[#2C4C64] shrink-0" />,
-                          title: 'Toggle international political borders, provinces, and settlements with auto-contrast styling',
+                          title: 'Toggle international political borders, provinces, settlements, and major bodies of water with auto-contrast styling',
                         },
                         ...(onToggleHighways
                           ? [

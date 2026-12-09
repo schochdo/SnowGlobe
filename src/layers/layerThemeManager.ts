@@ -75,6 +75,37 @@ export function syncGeoReferenceTheme(
       );
     }
   }
+  if (map.getLayer(LAYER_IDS.WATER_OCEAN_LABELS)) {
+    map.setLayoutProperty(LAYER_IDS.WATER_OCEAN_LABELS, 'visibility', refVisibility);
+    map.setPaintProperty(LAYER_IDS.WATER_OCEAN_LABELS, 'text-color', isDark ? '#93C5FD' : '#2B5E82');
+    map.setPaintProperty(
+      LAYER_IDS.WATER_OCEAN_LABELS,
+      'text-halo-color',
+      isDark ? 'rgba(10, 22, 38, 0.72)' : 'rgba(240, 247, 252, 0.85)'
+    );
+  }
+  if (map.getLayer(LAYER_IDS.WATER_SEA_LABELS)) {
+    map.setLayoutProperty(LAYER_IDS.WATER_SEA_LABELS, 'visibility', refVisibility);
+    map.setPaintProperty(LAYER_IDS.WATER_SEA_LABELS, 'text-color', isDark ? '#BAE6FD' : '#2E668C');
+    map.setPaintProperty(
+      LAYER_IDS.WATER_SEA_LABELS,
+      'text-halo-color',
+      isDark ? 'rgba(10, 22, 38, 0.75)' : 'rgba(240, 247, 252, 0.88)'
+    );
+  }
+  if (map.getLayer(LAYER_IDS.WATER_LAKE_LABELS)) {
+    map.setLayoutProperty(
+      LAYER_IDS.WATER_LAKE_LABELS,
+      'visibility',
+      showCountryOutlines && basemapMode !== 'osm' ? 'visible' : 'none'
+    );
+    map.setPaintProperty(LAYER_IDS.WATER_LAKE_LABELS, 'text-color', isDark ? '#BAE6FD' : '#2B5E82');
+    map.setPaintProperty(
+      LAYER_IDS.WATER_LAKE_LABELS,
+      'text-halo-color',
+      isDark ? 'rgba(10, 22, 38, 0.82)' : 'rgba(240, 247, 252, 0.90)'
+    );
+  }
   if (map.getLayer(LAYER_IDS.GEO_REFERENCE_STATES)) {
     map.setLayoutProperty(LAYER_IDS.GEO_REFERENCE_STATES, 'visibility', refVisibility);
     map.setPaintProperty(LAYER_IDS.GEO_REFERENCE_STATES, 'text-color', isDark ? '#E2E8F0' : '#475569');

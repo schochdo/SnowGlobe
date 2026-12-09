@@ -7,6 +7,7 @@ import { getStaticDataUrl } from '../utils/url';
 const OPENFREEMAP_SOURCE = 'openfreemap';
 const BOUNDARY_SOURCE_LAYER = 'boundary';
 const PLACE_SOURCE_LAYER = 'place';
+const WATER_NAME_SOURCE_LAYER = 'water_name';
 const TRANSPORTATION_SOURCE_LAYER = 'transportation';
 const TRANSPORTATION_NAME_SOURCE_LAYER = 'transportation_name';
 const MOUNTAIN_PEAK_SOURCE_LAYER = 'mountain_peak';
@@ -514,6 +515,146 @@ export function registerBoundaryLayers(
       },
     });
   }
+
+  // Major Bodies of Water (Oceans, Major Seas/Gulfs & Regional Lakes — editorial italic cartography)
+  map.addSource(SOURCE_IDS.MAJOR_WATER_BODIES, {
+    type: 'geojson',
+    data: getStaticDataUrl('data/major_water_bodies.geojson?v=20261208'),
+  });
+
+  map.addLayer({
+    id: LAYER_IDS.WATER_OCEAN_LABELS,
+    type: 'symbol',
+    source: SOURCE_IDS.MAJOR_WATER_BODIES,
+    filter: ['==', ['get', 'kind'], 'ocean'],
+    minzoom: 0.5,
+    maxzoom: 6.5,
+    layout: {
+      visibility,
+      'text-field': ['upcase', ['get', 'name']],
+      'text-font': ['Open Sans Semibold Italic'],
+      'text-size': [
+        'interpolate', ['linear'], ['zoom'],
+        1.0, 9.5,
+        3.0, 12.0,
+        5.5, 13.5,
+      ],
+      'text-letter-spacing': 0.28,
+      'text-max-width': 10,
+      'text-padding': 16,
+      'text-rotation-alignment': 'viewport',
+      'text-pitch-alignment': 'viewport',
+      'text-keep-upright': true,
+      'text-allow-overlap': false,
+    },
+    paint: {
+      'text-color': isDark ? '#93C5FD' : '#2B5E82',
+      'text-halo-color': isDark ? 'rgba(10, 22, 38, 0.72)' : 'rgba(240, 247, 252, 0.85)',
+      'text-halo-width': 1.4,
+      'text-halo-blur': 0.6,
+      'text-opacity': [
+        'interpolate', ['linear'], ['zoom'],
+        0.8, 0.65,
+        2.5, 0.78,
+        5.2, 0.62,
+        6.5, 0.0,
+      ],
+    },
+  });
+
+  map.addLayer({
+    id: LAYER_IDS.WATER_SEA_LABELS,
+    type: 'symbol',
+    source: SOURCE_IDS.MAJOR_WATER_BODIES,
+    filter: ['==', ['get', 'kind'], 'sea'],
+    minzoom: 2.2,
+    maxzoom: 9.0,
+    layout: {
+      visibility,
+      'symbol-sort-key': ['coalesce', ['get', 'tier'], 2],
+      'text-field': [
+        'step', ['zoom'],
+        ['case', ['==', ['coalesce', ['get', 'tier'], 2], 1], ['get', 'name'], ''],
+        4.2,
+        ['get', 'name'],
+      ],
+      'text-font': ['Open Sans Italic'],
+      'text-size': [
+        'interpolate', ['linear'], ['zoom'],
+        2.5, 9.0,
+        5.0, 10.5,
+        8.0, 11.5,
+      ],
+      'text-letter-spacing': 0.14,
+      'text-max-width': 9,
+      'text-padding': 10,
+      'text-rotation-alignment': 'viewport',
+      'text-pitch-alignment': 'viewport',
+      'text-keep-upright': true,
+      'text-allow-overlap': false,
+    },
+    paint: {
+      'text-color': isDark ? '#BAE6FD' : '#2E668C',
+      'text-halo-color': isDark ? 'rgba(10, 22, 38, 0.75)' : 'rgba(240, 247, 252, 0.88)',
+      'text-halo-width': 1.4,
+      'text-halo-blur': 0.5,
+      'text-opacity': [
+        'interpolate', ['linear'], ['zoom'],
+        2.2, 0.0,
+        3.0, 0.78,
+        7.5, 0.78,
+        9.0, 0.0,
+      ],
+    },
+  });
+
+  map.addLayer({
+    id: LAYER_IDS.WATER_LAKE_LABELS,
+    type: 'symbol',
+    source: OPENFREEMAP_SOURCE,
+    'source-layer': WATER_NAME_SOURCE_LAYER,
+    filter: [
+      'all',
+      ['==', ['get', 'class'], 'lake'],
+      ['==', ['geometry-type'], 'LineString'],
+      ['!=', ['get', 'intermittent'], 1],
+      ['any', ['has', 'name:en'], ['has', 'name']],
+    ],
+    minzoom: 4.5,
+    maxzoom: 14.5,
+    layout: {
+      visibility: showCountryOutlines && basemapMode !== 'osm' ? 'visible' : 'none',
+      'symbol-placement': 'line-center',
+      'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name'], ''],
+      'text-font': ['Open Sans Italic'],
+      'text-size': [
+        'interpolate', ['linear'], ['zoom'],
+        4.5, 9.0,
+        8.0, 10.5,
+        12.0, 11.5,
+      ],
+      'text-letter-spacing': 0.06,
+      'text-max-angle': 40,
+      'text-rotation-alignment': 'map',
+      'text-pitch-alignment': 'viewport',
+      'text-keep-upright': true,
+      'text-allow-overlap': false,
+      'text-padding': 6,
+    },
+    paint: {
+      'text-color': isDark ? '#BAE6FD' : '#2B5E82',
+      'text-halo-color': isDark ? 'rgba(10, 22, 38, 0.82)' : 'rgba(240, 247, 252, 0.90)',
+      'text-halo-width': 1.6,
+      'text-halo-blur': 0.4,
+      'text-opacity': [
+        'interpolate', ['linear'], ['zoom'],
+        4.5, 0.0,
+        5.2, 0.88,
+        13.0, 0.88,
+        14.5, 0.65,
+      ],
+    },
+  });
 
   // State / Province / Prefecture Reference Labels (OpenFreeMap `place` centroids):
   // OpenFreeMap's `admin_level=4` border lines do not carry left/right region names, so
