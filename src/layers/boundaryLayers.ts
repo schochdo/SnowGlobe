@@ -203,6 +203,71 @@ function ensureHighwayShieldImages(map: MapLibreMap): void {
 }
 
 /**
+ * Registers 2x DPI stretchable NPS-style evergreen plaque badges for National Parks:
+ * - `park-badge-dark`: deep evergreen plaque with mint border for satellite/cloudless
+ * - `park-badge-light`: soft botanical sage plaque with deep forest border for topo/OSM
+ */
+function ensureNationalParkBadgeImages(map: MapLibreMap): void {
+  if (typeof document === 'undefined') return;
+
+  const variants: Array<{ id: string; fill: string; stroke: string }> = [
+    { id: 'park-badge-dark', fill: 'rgba(20, 56, 38, 0.92)', stroke: '#6EE7B7' },
+    { id: 'park-badge-light', fill: 'rgba(236, 253, 245, 0.94)', stroke: '#166534' },
+  ];
+
+  for (const v of variants) {
+    if (map.hasImage(v.id)) continue;
+    const w = 48;
+    const h = 32;
+    const r = 8;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) continue;
+
+    const x = 2;
+    const y = 2;
+    const rw = w - 4;
+    const rh = h - 4;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + rw - r, y);
+    ctx.quadraticCurveTo(x + rw, y, x + rw, y + r);
+    ctx.lineTo(x + rw, y + rh - r);
+    ctx.quadraticCurveTo(x + rw, y + rh, x + rw - r, y + rh);
+    ctx.lineTo(x + r, y + rh);
+    ctx.quadraticCurveTo(x, y + rh, x, y + rh - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+
+    ctx.fillStyle = v.fill;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = v.stroke;
+    ctx.stroke();
+
+    map.addImage(v.id, ctx.getImageData(0, 0, w, h), {
+      pixelRatio: 2,
+      stretchX: [[12, 36]],
+      stretchY: [[10, 22]],
+      content: [8, 6, 40, 26],
+    });
+  }
+}
+
+export function buildNationalParkIconExpr(isDark: boolean): any {
+  const img = isDark ? 'park-badge-dark' : 'park-badge-light';
+  return [
+    'step', ['zoom'],
+    ['case', ['==', ['get', 'tier'], 1], img, ''],
+    6.6,
+    img,
+  ];
+}
+
+/**
  * Registers high-resolution OpenStreetMap country/state boundaries (via OpenFreeMap
  * vector tiles), optional highways, passes & gaps, curated long-distance trails,
  * flagship national park labels, and hierarchical place reference labels.
@@ -214,10 +279,13 @@ export function registerBoundaryLayers(
   showHighways: boolean = false,
   showLongTrails: boolean = false,
   unitsMetric: boolean = false,
-  showPasses: boolean = false
+  showPasses: boolean = false,
+  showNationalParks: boolean = true
 ): void {
+  ensureNationalParkBadgeImages(map);
   const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
   const visibility = showCountryOutlines ? 'visible' : 'none';
+  const parksVisibility = showNationalParks ? 'visible' : 'none';
   const highwaysVisibility = showHighways ? 'visible' : 'none';
   const passesVisibility = showPasses ? 'visible' : 'none';
   const longTrailsVisibility = showLongTrails ? 'visible' : 'none';
@@ -854,7 +922,7 @@ export function registerBoundaryLayers(
     },
   });
 
-  // Major National Parks Labels (Curated ~84 flagship parks worldwide — ON by default with Borders & Places, no boundaries)
+  // Major National Parks Labels (Curated ~84 flagship parks worldwide — independent Landmarks toggle, evergreen plaque style)
   map.addSource(SOURCE_IDS.MAJOR_NATIONAL_PARKS, {
     type: 'geojson',
     data: getStaticDataUrl('data/major_national_parks.geojson?v=20261208'),
@@ -865,42 +933,51 @@ export function registerBoundaryLayers(
     type: 'symbol',
     source: SOURCE_IDS.MAJOR_NATIONAL_PARKS,
     minzoom: 5.0,
-    maxzoom: 12.2,
+    maxzoom: 13.0,
     layout: {
-      visibility,
+      visibility: parksVisibility,
       'symbol-sort-key': ['coalesce', ['get', 'tier'], 2],
+      'icon-image': buildNationalParkIconExpr(isDark),
+      'icon-text-fit': 'both',
+      'icon-text-fit-padding': [3, 6, 3, 6],
+      'icon-padding': 8,
       'text-field': [
         'step', ['zoom'],
-        ['case', ['==', ['get', 'tier'], 1], ['upcase', ['get', 'name']], ''],
+        ['case', ['==', ['get', 'tier'], 1], ['get', 'name'], ''],
         6.6,
-        ['upcase', ['get', 'name']],
+        ['get', 'name'],
       ],
-      'text-font': ['Open Sans Semibold'],
+      'text-font': ['Open Sans Semibold Italic'],
       'text-size': [
         'interpolate', ['linear'], ['zoom'],
         5.0, 8.5,
         8.0, 9.5,
-        11.0, 10.5,
+        11.5, 10.5,
       ],
-      'text-letter-spacing': 0.14,
-      'text-max-width': 10,
+      'text-letter-spacing': 0.03,
+      'text-max-width': 13,
       'text-rotation-alignment': 'viewport',
       'text-pitch-alignment': 'viewport',
       'text-keep-upright': true,
       'text-allow-overlap': false,
-      'text-padding': 6,
+      'text-padding': 8,
     },
     paint: {
-      'text-color': isDark ? '#A7D7B8' : '#2E5A44',
-      'text-halo-color': isDark ? 'rgba(15, 23, 42, 0.80)' : 'rgba(250, 248, 243, 0.90)',
-      'text-halo-width': 1.6,
-      'text-halo-blur': 0.5,
+      'text-color': isDark ? '#F0FDF4' : '#14532D',
+      'text-halo-width': 0,
+      'icon-opacity': [
+        'interpolate', ['linear'], ['zoom'],
+        5.0, 0.0,
+        5.6, 0.94,
+        11.8, 0.94,
+        13.0, 0.0,
+      ],
       'text-opacity': [
         'interpolate', ['linear'], ['zoom'],
         5.0, 0.0,
-        5.8, 0.85,
-        11.0, 0.82,
-        12.2, 0.0,
+        5.6, 0.98,
+        11.8, 0.98,
+        13.0, 0.0,
       ],
     },
   });

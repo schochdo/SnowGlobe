@@ -140,6 +140,7 @@ import {
   SOURCE_IDS,
   registerAllVectorLayers,
   syncGeoReferenceTheme,
+  syncNationalParksLayers,
   syncHighwaysLayers,
   syncPassesLayers,
   syncLongTrailsLayers,
@@ -361,6 +362,7 @@ export default function App() {
   const [showHeritage, setShowHeritage] = useState<boolean>(false);
   const [showLookouts, setShowLookouts] = useState<boolean>(false);
   const [showCountryOutlines, setShowCountryOutlines] = useState<boolean>(true);
+  const [showNationalParks, setShowNationalParks] = useState<boolean>(true);
   const [showHighways, setShowHighways] = useState<boolean>(false);
   const [showPasses, setShowPasses] = useState<boolean>(false);
   const [showLongTrails, setShowLongTrails] = useState<boolean>(false);
@@ -2011,6 +2013,7 @@ export default function App() {
       registerAllVectorLayers(map, {
         showDownhill,
         showCountryOutlines,
+        showNationalParks,
         showHighways,
         showPasses,
         showLongTrails,
@@ -3082,6 +3085,11 @@ export default function App() {
 
   useEffect(() => {
     if (!mapRef.current || !mapLoaded) return;
+    syncNationalParksLayers(mapRef.current, showNationalParks, basemapMode);
+  }, [showNationalParks, basemapMode, mapLoaded]);
+
+  useEffect(() => {
+    if (!mapRef.current || !mapLoaded) return;
     syncHighwaysLayers(mapRef.current, showHighways, basemapMode);
   }, [showHighways, basemapMode, mapLoaded]);
 
@@ -4078,6 +4086,8 @@ export default function App() {
         onToggleLongTrails={() => setShowLongTrails((prev) => !prev)}
         showCountryOutlines={showCountryOutlines}
         onToggleCountryOutlines={() => setShowCountryOutlines((prev) => !prev)}
+        showNationalParks={showNationalParks}
+        onToggleNationalParks={() => setShowNationalParks((prev) => !prev)}
         terrainExaggeration={terrainExaggeration}
         onChangeTerrainExaggeration={handleTerrainExaggerationChange}
         terrainOverlay={terrainOverlay}

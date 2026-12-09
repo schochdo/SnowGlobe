@@ -1,7 +1,7 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { BasemapMode, SkiResort } from '../types';
 import { LAYER_IDS } from './types';
-import { buildMajorPassLabelExpr, buildPassLabelExpr } from './boundaryLayers';
+import { buildMajorPassLabelExpr, buildNationalParkIconExpr, buildPassLabelExpr } from './boundaryLayers';
 
 export interface ResortFilterSyncOptions {
   showDownhill: boolean;
@@ -115,15 +115,6 @@ export function syncGeoReferenceTheme(
       isDark ? 'rgba(15, 23, 42, 0.72)' : 'rgba(250, 248, 243, 0.85)'
     );
   }
-  if (map.getLayer(LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL)) {
-    map.setLayoutProperty(LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL, 'visibility', refVisibility);
-    map.setPaintProperty(LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL, 'text-color', isDark ? '#A7D7B8' : '#2E5A44');
-    map.setPaintProperty(
-      LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL,
-      'text-halo-color',
-      isDark ? 'rgba(15, 23, 42, 0.80)' : 'rgba(250, 248, 243, 0.90)'
-    );
-  }
   if (map.getLayer(LAYER_IDS.GEO_REFERENCE_MEGACITIES)) {
     map.setLayoutProperty(LAYER_IDS.GEO_REFERENCE_MEGACITIES, 'visibility', refVisibility);
     map.setPaintProperty(LAYER_IDS.GEO_REFERENCE_MEGACITIES, 'text-color', isDark ? '#F8FAFC' : '#334155');
@@ -169,6 +160,24 @@ export function syncGeoReferenceTheme(
   if (map.getLayer(LAYER_IDS.FIRE_LOOKOUTS_LABEL)) {
     map.setPaintProperty(LAYER_IDS.FIRE_LOOKOUTS_LABEL, 'text-color', isDark ? '#FDBA74' : '#9A3412');
     map.setPaintProperty(LAYER_IDS.FIRE_LOOKOUTS_LABEL, 'text-halo-color', isDark ? '#1C1B18' : '#FAF8F3');
+  }
+}
+
+/**
+ * Synchronizes National Parks evergreen plaque labels with visibility and basemap theme
+ */
+export function syncNationalParksLayers(
+  map: MapLibreMap,
+  showNationalParks: boolean,
+  basemapMode: BasemapMode
+): void {
+  const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
+  const vis = showNationalParks ? 'visible' : 'none';
+
+  if (map.getLayer(LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL)) {
+    map.setLayoutProperty(LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL, 'visibility', vis);
+    map.setLayoutProperty(LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL, 'icon-image', buildNationalParkIconExpr(isDark));
+    map.setPaintProperty(LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL, 'text-color', isDark ? '#F0FDF4' : '#14532D');
   }
 }
 

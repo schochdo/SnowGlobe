@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { Menu, X, Layers, Mountain, Globe, Flame, Route, Satellite, Sun, Map, Signpost, Compass, Home, ArrowLeftRight, Landmark } from 'lucide-react';
+import { Menu, X, Layers, Mountain, Globe, Flame, Route, Satellite, Sun, Map, Signpost, Compass, Home, ArrowLeftRight, Landmark, TreePine } from 'lucide-react';
 import type { BasemapMode, TerrainOverlayMode, EarthProjectionMode } from '../../types';
 
 interface BasemapMenuProps {
@@ -29,6 +29,8 @@ interface BasemapMenuProps {
   onToggleLongTrails?: () => void;
   showCountryOutlines: boolean;
   onToggleCountryOutlines: () => void;
+  showNationalParks?: boolean;
+  onToggleNationalParks?: () => void;
   terrainExaggeration: number;
   onChangeTerrainExaggeration: (val: number) => void;
   terrainOverlay: TerrainOverlayMode;
@@ -64,6 +66,8 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
   onToggleLongTrails,
   showCountryOutlines,
   onToggleCountryOutlines,
+  showNationalParks = true,
+  onToggleNationalParks,
   terrainExaggeration,
   onChangeTerrainExaggeration,
   terrainOverlay,
@@ -563,6 +567,18 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                           icon: <Mountain className="w-3.5 h-3.5 text-[#B84A39] shrink-0" />,
                           title: 'Toggle prominent mountain summits and elevations on the 3D horizon',
                         },
+                        ...(onToggleNationalParks
+                          ? [
+                              {
+                                key: 'parks',
+                                label: 'National Parks',
+                                active: showNationalParks,
+                                onClick: onToggleNationalParks,
+                                icon: <TreePine className="w-3.5 h-3.5 text-[#15803D] shrink-0" />,
+                                title: 'Toggle major national park labels worldwide',
+                              },
+                            ]
+                          : []),
                         ...(onTogglePasses
                           ? [
                               {
