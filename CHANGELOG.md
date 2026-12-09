@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Feat & Fixed
+- **Zoom In Smoothly When Double-Clicking Area Names on Map or Directory (`src/App.tsx`, `src/components/sidebar/ResortCard.tsx`)**:
+  - **What changed**: Added a unified `map.on('dblclick')` handler in `src/App.tsx` that intercepts double-clicks on ski area names/markers, peaks, passes, alpine huts, fire lookouts, UNESCO sites, national parks, cities/towns/hubs, lakes, states/provinces, seas, country border labels, and oceans—canceling MapLibre's default zoom jump and smoothly flying to calibrated zoom/pitch via `safeFlyTo()`. Fixed `ResortCard.tsx` so double-clicking a selected sidebar card zooms to the resort instead of toggling it deselected on click 2, and added `heritageLayers` to `resortLayers` in `map.on('click')` so clicking a World Heritage site does not immediately dismiss its own popup.
+
 ### Feat
 - **Added Global UNESCO World Heritage Sites Layer (`scripts/build_world_heritage.mjs`, `public/data/world_heritage.geojson`, `src/layers/types.ts`, `src/layers/poiLayers.ts`, `src/layers/index.ts`, `src/layers/layerThemeManager.ts`, `src/components/map/BasemapMenu.tsx`, `src/App.tsx`)**:
   - **Dataset (`1,271` sites, `565.0 KB`)**: Built from the official UNESCO Open Data World Heritage List (`whc001`: **989** Cultural, **240** Natural, **42** Mixed; **58** Danger-listed), spatially tiered by regional dominance (**Tier 1** `482` sites `250 km` at `z3.5+`, **Tier 2** `432` sites `75 km` at `z6.5+`, **Tier 3** `357` sites at `z9.0+`).

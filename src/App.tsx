@@ -333,6 +333,10 @@ export default function App() {
     if (typeof window === 'undefined') return true;
     return window.innerWidth >= 1024 && window.innerHeight >= 560;
   });
+  const leftDockOpenRef = useRef(leftDockOpen);
+  useEffect(() => {
+    leftDockOpenRef.current = leftDockOpen;
+  }, [leftDockOpen]);
 
   useEffect(() => {
     const handleOrientationResize = () => {
@@ -2362,6 +2366,7 @@ export default function App() {
           'global-clusters',
           ...peakLayers,
           ...hutLayers,
+          ...heritageLayers,
           ...lookoutLayers,
           ...longTrailLayers,
         ].filter((id) => map.getLayer(id));
@@ -2522,6 +2527,103 @@ export default function App() {
         // Empty canvas click
         handleDeselectResortRef.current();
         handleDeselectTrailRef.current();
+      });
+
+      // Double-click any ski area, mountain, pass, heritage site, place, water body, or country/state name to zoom in cleanly
+      map.on('dblclick', (e) => {
+        const hitBox: [maplibregl.PointLike, maplibregl.PointLike] = [
+          [e.point.x - 8, e.point.y - 8],
+          [e.point.x + 8, e.point.y + 8],
+        ];
+
+        const skiAreaLayers = [
+          'resorts-labels',
+          'resorts-outer-ring',
+          'resorts-inner-dot',
+          'resorts-heli-cat-labels',
+          'resorts-heli-cat-ring',
+          'resorts-heli-cat-dot',
+          'selected-resort-label',
+          'selected-resort-dot',
+          'selected-resort-pulse',
+          'global-unclustered-label',
+          'global-unclustered-point',
+          'global-unclustered-outer-ring',
+        ].filter((id) => map.getLayer(id));
+
+        if (skiAreaLayers.length > 0) {
+          const skiHits = map.queryRenderedFeatures(hitBox, { layers: skiAreaLayers });
+          if (skiHits.length > 0) {
+            e.preventDefault();
+            const feat = skiHits[0];
+            const id = feat.properties?.id;
+            const layerId = feat.layer?.id || '';
+            if (layerId.startsWith('global-') && feat.geometry?.type === 'Point') {
+              handleSelectGlobalResort(feat.properties, (feat.geometry as any).coordinates as [number, number]);
+            } else if (id) {
+              handleSelectResort(id);
+            }
+            return;
+          }
+        }
+
+        const geoGroups: Array<{ layers: string[]; minZoom: number; delta: number; pitch: number; useClickCoord?: boolean }> = [
+          { layers: hutLayers, minZoom: 13.2, delta: 2.0, pitch: 50 },
+          { layers: lookoutLayers, minZoom: 13.5, delta: 2.0, pitch: 56 },
+          { layers: peakLayers, minZoom: 12.8, delta: 2.0, pitch: 54 },
+          { layers: ['major-passes-labels', 'mountain-passes-labels'], minZoom: 12.6, delta: 2.0, pitch: 48 },
+          { layers: heritageLayers, minZoom: 12.2, delta: 2.0, pitch: 45 },
+          { layers: ['major-national-parks-label'], minZoom: 10.5, delta: 2.0, pitch: 40 },
+          { layers: ['geo-reference-alpine-hubs', 'geo-reference-regional-cities', 'osm-vector-place-label'], minZoom: 11.6, delta: 2.0, pitch: 32 },
+          { layers: ['geo-reference-major-cities', 'geo-reference-megacities'], minZoom: 10.2, delta: 2.0, pitch: 24 },
+          { layers: ['water-lake-labels'], minZoom: 10.8, delta: 2.0, pitch: 28, useClickCoord: true },
+          { layers: ['geo-reference-states'], minZoom: 7.2, delta: 2.0, pitch: 0 },
+          { layers: ['water-sea-labels'], minZoom: 6.0, delta: 1.8, pitch: 0 },
+          {
+            layers: [
+              'world-country-border-labels',
+              'world-country-border-labels-left',
+              'world-country-border-labels-right',
+              'world-country-border-labels-fallback-left',
+              'world-country-border-labels-fallback-right',
+            ],
+            minZoom: 6.2,
+            delta: 1.8,
+            pitch: 0,
+            useClickCoord: true,
+          },
+          { layers: ['water-ocean-labels'], minZoom: 4.2, delta: 1.5, pitch: 0 },
+        ];
+
+        const curZoom = map.getZoom();
+        for (const group of geoGroups) {
+          const activeLayers = group.layers.filter((id) => map.getLayer(id));
+          if (activeLayers.length === 0) continue;
+          const hits = map.queryRenderedFeatures(hitBox, { layers: activeLayers });
+          if (hits.length === 0) continue;
+
+          e.preventDefault();
+          const feat = hits[0];
+          const center: [number, number] =
+            !group.useClickCoord && feat.geometry?.type === 'Point' && Array.isArray((feat.geometry as any).coordinates)
+              ? ((feat.geometry as any).coordinates as [number, number])
+              : [e.lngLat.lng, e.lngLat.lat];
+          const isMob = isPhoneViewport();
+          const leftPad = isMob ? 0 : (leftDockOpenRef.current ? 404 : 20);
+          const topPad = isMob ? 0 : 60;
+          const targetZoom = Math.min(Math.max(curZoom + group.delta, group.minZoom), 15.5);
+
+          safeFlyTo(map, {
+            center,
+            zoom: targetZoom,
+            pitch: group.pitch,
+            padding: { top: topPad, bottom: 0, left: leftPad, right: 0 },
+            duration: 1400,
+            essential: true,
+          });
+          setMapPitch(group.pitch);
+          return;
+        }
       });
 
       // Unified High-Precision Interactive Pointer Cursor

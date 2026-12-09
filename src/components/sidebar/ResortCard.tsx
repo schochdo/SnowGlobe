@@ -33,8 +33,10 @@ export const ResortCard: React.FC<ResortCardProps> = ({
   return (
     <div
       data-resort-id={r.id}
-      onClick={() => {
-        if (isSelected) {
+      onClick={(e) => {
+        if (e.detail >= 2) {
+          onSelect(r.id);
+        } else if (isSelected) {
           onDeselect();
         } else {
           onSelect(r.id);
