@@ -421,4 +421,18 @@ To maintain strict editorial integrity without forcing European pistes into fake
   - *Implementation path*: PWA `manifest.json`, Service Worker (`sw.js`) with `CacheStorage` proxy for tile domains (Esri World Imagery, AWS Terrarium DEM), and a "Save Offline" action button on `MountainProfile`.
   - *Status*: Parked for future consideration (most target areas currently have active cellular coverage).
 
+---
+
+## 17. Canonical SQLite Authoring Database (`data/snowglobe.sqlite`)
+
+SnowGlobe deploys strictly client-side with zero runtime backend, so browsers load static files from `public/data/`. For reliable maintenance, SQL auditing, and non-destructive upstream refreshes, all curated tabular/point/trail reference datasets are authored and audited in a single checked-in SQLite database (`data/snowglobe.sqlite`, ~10 MB) built via Node's built-in `node:sqlite`:
+
+- **Tables (`24,041` total rows across 10 datasets)**:
+  `ski_areas` (`5,625`), `alpine_huts` (`3,639`), `mountain_passes` (`2,025`), `mountain_peaks` (`2,214`), `world_heritage_sites` (`1,271`), `fire_lookouts` (`2,145`), `water_bodies` (`77`), `national_parks` (`84`), `long_distance_trails` (`30`), and `geo_places` (`6,931`), plus `manual_overrides`, `db_meta`, and audit views (`v_dataset_summary`, `v_huts_missing_links`, `v_passes_missing_elevation`, `v_heritage_by_category`).
+- **Excluded raw geometry caches**: Per-resort OSM trail/touring slices (`public/data/trails/`, `public/data/touring/`, ~443 MB across ~5,900 JSON files) and vector polygon boundary overlays (`world_boundaries.geojson`, `de_at_border_labels.geojson`) remain external files rather than bloated into SQLite.
+- **Authoring workflow (`package.json`)**:
+  - `npm run db:import` (`scripts/db/import.mjs`) — imports `public/data/` files into `data/snowglobe.sqlite`, creates indexes/views, re-applies any `manual_overrides` rows, and checkpoints to a single file (`journal_mode = DELETE`, no `-wal`/`-shm` sidecars).
+  - `npm run db:check` (`scripts/db/check.mjs`) — verifies coordinates, non-empty names, URL schemes, and JSON geometry/arrays, plus prints link/elevation quality metrics.
+  - `npm run db:export [-- --only=<table>]` (`scripts/db/export.mjs`) — deterministically regenerates `public/data/` JSON/GeoJSON bundles and derived display labels (`label_m`, `label_ft`, `elevation_formatted_*`) from SQLite.
+
 

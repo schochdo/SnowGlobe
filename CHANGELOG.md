@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Feat
+- **Added Canonical SQLite Authoring Database (`data/snowglobe.sqlite`, `scripts/db/schema.sql`, `scripts/db/common.mjs`, `scripts/db/import.mjs`, `scripts/db/export.mjs`, `scripts/db/check.mjs`, `package.json`, `ARCHITECTURE.md`)**:
+  - **What changed**: Added a single-file `9.89 MB` SQLite authoring database (`data/snowglobe.sqlite`, `24,041` total rows across `ski_areas`, `alpine_huts`, `mountain_passes`, `mountain_peaks`, `world_heritage_sites`, `fire_lookouts`, `water_bodies`, `national_parks`, `long_distance_trails`, and `geo_places`) powered by Node's built-in `node:sqlite` (`DatabaseSync`, zero external packages). Includes a `manual_overrides` table preserved across upstream refreshes, read-only SQL audit views (`v_dataset_summary`, `v_huts_missing_links`, `v_passes_missing_elevation`, `v_heritage_by_category`), and `npm run db:import`, `npm run db:check`, and `npm run db:export [-- --only=<table>]` CLI scripts that rebuild `public/data/` and formatted labels deterministically while keeping the deployed app 100% static/client-side.
+
 ### Feat & Fixed
 - **Zoom In Smoothly When Double-Clicking Area Names on Map or Directory (`src/App.tsx`, `src/components/sidebar/ResortCard.tsx`)**:
   - **What changed**: Added a unified `map.on('dblclick')` handler in `src/App.tsx` that intercepts double-clicks on ski area names/markers, peaks, passes, alpine huts, fire lookouts, UNESCO sites, national parks, cities/towns/hubs, lakes, states/provinces, seas, country border labels, and oceans—canceling MapLibre's default zoom jump and smoothly flying to calibrated zoom/pitch via `safeFlyTo()`. Fixed `ResortCard.tsx` so double-clicking a selected sidebar card zooms to the resort instead of toggling it deselected on click 2, and added `heritageLayers` to `resortLayers` in `map.on('click')` so clicking a World Heritage site does not immediately dismiss its own popup.
