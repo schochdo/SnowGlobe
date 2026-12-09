@@ -145,6 +145,7 @@ import {
   syncLongTrailsLayers,
   syncPeakLayers,
   syncAlpineHutsLayers,
+  syncWorldHeritageLayers,
   syncLookoutLayers,
   syncTrailFilterAndVisibility,
   syncResortPointFilters,
@@ -353,6 +354,7 @@ export default function App() {
   const [showHillshade, setShowHillshade] = useState(true);
   const [showPeaks, setShowPeaks] = useState<boolean>(true);
   const [showHuts, setShowHuts] = useState<boolean>(false);
+  const [showHeritage, setShowHeritage] = useState<boolean>(false);
   const [showLookouts, setShowLookouts] = useState<boolean>(false);
   const [showCountryOutlines, setShowCountryOutlines] = useState<boolean>(true);
   const [showHighways, setShowHighways] = useState<boolean>(false);
@@ -967,6 +969,41 @@ export default function App() {
           </span>
         </div>
         ${linkHTML}
+      </div>
+    `;
+  }, []);
+
+  const buildWorldHeritagePopupHTML = useCallback((
+    name: string,
+    category: string | undefined,
+    year: number | undefined,
+    countries: string | undefined,
+    summary: string | undefined,
+    url: string | undefined,
+    danger: boolean | undefined
+  ) => {
+    const esc = (s: string) =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const cat = category === 'Natural' || category === 'Mixed' ? category : 'Cultural';
+    const catColor = cat === 'Natural' ? '#15803D' : cat === 'Mixed' ? '#B45309' : '#7C3AED';
+    const eyebrowParts = [`UNESCO ${cat} Heritage`];
+    if (year) eyebrowParts.push(String(year));
+    if (danger) eyebrowParts.push('In Danger');
+    const safeUrl = url && /^https?:\/\//i.test(url) ? url : '';
+    const safeCountries = countries ? esc(String(countries)) : '';
+    const safeSummary = summary ? esc(String(summary)) : '';
+
+    return `
+      <div style="font-family: system-ui, -apple-system, sans-serif; padding: 11px 14px 10px; min-width: 230px; max-width: 330px; background: #FAF8F3; color: #1C1B18; border-radius: 6px; position: relative; box-sizing: border-box;">
+        <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: ${catColor}; margin-bottom: 4px; padding-right: 28px;">
+          ${eyebrowParts.join(' · ')}
+        </div>
+        <div style="font-family: Georgia, serif; font-size: 14px; font-weight: 700; line-height: 1.25; color: #1C1B18; padding-right: 20px; margin-bottom: 4px; word-break: break-word;">
+          ${esc(name)}
+        </div>
+        ${safeCountries ? `<div style="font-size: 10.5px; font-weight: 600; color: #5C5852; margin-bottom: 6px;">${safeCountries}</div>` : ''}
+        ${safeSummary ? `<div style="font-size: 11px; line-height: 1.45; color: #3F3B36; padding-top: 6px; border-top: 1px solid #EAE5D9;">${safeSummary}</div>` : ''}
+        ${safeUrl ? `<div style="margin-top: 7px;"><a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="font-size: 10.5px; font-weight: 600; color: ${catColor}; text-decoration: none;">UNESCO World Heritage List ↗</a></div>` : ''}
       </div>
     `;
   }, []);
@@ -1975,6 +2012,7 @@ export default function App() {
         showLongTrails,
         showPeaks,
         showHuts,
+        showHeritage,
         showLookouts,
         unitsMetric,
         basemapMode,
@@ -2207,6 +2245,56 @@ export default function App() {
       hutLayers.forEach((layerId) => {
         if (map.getLayer(layerId)) {
           map.on('click', layerId, onHutClick);
+        }
+      });
+
+      // Click on UNESCO World Heritage site marker / label to inspect category, inscription & summary
+      const onHeritageClick = (e: any) => {
+        if (!e.features || !e.features[0]) return;
+        const feat = e.features[0];
+        const coords = (feat.geometry as any).coordinates as [number, number];
+        if (!coords) return;
+
+        if (lookoutPopupRef.current) {
+          lookoutPopupRef.current.remove();
+          lookoutPopupRef.current = null;
+        }
+
+        const p = feat.properties || {};
+        const name = p.name || 'World Heritage Site';
+        const popup = new maplibregl.Popup({
+          closeButton: true,
+          closeOnClick: false,
+          offset: [0, -10],
+          maxWidth: '340px',
+          className: 'lookout-editorial-popup',
+        })
+          .setLngLat(coords)
+          .setHTML(
+            buildWorldHeritagePopupHTML(
+              name,
+              p.category,
+              p.year ? Number(p.year) : undefined,
+              p.countries,
+              p.summary,
+              p.url,
+              p.danger === true || p.danger === 'true'
+            )
+          )
+          .addTo(map);
+
+        lookoutPopupRef.current = popup;
+      };
+
+      const heritageLayers = [
+        'world-heritage-marker-tier1',
+        'world-heritage-marker-tier2',
+        'world-heritage-marker-tier3',
+        'world-heritage-label',
+      ];
+      heritageLayers.forEach((layerId) => {
+        if (map.getLayer(layerId)) {
+          map.on('click', layerId, onHeritageClick);
         }
       });
 
@@ -2477,6 +2565,10 @@ export default function App() {
           'alpine-huts-marker-tier2',
           'alpine-huts-marker-tier3',
           'alpine-huts-label',
+          'world-heritage-marker-tier1',
+          'world-heritage-marker-tier2',
+          'world-heritage-marker-tier3',
+          'world-heritage-label',
           'long-trails-hit',
           'long-trails-lines',
           'long-trails-labels',
@@ -2871,6 +2963,11 @@ export default function App() {
     if (!mapRef.current || !mapLoaded) return;
     syncAlpineHutsLayers(mapRef.current, showHuts, unitsMetric, basemapMode);
   }, [showHuts, unitsMetric, basemapMode, mapLoaded]);
+
+  useEffect(() => {
+    if (!mapRef.current || !mapLoaded) return;
+    syncWorldHeritageLayers(mapRef.current, showHeritage, basemapMode);
+  }, [showHeritage, basemapMode, mapLoaded]);
 
   /* =========================================================================
      GEOGRAPHIC REFERENCE: BORDERS & PLACES (AUTO-CONTRAST BY BASEMAP)
@@ -3867,6 +3964,8 @@ export default function App() {
         onTogglePasses={() => setShowPasses((prev) => !prev)}
         showHuts={showHuts}
         onToggleHuts={() => setShowHuts((prev) => !prev)}
+        showHeritage={showHeritage}
+        onToggleHeritage={() => setShowHeritage((prev) => !prev)}
         showLookouts={showLookouts}
         onToggleLookouts={() => setShowLookouts((prev) => !prev)}
         showTouring={showTouring}

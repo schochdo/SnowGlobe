@@ -19,6 +19,7 @@ export const SOURCE_IDS = {
   GLOBAL_SKI_AREAS: 'global-ski-areas-source',
   MAJOR_PEAKS: 'major-peaks-source',
   ALPINE_HUTS: 'alpine-huts-source',
+  WORLD_HERITAGE: 'world-heritage-source',
   FIRE_LOOKOUTS: 'fire-lookouts-source',
   USER_LOCATION: 'user-location-source',
 } as const;
@@ -108,6 +109,12 @@ export const LAYER_IDS = {
   FIRE_LOOKOUTS_TIER1: 'fire-lookouts-marker-tier1',
   FIRE_LOOKOUTS_LABEL: 'fire-lookouts-label',
 
+  // UNESCO World Heritage Sites
+  WORLD_HERITAGE_TIER3: 'world-heritage-marker-tier3',
+  WORLD_HERITAGE_TIER2: 'world-heritage-marker-tier2',
+  WORLD_HERITAGE_TIER1: 'world-heritage-marker-tier1',
+  WORLD_HERITAGE_LABEL: 'world-heritage-label',
+
   // User GPS Location (WebGL terrain-draped)
   USER_LOCATION_HALO: 'user-location-halo',
   USER_LOCATION_DOT: 'user-location-dot',
@@ -122,6 +129,7 @@ export interface VectorLayerRegistrationOptions {
   showLongTrails?: boolean;
   showPeaks: boolean;
   showHuts?: boolean;
+  showHeritage?: boolean;
   showLookouts: boolean;
   unitsMetric: boolean;
   basemapMode: BasemapMode;

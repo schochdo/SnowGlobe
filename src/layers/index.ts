@@ -49,7 +49,8 @@ export function registerAllVectorLayers(
     options.showLookouts,
     options.unitsMetric,
     options.basemapMode,
-    options.showHuts ?? false
+    options.showHuts ?? false,
+    options.showHeritage ?? false
   );
 
   // 4b. Elevate OpenFreeMap vector labels above pistes and lifts so place/road/water text is never obscured behind trails

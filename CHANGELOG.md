@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Feat
+- **Added Global UNESCO World Heritage Sites Layer (`scripts/build_world_heritage.mjs`, `public/data/world_heritage.geojson`, `src/layers/types.ts`, `src/layers/poiLayers.ts`, `src/layers/index.ts`, `src/layers/layerThemeManager.ts`, `src/components/map/BasemapMenu.tsx`, `src/App.tsx`)**:
+  - **Dataset (`1,271` sites, `565.0 KB`)**: Built from the official UNESCO Open Data World Heritage List (`whc001`: **989** Cultural, **240** Natural, **42** Mixed; **58** Danger-listed), spatially tiered by regional dominance (**Tier 1** `482` sites `250 km` at `z3.5+`, **Tier 2** `432` sites `75 km` at `z6.5+`, **Tier 3** `357` sites at `z9.0+`).
+  - **Map Rendering, Popup & Toggle**: Rendered off by default under **Landmarks → World Heritage Sites** with category-colored markers (Natural `#15803D`, Mixed `#B45309`, Cultural `#7C3AED`), auto-contrast italic labels (`#E9D5FF` dark / `#5B21B6` light), and clickable editorial popups (`buildWorldHeritagePopupHTML`) displaying category, inscription year, Danger status, states, summary excerpt, and `UNESCO World Heritage List ↗` link.
+
+### Feat
 - **Added Editorial Italic Labels for Oceans, Major Seas & Major Lakes (`public/data/major_water_bodies.geojson`, `src/layers/types.ts`, `src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `src/components/map/BasemapMenu.tsx`)**:
   - **What changed**: Added a curated `77`-feature `public/data/major_water_bodies.geojson` dataset (`7` oceans + `70` seas, gulfs, bays, channels, and straits — filling OpenFreeMap `water_name` omissions such as Indian/Arctic/Southern Oceans, Black Sea, Caspian Sea, Red Sea, Persian Gulf, Bay of Bengal, Norwegian Sea, English Channel, and Dead Sea) alongside OpenFreeMap `water_name` (`class === 'lake'`, `LineString` medial-axis paths) for major and regional lakes (`z4.5+`). Styled in `Open Sans Italic` / `Semibold Italic` ice-blue (`#93C5FD`/`#BAE6FD`) on dark satellite/cloudless basemaps and deep steel-blue (`#2B5E82`/`#2E668C`) on topo/OSM basemaps, synced under **Borders & Places** (`WATER_LAKE_LABELS` hides automatically on `osm` basemap to avoid duplicating `osm-vector-water-label`).
 

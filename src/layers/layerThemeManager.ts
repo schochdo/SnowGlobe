@@ -370,6 +370,33 @@ export function syncAlpineHutsLayers(
 }
 
 /**
+ * Synchronizes global UNESCO World Heritage Sites with visibility and basemap theme
+ */
+export function syncWorldHeritageLayers(
+  map: MapLibreMap,
+  showHeritage: boolean,
+  basemapMode: BasemapMode
+): void {
+  const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
+  const visibility = showHeritage ? 'visible' : 'none';
+  const heritageLayers = [
+    LAYER_IDS.WORLD_HERITAGE_TIER1,
+    LAYER_IDS.WORLD_HERITAGE_TIER2,
+    LAYER_IDS.WORLD_HERITAGE_TIER3,
+    LAYER_IDS.WORLD_HERITAGE_LABEL,
+  ];
+
+  heritageLayers.forEach((layerId) => {
+    if (!map.getLayer(layerId)) return;
+    map.setLayoutProperty(layerId, 'visibility', visibility);
+    if (layerId === LAYER_IDS.WORLD_HERITAGE_LABEL) {
+      map.setPaintProperty(layerId, 'text-color', isDark ? '#E9D5FF' : '#5B21B6');
+      map.setPaintProperty(layerId, 'text-halo-color', isDark ? '#1C1B18' : '#FAF8F3');
+    }
+  });
+}
+
+/**
  * Synchronizes ski trails and lifts with active discipline filters (Downhill / Nordic / HeliCat)
  */
 export function syncTrailFilterAndVisibility(

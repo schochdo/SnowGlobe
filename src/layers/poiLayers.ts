@@ -12,11 +12,13 @@ export function registerPoiLayers(
   showLookouts: boolean,
   unitsMetric: boolean,
   basemapMode: BasemapMode,
-  showHuts: boolean = false
+  showHuts: boolean = false,
+  showHeritage: boolean = false
 ): void {
   const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
   const peakVisibility = showPeaks ? 'visible' : 'none';
   const hutVisibility = showHuts ? 'visible' : 'none';
+  const heritageVisibility = showHeritage ? 'visible' : 'none';
   const lookoutVisibility = showLookouts ? 'visible' : 'none';
 
   // 1. Major Mountain Summits Source
@@ -374,6 +376,134 @@ export function registerPoiLayers(
     },
     paint: {
       'text-color': isDark ? '#BAE6FD' : '#1E3A5F',
+      'text-halo-color': isDark ? '#1C1B18' : '#FAF8F3',
+      'text-halo-width': 2.2,
+      'text-halo-blur': 0.5,
+    },
+  });
+
+  // 4. UNESCO World Heritage Sites Source (OFF by default)
+  map.addSource(SOURCE_IDS.WORLD_HERITAGE, {
+    type: 'geojson',
+    generateId: true,
+    data: getStaticDataUrl('data/world_heritage.geojson?v=20261208'),
+  });
+
+  const heritageMarkerColor: any = [
+    'match',
+    ['get', 'category'],
+    'Natural', '#15803D',
+    'Mixed', '#B45309',
+    '#7C3AED',
+  ];
+
+  map.addLayer({
+    id: LAYER_IDS.WORLD_HERITAGE_TIER3,
+    type: 'circle',
+    source: SOURCE_IDS.WORLD_HERITAGE,
+    minzoom: 9.0,
+    filter: ['==', ['coalesce', ['get', 'tier'], 3], 3],
+    layout: {
+      visibility: heritageVisibility,
+    },
+    paint: {
+      'circle-radius': [
+        'interpolate', ['linear'], ['zoom'],
+        9.0, 2.4,
+        12.0, 3.4,
+        15.0, 4.4,
+      ],
+      'circle-color': heritageMarkerColor,
+      'circle-stroke-width': 1.5,
+      'circle-stroke-color': '#FAF8F3',
+    },
+  });
+
+  map.addLayer({
+    id: LAYER_IDS.WORLD_HERITAGE_TIER2,
+    type: 'circle',
+    source: SOURCE_IDS.WORLD_HERITAGE,
+    minzoom: 6.5,
+    filter: ['==', ['coalesce', ['get', 'tier'], 3], 2],
+    layout: {
+      visibility: heritageVisibility,
+    },
+    paint: {
+      'circle-radius': [
+        'interpolate', ['linear'], ['zoom'],
+        6.5, 2.4,
+        10.0, 3.4,
+        14.0, 4.6,
+      ],
+      'circle-color': heritageMarkerColor,
+      'circle-stroke-width': 1.5,
+      'circle-stroke-color': '#FAF8F3',
+    },
+  });
+
+  map.addLayer({
+    id: LAYER_IDS.WORLD_HERITAGE_TIER1,
+    type: 'circle',
+    source: SOURCE_IDS.WORLD_HERITAGE,
+    minzoom: 3.5,
+    filter: ['==', ['coalesce', ['get', 'tier'], 3], 1],
+    layout: {
+      visibility: heritageVisibility,
+    },
+    paint: {
+      'circle-radius': [
+        'interpolate', ['linear'], ['zoom'],
+        3.5, 2.6,
+        8.0, 3.6,
+        13.0, 4.8,
+      ],
+      'circle-color': heritageMarkerColor,
+      'circle-stroke-width': 1.5,
+      'circle-stroke-color': '#FAF8F3',
+    },
+  });
+
+  map.addLayer({
+    id: LAYER_IDS.WORLD_HERITAGE_LABEL,
+    type: 'symbol',
+    source: SOURCE_IDS.WORLD_HERITAGE,
+    minzoom: 3.5,
+    layout: {
+      visibility: heritageVisibility,
+      'symbol-z-order': 'viewport-y',
+      'symbol-sort-key': ['-', 1000, ['coalesce', ['get', 'sort_key'], 0]],
+      'text-field': [
+        'step', ['zoom'],
+        ['case', ['==', ['coalesce', ['get', 'tier'], 3], 1], ['get', 'name'], ''],
+        6.5,
+        ['case', ['<=', ['coalesce', ['get', 'tier'], 3], 2], ['get', 'name'], ''],
+        9.0,
+        ['get', 'name'],
+      ],
+      'text-font': ['Open Sans Semibold Italic'],
+      'text-size': [
+        'interpolate', ['linear'], ['zoom'],
+        3.5, 8.5,
+        7.0, 10.0,
+        11.0, 11.5,
+      ],
+      'text-max-width': 18,
+      'text-offset': [0, -1.1],
+      'text-anchor': 'bottom',
+      'text-letter-spacing': 0.02,
+      'text-keep-upright': true,
+      'text-pitch-alignment': 'viewport',
+      'text-rotation-alignment': 'viewport',
+      'text-padding': [
+        'interpolate', ['linear'], ['zoom'],
+        3.5, 10,
+        8.0, 6,
+        12.0, 4,
+      ],
+      'text-optional': true,
+    },
+    paint: {
+      'text-color': isDark ? '#E9D5FF' : '#5B21B6',
       'text-halo-color': isDark ? '#1C1B18' : '#FAF8F3',
       'text-halo-width': 2.2,
       'text-halo-blur': 0.5,

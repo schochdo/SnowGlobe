@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { Menu, X, Layers, Mountain, Globe, Flame, Route, Satellite, Sun, Map, Signpost, Compass, Home, ArrowLeftRight } from 'lucide-react';
+import { Menu, X, Layers, Mountain, Globe, Flame, Route, Satellite, Sun, Map, Signpost, Compass, Home, ArrowLeftRight, Landmark } from 'lucide-react';
 import type { BasemapMode, TerrainOverlayMode, EarthProjectionMode } from '../../types';
 
 interface BasemapMenuProps {
@@ -17,6 +17,8 @@ interface BasemapMenuProps {
   onTogglePasses?: () => void;
   showHuts?: boolean;
   onToggleHuts?: () => void;
+  showHeritage?: boolean;
+  onToggleHeritage?: () => void;
   showLookouts?: boolean;
   onToggleLookouts?: () => void;
   showTouring?: boolean;
@@ -50,6 +52,8 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
   onTogglePasses,
   showHuts = false,
   onToggleHuts,
+  showHeritage = false,
+  onToggleHeritage,
   showLookouts = false,
   onToggleLookouts,
   showTouring = false,
@@ -216,7 +220,7 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                 >
                   <Layers className="w-3.5 h-3.5" />
                   <span>Layers</span>
-                  {(showPasses || showHuts || showLookouts || showTouring || showHighways || showLongTrails || terrainOverlay !== 'none') && (
+                  {(showPasses || showHuts || showHeritage || showLookouts || showTouring || showHighways || showLongTrails || terrainOverlay !== 'none') && (
                     <span className="w-1.5 h-1.5 rounded-full bg-[#D96B27]" />
                   )}
                 </button>
@@ -580,6 +584,18 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                                 onClick: onToggleHuts,
                                 icon: <Home className="w-3.5 h-3.5 text-[#2B5B84] shrink-0" />,
                                 title: 'Toggle major alpine huts & mountain refuges worldwide (Alps, Norway, Sweden, NH, CO, Canada, Japan, NZ)',
+                              },
+                            ]
+                          : []),
+                        ...(onToggleHeritage
+                          ? [
+                              {
+                                key: 'heritage',
+                                label: 'World Heritage Sites',
+                                active: showHeritage,
+                                onClick: onToggleHeritage,
+                                icon: <Landmark className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />,
+                                title: 'Toggle UNESCO World Heritage Sites worldwide (Cultural, Natural & Mixed)',
                               },
                             ]
                           : []),
