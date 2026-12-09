@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Preserved Camera Altitude When Panning or Zooming Toward the Poles (`src/camera/cameraUtils.ts`, `src/camera/useKeyboardFlight.ts`, `src/App.tsx`)**:
+  - **What was wrong**: Because MapLibre defines `zoom` in Web Mercator scale (where camera distance scales with $\cos(\text{lat}) / 2^{\text{zoom}}$) and skips its built-in latitude zoom adjustment whenever `options.zoom` is passed explicitly to `map.jumpTo()`, keyboard cruising north/south held Mercator `zoom` fixed while $\cos(\text{lat})$ shrank up to ~9× near `±85°`—causing the camera to dive down toward the polar surface. Hardcoded `1.0` / `1.2` min-zoom clamps (`Z`/`X`, `Q`/`E`, Safari pinch, and `handleZoomOut`) also ignored `VerticalPerspectiveTransform`'s negative polar floor (`minZoom + log2(cos(lat))`).
+  - **The fix**: Added `planetScaleAtLat()`, `getLatitudeZoomAdjustment()` (`log2(cos(toLat) / cos(fromLat))`), and `getMinZoomAtLatitude()` in `src/camera/cameraUtils.ts`, applied exact latitude zoom compensation and latitude-invariant physical speed scaling (`curCosLat / cos(39°)`) in `useKeyboardFlight.ts`, gated `Q`/`E` terrain elevation vs. orbital zoom on `curEqZoom >= 7`, and updated zoom-out/pinch floors in `useKeyboardFlight.ts` and `src/App.tsx`.
+
 ### Changed
 - **Separated National Parks Into Independent Landmarks Layer With High-Contrast Evergreen Plaques (`src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `src/layers/types.ts`, `src/layers/index.ts`, `src/components/map/BasemapMenu.tsx`, `src/App.tsx`)**:
   - **What was wrong**: `MAJOR_NATIONAL_PARKS_LABEL` was bundled under `Borders & Places` (`showCountryOutlines`) and styled in uppercase `Open Sans Semibold` with pastel `#A7D7B8` fill + a blurred dark halo, making park labels look like megacity labels and wash out over bright glaciers and mixed forest/rock (e.g., `WRANGELL-ST. ELIAS NP`).

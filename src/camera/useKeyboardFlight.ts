@@ -8,11 +8,15 @@ import {
   isInputElementFocused,
   computeGeographicDisplacement,
   sampleTerrainObstacle,
+  planetScaleAtLat,
+  getLatitudeZoomAdjustment,
+  getMinZoomAtLatitude,
 } from './cameraUtils';
 import { cameraStateMachine } from './cameraStateMachine';
 
 const INPUT_SMOOTH_RATE = 28.0; // ~35ms overdamped time constant (zero overshoot, crisp response)
 const RESIDUAL_EPSILON = 0.008;
+const REF_COS_LAT = Math.cos((39 * Math.PI) / 180);
 
 /**
  * 60 FPS Keyboard Camera Flight Hook
@@ -430,6 +434,8 @@ export function useKeyboardFlight({
       let nextElevation: number | undefined = hasTerrain
         ? (heldElevation ?? map.getCenterElevation?.() ?? 0)
         : undefined;
+      const curCosLat = planetScaleAtLat(curCenter.lat);
+      const curEqZoom = nextZoom - Math.log2(curCosLat);
 
       // 1. BEARING ROTATION (A / D)
       if (smoothed.bearing !== 0) {
@@ -449,20 +455,25 @@ export function useKeyboardFlight({
       if (smoothed.zoom !== 0) {
         const zoomSpeed = rotSprintMult * CAMERA_CONSTANTS.ZOOM_SPEED_PER_SEC;
         const zoomDelta = smoothed.zoom * zoomSpeed * dt;
-        nextZoom = Math.max(1.0, Math.min(20.5, nextZoom + zoomDelta));
+        const minZoomNow = getMinZoomAtLatitude(map, nextCenterLat, 1.0);
+        nextZoom = Math.max(minZoomNow, Math.min(20.5, nextZoom + zoomDelta));
       }
 
       // 4. VERTICAL HELICOPTER ELEVATOR (Q / E or PageDown / PageUp)
-      // In regional/mountain views (z >= 7), shifting centerElevation while holding (center, zoom,
+      // In regional/mountain views (curEqZoom >= 7), shifting centerElevation while holding (center, zoom,
       // bearing, pitch) translates the 3D camera eye purely vertically. At continental/orbital
-      // globe views (z < 7), zoom smoothly instead.
+      // globe views (curEqZoom < 7), zoom smoothly instead.
       if (smoothed.altitude !== 0) {
-        if (hasTerrain && nextZoom >= 7 && nextElevation !== undefined) {
+        if (hasTerrain && curEqZoom >= 7 && nextElevation !== undefined) {
           const curCamLngLat = tr?.getCameraLngLat?.() || curCenter;
           const curCamAlt = tr?.getCameraAltitude?.();
           const groundUnderCam = map.queryTerrainElevation(curCamLngLat) ?? 0;
           const vertSpeedMps =
-            CAMERA_CONSTANTS.BASE_SPEED_MPS * 0.75 * Math.pow(2, 14 - nextZoom) * panSprintMult;
+            CAMERA_CONSTANTS.BASE_SPEED_MPS *
+            0.75 *
+            Math.pow(2, 14 - nextZoom) *
+            (curCosLat / REF_COS_LAT) *
+            panSprintMult;
           let deltaAltMeters = smoothed.altitude * vertSpeedMps * dt;
 
           if (deltaAltMeters > 0) {
@@ -480,14 +491,19 @@ export function useKeyboardFlight({
           nextElevation += deltaAltMeters;
         } else {
           const altSpeed = panSprintMult * CAMERA_CONSTANTS.ALTITUDE_SPEED_PER_SEC;
-          nextZoom = Math.max(1.0, Math.min(20.5, nextZoom - smoothed.altitude * altSpeed * dt));
+          const minZoomNow = getMinZoomAtLatitude(map, nextCenterLat, 1.0);
+          nextZoom = Math.max(minZoomNow, Math.min(20.5, nextZoom - smoothed.altitude * altSpeed * dt));
           nextPitch = Math.min(nextPitch, clampPitch(nextPitch, nextZoom));
         }
       }
 
       // 5. HORIZONTAL GROUND CRUISING (Arrow Keys)
       if (hasHorizontalMotion) {
-        const speedMps = CAMERA_CONSTANTS.BASE_SPEED_MPS * Math.pow(2, 14 - nextZoom) * panSprintMult;
+        const speedMps =
+          CAMERA_CONSTANTS.BASE_SPEED_MPS *
+          Math.pow(2, 14 - nextZoom) *
+          (curCosLat / REF_COS_LAT) *
+          panSprintMult;
         const { nextLat, nextLng } = computeGeographicDisplacement(
           { lng: nextCenterLng, lat: nextCenterLat },
           nextBearing,
@@ -496,16 +512,22 @@ export function useKeyboardFlight({
           speedMps,
           dt
         );
+        const latZoomAdj = getLatitudeZoomAdjustment(curCenter.lat, nextLat);
         nextCenterLng = nextLng;
         nextCenterLat = nextLat;
+        nextZoom = Math.max(
+          getMinZoomAtLatitude(map, nextCenterLat, 1.0),
+          Math.min(20.5, nextZoom + latZoomAdj)
+        );
       }
 
       // 6. UNIFIED 3D CAMERA-EYE OBSTACLE CLEARANCE (Panning + A/D Orbital Swing + W Pitch + Z/X Zoom)
       // Only intervenes when the camera eye comes within MIN_CAMERA_CLEARANCE_METERS (25 m) of terrain;
       // at high altitude (e.g. 10,000+ ft AGL), totalClimb === 0 so altitude stays rock-steady.
+      const nextEqZoom = nextZoom - Math.log2(planetScaleAtLat(nextCenterLat));
       if (
         hasTerrain &&
-        nextZoom >= 7 &&
+        nextEqZoom >= 7 &&
         nextElevation !== undefined &&
         (hasHorizontalMotion || smoothed.bearing !== 0 || smoothed.pitch !== 0 || smoothed.zoom !== 0)
       ) {

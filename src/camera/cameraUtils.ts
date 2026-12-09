@@ -2,6 +2,24 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import { CAMERA_CONSTANTS } from './types';
 
 export const DEFAULT_NORTH_AMERICA_CENTER: [number, number] = [-105.55, 39.0];
+export const MAX_VALID_LAT = 85.051129;
+
+export function planetScaleAtLat(latDeg: number): number {
+  return Math.cos((Math.min(Math.abs(latDeg), MAX_VALID_LAT) * Math.PI) / 180);
+}
+
+export function getLatitudeZoomAdjustment(fromLatDeg: number, toLatDeg: number): number {
+  return Math.log2(planetScaleAtLat(toLatDeg) / planetScaleAtLat(fromLatDeg));
+}
+
+export function getMinZoomAtLatitude(
+  map: MapLibreMap,
+  latDeg: number,
+  baseMinZoom: number = 1.0
+): number {
+  const isGlobe = (map as any).getProjection?.()?.type === 'globe';
+  return isGlobe ? baseMinZoom + Math.log2(planetScaleAtLat(latDeg)) : baseMinZoom;
+}
 
 /**
  * Normalizes bearing in degrees to [0, 360)

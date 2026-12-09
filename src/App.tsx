@@ -78,6 +78,7 @@ import {
   clampPitch,
   normalizeBearing,
   jumpToPreservingFrozenElevation,
+  getMinZoomAtLatitude,
   DEFAULT_NORTH_AMERICA_CENTER,
   useKeyboardFlight,
 } from './camera';
@@ -1743,7 +1744,8 @@ export default function App() {
       // 2. Continuous pinch to zoom
       if (typeof e.scale === 'number' && e.scale > 0 && isFinite(e.scale)) {
         const nextZoom = gestureStartZoom + Math.log2(e.scale);
-        const clampedZoom = Math.max(1.2, Math.min(20.5, nextZoom));
+        const minZoomNow = getMinZoomAtLatitude(map, map.getCenter().lat, 1.2);
+        const clampedZoom = Math.max(minZoomNow, Math.min(20.5, nextZoom));
         gestureJump.zoom = clampedZoom;
         const curPitch = map.getPitch();
         const maxPitchForZoom = clampPitch(curPitch, clampedZoom);
@@ -3237,7 +3239,8 @@ export default function App() {
       cameraStateMachine.cancelProgrammaticFlight(mapRef.current);
     }
     const cur = mapRef.current.getZoom();
-    safeEaseTo(mapRef.current, { zoom: Math.max(1.0, cur - 1), duration: 250, freezeElevation: true });
+    const minZoomNow = getMinZoomAtLatitude(mapRef.current, mapRef.current.getCenter().lat, 1.0);
+    safeEaseTo(mapRef.current, { zoom: Math.max(minZoomNow, cur - 1), duration: 250, freezeElevation: true });
   }, []);
 
   const handleLocateUser = useCallback(() => {
