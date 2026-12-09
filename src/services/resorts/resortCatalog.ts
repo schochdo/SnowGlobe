@@ -102,6 +102,7 @@ export async function fetchGlobalSkiAreas(): Promise<GlobalSkiAreasResult> {
     if (classified.category === 'downhill') dhTotal++;
     else if (classified.category === 'nordic') nordTotal++;
     else if (classified.category === 'heli_cat') heliCatTotal++;
+    if (classified.category === 'downhill' && (p.nordic_km || 0) >= 15) nordTotal++;
 
     const rawPassNets = (p.pass_networks && p.pass_networks.length > 0 ? p.pass_networks : ['Independent']) as PassNetwork[];
     const passNets = rawPassNets.length > 1 && rawPassNets.includes('Independent')
@@ -137,6 +138,7 @@ export async function fetchGlobalSkiAreas(): Promise<GlobalSkiAreasResult> {
         website: cleanSite,
         trail_km: p.trail_km || null,
         trail_mi: p.trail_mi || null,
+        nordic_km: p.nordic_km ?? null,
         pass_networks: passNets,
         primary_pass: primaryPass,
         pass_color: passColor,
@@ -174,6 +176,7 @@ export async function fetchGlobalSkiAreas(): Promise<GlobalSkiAreasResult> {
       run_count: props.run_count || null,
       trail_km: props.trail_km || null,
       trail_mi: props.trail_mi || null,
+      nordic_km: props.nordic_km ?? null,
       avg_snowfall_in: props.avg_snowfall_in || null,
     };
   });

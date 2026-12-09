@@ -46,6 +46,7 @@ function exportSkiAreas(db) {
     if (r.run_count != null) props.run_count = r.run_count;
     if (r.trail_km != null) props.trail_km = r.trail_km;
     if (r.trail_mi != null) props.trail_mi = r.trail_mi;
+    if (r.nordic_km != null) props.nordic_km = r.nordic_km;
     if (r.curated_id != null) props.curated_id = r.curated_id;
     if (r.is_flagship) props.is_flagship = true;
     if (r.equiv_size_acres != null) props.equiv_size_acres = r.equiv_size_acres;

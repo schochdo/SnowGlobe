@@ -1274,8 +1274,9 @@ export default function App() {
           if (pt && pt[1] >= south - 0.12 && pt[1] <= north + 0.12 && pt[0] >= west - 0.12 && pt[0] <= east + 0.12) {
             if (f.properties?.id) {
               const cat = f.properties?.category || 'downhill';
+              const hasNordic = (f.properties?.nordic_km || 0) >= 15;
               if (cat === 'nordic' && !showNordic) continue;
-              if (cat === 'downhill' && !showDownhill) continue;
+              if (cat === 'downhill' && !showDownhill && !(showNordic && hasNordic)) continue;
               if (cat === 'heli_cat' && !showHeliCat) continue;
               if (cat === 'touring' && !showTouring) continue;
               fetchResortStaticTrails(f.properties.id, cat);

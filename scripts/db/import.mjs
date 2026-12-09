@@ -35,13 +35,13 @@ function importSkiAreas(db) {
       id, name, country, region, lng, lat, category, status, is_closed, is_private,
       archetype, infrastructure, vertical_ft, summit_elev_ft, base_elev_ft, skiable_acres,
       pass_networks_json, primary_pass, pass_color, summary, website, lift_count, run_count,
-      avg_snowfall_in, default_bearing, trail_km, trail_mi, curated_id, is_flagship,
+      avg_snowfall_in, default_bearing, trail_km, trail_mi, nordic_km, curated_id, is_flagship,
       equiv_size_acres, merged_curated_only, operation_type, tenure_acres
     ) VALUES (
       ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
       ?, ?, ?, ?, ?, ?,
       ?, ?, ?, ?, ?, ?, ?,
-      ?, ?, ?, ?, ?, ?,
+      ?, ?, ?, ?, ?, ?, ?,
       ?, ?, ?, ?
     )
   `);
@@ -80,6 +80,7 @@ function importSkiAreas(db) {
       p.default_bearing ?? null,
       p.trail_km ?? null,
       p.trail_mi ?? null,
+      p.nordic_km ?? null,
       p.curated_id ?? null,
       p.is_flagship ? 1 : 0,
       p.equiv_size_acres ?? null,

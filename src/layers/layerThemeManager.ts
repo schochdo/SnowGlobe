@@ -634,16 +634,24 @@ export function syncResortPointFilters(
     nordicConditions.push(['>=', ['coalesce', ['get', 'trail_km'], 0], effectiveMinNordicKm]);
   }
 
+  const dualNordicMatch: any = showNordic
+    ? ['all', ['==', ['get', 'category'], 'downhill'], ['>=', ['coalesce', ['get', 'nordic_km'], 0], Math.max(15, effectiveMinNordicKm)]]
+    : false;
+
   const filterExpr: any[] = [
-    'all',
-    ['in', ['get', 'category'], ['literal', allowedCats]],
+    'any',
+    dualNordicMatch,
     [
-      'case',
-      ['==', ['get', 'category'], 'downhill'],
-      downhillConditions,
-      ['==', ['get', 'category'], 'nordic'],
-      nordicConditions,
-      true,
+      'all',
+      ['in', ['get', 'category'], ['literal', allowedCats]],
+      [
+        'case',
+        ['==', ['get', 'category'], 'downhill'],
+        downhillConditions,
+        ['==', ['get', 'category'], 'nordic'],
+        nordicConditions,
+        true,
+      ],
     ],
   ];
 

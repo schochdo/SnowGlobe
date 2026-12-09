@@ -29,7 +29,12 @@ export function filterResortCatalog(
   const list = resorts.filter((r) => {
     if (r.is_closed) return false;
     const cat = r.category || 'downhill';
-    if (cat === 'downhill' && !showDownhill) return false;
+    const isDualNordicMatch =
+      cat === 'downhill' &&
+      !showDownhill &&
+      showNordic &&
+      (r.nordic_km || 0) >= Math.max(15, effectiveMinNordicKm);
+    if (cat === 'downhill' && !showDownhill && !isDualNordicMatch) return false;
     if (cat === 'nordic' && !showNordic) return false;
     if (cat === 'heli_cat' && !showHeliCat) return false;
     if (cat === 'touring' && !showTouring) return false;
@@ -37,8 +42,8 @@ export function filterResortCatalog(
     const passMatch = r.pass_networks ? r.pass_networks.some((p) => selectedPasses.includes(p)) : true;
     if (!passMatch) return false;
 
-    // Downhill alpine resorts filtered by vertical drop and equivalent domain size (acres or piste km * 10)
-    if (cat === 'downhill') {
+    // Downhill alpine resorts filtered by vertical drop and equivalent domain size (unless matched via Nordic dual-activity filter)
+    if (cat === 'downhill' && !isDualNordicMatch) {
       if (effectiveMinVerticalFt > 0 && (r.vertical_drop_ft === null || r.vertical_drop_ft === undefined || r.vertical_drop_ft < effectiveMinVerticalFt)) return false;
       if (effectiveMinAcreage > 0) {
         const equivSize = getEquivalentResortSize(r);
@@ -143,13 +148,18 @@ export function syncDynamicMapSources(
     const filteredFeatures = allGlobalFeatures.filter((f) => {
       const p = f.properties;
       const cat = p.category || 'downhill';
-      if (!allowedCats.has(cat)) return false;
+      const isDualNordicMatch =
+        cat === 'downhill' &&
+        !showDownhill &&
+        showNordic &&
+        (p.nordic_km || 0) >= Math.max(15, effectiveMinNordicKm);
+      if (!allowedCats.has(cat) && !isDualNordicMatch) return false;
 
       const passes: PassNetwork[] = p.pass_networks && p.pass_networks.length > 0 ? p.pass_networks : ['Independent'];
       const passMatch = passes.some((pn) => selectedPasses.includes(pn));
       if (!passMatch) return false;
 
-      if (cat === 'downhill') {
+      if (cat === 'downhill' && !isDualNordicMatch) {
         const vert = p.vertical_ft || p.vertical_drop_ft || 0;
         if (effectiveMinVerticalFt > 0 && vert < effectiveMinVerticalFt) return false;
         if (effectiveMinAcreage > 0) {

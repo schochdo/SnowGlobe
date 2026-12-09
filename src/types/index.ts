@@ -78,6 +78,7 @@ export interface SkiResort {
   website?: string;
   trail_km?: number | null;
   trail_mi?: number | null;
+  nordic_km?: number | null;
   avg_snowfall_in?: number | null;
 }
 

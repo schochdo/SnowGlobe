@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS ski_areas (
   default_bearing REAL,
   trail_km REAL,
   trail_mi REAL,
+  nordic_km REAL,
   curated_id TEXT,
   is_flagship INTEGER DEFAULT 0,
   equiv_size_acres REAL,
