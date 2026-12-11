@@ -140,6 +140,11 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
           </div>
           <h3 className="font-serif font-bold text-base text-stone-900 tracking-tight leading-snug line-clamp-2">
             {trail.name}
+            {isLift && trail.occupancy && (
+              <span className="font-sans font-normal text-xs text-stone-500 ml-1.5">
+                · {trail.occupancy}-person
+              </span>
+            )}
           </h3>
           {trail.romaji && (
             <div className="text-[11px] italic text-stone-500 leading-tight">
@@ -257,11 +262,13 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
                   <span className="font-semibold">{Number(trail.capacity).toLocaleString()}/hr</span>
                 </div>
               )}
-              <div>
-                <span className="font-semibold capitalize">
-                  {trail.occupancy ? `${trail.occupancy}-person` : (trail.aerialway?.replace(/_/g, ' ') || 'Lift')}
-                </span>
-              </div>
+              {!trail.occupancy && (
+                <div>
+                  <span className="font-semibold capitalize">
+                    {trail.aerialway?.replace(/_/g, ' ') || 'Lift'}
+                  </span>
+                </div>
+              )}
             </>
           )}
         </div>
