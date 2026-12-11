@@ -421,9 +421,9 @@ export function registerBoundaryLayers(
   });
 
   // Transparent horizontal spacer image keeps fragmented OSM border segments from packing
-  // repeating country labels closer than ~220 px along the line without changing vertical collision box.
+  // repeating country labels back-to-back without making the label too wide for curved borders.
   if (!map.hasImage('border-h-spacer')) {
-    map.addImage('border-h-spacer', { width: 56, height: 1, data: new Uint8Array(56 * 4) }, { pixelRatio: 1 });
+    map.addImage('border-h-spacer', { width: 24, height: 1, data: new Uint8Array(24 * 4) }, { pixelRatio: 1 });
   }
 
   // Flip-invariant Left/Right Country Border Labels:
@@ -459,13 +459,13 @@ export function registerBoundaryLayers(
         'symbol-placement': 'line',
         'symbol-spacing': [
           'interpolate', ['linear'], ['zoom'],
-          6.5, 520,
-          9.5, 760,
-          12, 1100,
-          14, 1500,
+          6.5, 340,
+          9.5, 440,
+          12, 560,
+          14, 720,
         ],
         'symbol-sort-key': 0.5,
-        'symbol-avoid-edges': true,
+        'symbol-avoid-edges': false,
         'text-field': [
           'format',
           ['image', 'border-h-spacer'],
@@ -481,7 +481,7 @@ export function registerBoundaryLayers(
         ],
         'text-letter-spacing': 0.24,
         'text-offset': [0, side.offsetY],
-        'text-max-angle': 58,
+        'text-max-angle': 65,
         'text-rotation-alignment': 'map',
         'text-pitch-alignment': 'map',
         'text-keep-upright': true,
@@ -540,12 +540,12 @@ export function registerBoundaryLayers(
         'symbol-placement': 'line',
         'symbol-spacing': [
           'interpolate', ['linear'], ['zoom'],
-          6.5, 520,
-          9.5, 760,
-          12, 1100,
+          6.5, 340,
+          9.5, 440,
+          12, 560,
         ],
         'symbol-sort-key': 0.7,
-        'symbol-avoid-edges': true,
+        'symbol-avoid-edges': false,
         'text-field': [
           'format',
           ['image', 'border-h-spacer'],
@@ -561,7 +561,7 @@ export function registerBoundaryLayers(
         ],
         'text-letter-spacing': 0.24,
         'text-offset': [0, side.offsetY],
-        'text-max-angle': 58,
+        'text-max-angle': 65,
         'text-rotation-alignment': 'map',
         'text-pitch-alignment': 'map',
         'text-keep-upright': true,

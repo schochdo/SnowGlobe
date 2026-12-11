@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Balanced Country Border Label Spacing & Curved-Border Placement (`src/layers/boundaryLayers.ts`)**:
+  - **What was wrong**: `border-h-spacer` (`56×1 px` on both sides = `112 px` extra width), `symbol-spacing` (`520 → 1500 px`), and `symbol-avoid-edges: true` made border labels too wide to fit on winding river/ridge borders (such as Germany–France near Karlsruhe / Rhineland-Palatinate) and wider than mobile viewports, causing labels to disappear completely.
+  - **The fix**: Reduced `border-h-spacer` to `24×1 px`, calibrated `symbol-spacing` to `340 → 440 → 560 → 720 px`, raised `text-max-angle` from `58` to `65`, and disabled `symbol-avoid-edges` so country border labels appear reliably on mobile and curved borders without clustering.
+
 ### Changed
 - **Lazy-Loaded Off-By-Default GeoJSON Layers & Swept Hut/Ski Links (`src/layers/lazySources.ts`, `src/layers/poiLayers.ts`, `src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `scripts/audit_links_db.mjs`, `data/snowglobe.sqlite`)**:
   - **Lazy loading**: Alpine Huts, World Heritage, Passes, Fire Lookouts, and Long-Distance Trails sources now start as empty `FeatureCollection`s and download (~6.9 MB total) only the first time their toggle is switched on.
