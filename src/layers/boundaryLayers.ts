@@ -762,10 +762,10 @@ export function registerBoundaryLayers(
       'text-halo-blur': 0.5,
       'text-opacity': [
         'interpolate', ['linear'], ['zoom'],
-        4.5, 0.0,
-        5.5, 0.70,
-        9.0, 0.65,
-        10.5, 0.0,
+        4.2, 0.0,
+        5.2, 0.92,
+        8.5, 0.88,
+        10.2, 0.0,
       ],
     },
   });

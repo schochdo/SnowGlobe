@@ -1,6 +1,10 @@
 ## [Unreleased]
 
 ### Fixed
+- **Boosted State/Province/Prefecture Label Prominence When Zoomed Out (`src/layers/boundaryLayers.ts`)**:
+  - Raised `WORLD_STATE_LABELS` `text-opacity` from `0.70` to `0.92` (`z5.2–8.5`, fading out by `z10.2`) so state, province, and prefecture names read clearly above city labels at regional/continental zoom.
+
+### Fixed
 - **Aligned Ocean Labels to Globe Surface & Raised Lake Label `minzoom` (`src/layers/boundaryLayers.ts`)**:
   - Switched `WATER_OCEAN_LABELS` from `viewport` to `map` rotation/pitch alignment so ocean labels sit flat on the 3D globe surface instead of hanging off the limb.
   - Raised `WATER_LAKE_LABELS` `minzoom` from `4.5` to `9.5` so small/medium mountain lakes (such as Kurobe Lake) stay hidden at regional scale.
