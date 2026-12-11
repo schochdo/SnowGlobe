@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Prevented Stale `selectedResort` Region Label in Minimap Pill (`src/components/map/RegionalLocator.tsx`)**:
+  - **What was wrong**: `triggerLabel` unconditionally preferred `selectedResort.region`, so panning away from a selected resort (e.g. from Durham to Cortina d'Ampezzo) left the minimap pill stuck on the old resort's region.
+  - **The fix**: Gated `selectedResort.region` / `selectedResort.country` on `haversineDistanceKm(mapCenter, selectedResort) <= 150`, falling back to `activeRegionContext` whenever the camera pans away.
+
 ### Removed
 - **Removed `Janvry - Janvoriaz` Novelty Event From `public/data/global_ski_areas.json`**:
   - Removed the village winter animation event (`janvry.fr/animations/janvoriaz/`, `0` acres, `null` vertical) outside Paris (`5,839 → 5,838` areas).

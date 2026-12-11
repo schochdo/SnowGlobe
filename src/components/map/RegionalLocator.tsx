@@ -3,6 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import { Compass, X } from 'lucide-react';
 import type { SkiResort } from '../../types';
 import { formatCoords } from '../../utils/formatters';
+import { haversineDistanceKm } from '../../utils/geometry';
 
 interface RegionalLocatorProps {
   locatorOpen: boolean;
@@ -105,13 +106,18 @@ export const RegionalLocator: React.FC<RegionalLocatorProps> = ({
     };
   }, [mapCenter, resorts]);
 
+  const isSelectedResortNearCenter = useMemo(() => {
+    if (!selectedResort) return false;
+    return haversineDistanceKm(mapCenter[1], mapCenter[0], selectedResort.lat, selectedResort.lng) <= 150;
+  }, [selectedResort, mapCenter]);
+
   const triggerLabel = useMemo(() => {
-    if (selectedResort?.region) return selectedResort.region;
+    if (isSelectedResortNearCenter && selectedResort?.region) return selectedResort.region;
     if (activeRegionContext.region) return activeRegionContext.region;
-    if (selectedResort?.country) return selectedResort.country;
+    if (isSelectedResortNearCenter && selectedResort?.country) return selectedResort.country;
     if (activeRegionContext.country) return activeRegionContext.country;
     return 'World Overview';
-  }, [selectedResort, activeRegionContext]);
+  }, [isSelectedResortNearCenter, selectedResort, activeRegionContext]);
 
   const telemetryLocationString = useMemo(() => {
     if (selectedResort) {
