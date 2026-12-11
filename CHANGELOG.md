@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Backfilled & Audited All Alpine Hut Elevations Against `z12` Terrarium DEM (`scripts/audit_hut_elevations_dem.mjs`, `public/data/alpine_huts.geojson`)**:
+  - **What was wrong**: `1,564` huts lacked stored elevations (falling back to coarse runtime `queryTerrainElevation()`), and `23` huts had upstream OSM `ele` tags differing from the DEM by `> 400 m`.
+  - **The fix**: Added `scripts/audit_hut_elevations_dem.mjs` to sample `z12` Terrarium DEM tiles across all `4,453` huts (`2,861` tiles, `0` failures), backfilling `1,564` missing elevations and replacing `23` outliers.
+
 ### Removed
 - **Removed `HAKUBA.CZ` Domain-Spam Entry From `public/data/alpine_huts.geojson`**:
   - Swept all `4,454` alpine huts for domain/URL names; `HAKUBA.CZ` (`Japan`) was the sole match and was removed (`4,454 → 4,453`).
