@@ -13,11 +13,11 @@ export const LeftDock: React.FC<LeftDockProps> = ({
 }) => {
   return (
     <div
-      className={`flex absolute top-[calc(44px+max(0px,env(safe-area-inset-top,0px)))] bottom-[max(0px,env(safe-area-inset-bottom,0px))] left-0 z-30 flex-col transition-transform duration-200 ease-out pointer-events-none w-[calc(20rem+env(safe-area-inset-left,0px))] lg:w-[calc(24rem+env(safe-area-inset-left,0px))] ${
+      className={`flex absolute top-[calc(44px+max(0px,env(safe-area-inset-top,0px)))] bottom-0 left-0 z-30 flex-col transition-transform duration-200 ease-out pointer-events-none w-[calc(20rem+env(safe-area-inset-left,0px))] lg:w-[calc(24rem+env(safe-area-inset-left,0px))] ${
         isOpen ? 'translate-x-0' : '-translate-x-full'
       }`}
     >
-      <div className="relative flex flex-col h-full pl-[env(safe-area-inset-left,0px)] bg-[#F7F4ED] border-r border-[#D6D0C2] shadow-2xl overflow-hidden pointer-events-auto">
+      <div className="relative flex flex-col h-full pl-[env(safe-area-inset-left,0px)] pb-[env(safe-area-inset-bottom,0px)] bg-[#F7F4ED] border-r border-[#D6D0C2] shadow-2xl overflow-hidden pointer-events-auto">
         {children}
       </div>
 

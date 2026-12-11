@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **Fixed Tablet Bottom Dock Gap & Frosted Status Bar (`src/components/sidebar/LeftDock.tsx`, `index.html`)**:
+  - **What was wrong**: `LeftDock` used `bottom-[max(0px,env(safe-area-inset-bottom,0px))]`, leaving a visible gap below the panel on iPadOS where the home indicator inset is non-zero. In `index.html`, `apple-mobile-web-app-status-bar-style="black-translucent"` caused iPadOS to draw a frosted gradient over the top bar.
+  - **The fix**: Anchored `LeftDock` to `bottom-0` with `pb-[env(safe-area-inset-bottom,0px)]` on the inner container so the panel extends flush to the bottom edge, and switched `apple-mobile-web-app-status-bar-style` to `default` with `theme-color` `#F7F4ED`.
+
+### Fixed
 - **Prevented "Map data not yet available" Placeholder Tiles at High Zoom (`src/utils/mapStyles.ts`, `src/App.tsx`)**:
   - **What was wrong**: Esri World Imagery (`satellite-tiles`) had `maxzoom: 19` and the map allowed `maxZoom: 20.5`, causing rural/mountain regions (such as Nara Prefecture, Japan) to fetch `z18–z19` grey `"Map data not yet available"` placeholder tiles.
   - **The fix**: Capped `satellite-tiles` (and `basemap-topo` / `osm`) `maxzoom` to `17` so MapLibre overzooms existing `z17` tiles cleanly, and lowered map `maxZoom` from `20.5` to `18`.
