@@ -1536,7 +1536,7 @@ export default function App() {
       center: DEFAULT_NORTH_AMERICA_CENTER, // North America alpine focus
       zoom: initialZoom,
       minZoom: 1.0,
-      maxZoom: 20.5, // Allow zooming in close to ground level (down to ~100-150ft elevation)
+      maxZoom: 18, // Cap zoom so imagery overzooms cleanly without hitting empty placeholder tiles
       pitch: 0,
       bearing: 0,
       maxPitch: 85,

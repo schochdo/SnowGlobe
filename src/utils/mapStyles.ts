@@ -37,7 +37,7 @@ export const createMapStyle = (
         type: 'raster',
         tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
         tileSize: 256,
-        maxzoom: 19,
+        maxzoom: 17,
         attribution: 'Esri Satellite',
       },
       // 1b. EOX Sentinel-2 Cloudless 2024 — Seamless global summer satellite mosaic (zero patchwork seams)
@@ -61,7 +61,7 @@ export const createMapStyle = (
         type: 'raster',
         tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'],
         tileSize: 256,
-        maxzoom: 19,
+        maxzoom: 17,
         attribution: 'Esri Topo',
       },
       // 4. Mapterhorn Global DEM (Copernicus GLO-30 + JAXA void-free 3D elevation mesh)

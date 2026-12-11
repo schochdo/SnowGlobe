@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Prevented "Map data not yet available" Placeholder Tiles at High Zoom (`src/utils/mapStyles.ts`, `src/App.tsx`)**:
+  - **What was wrong**: Esri World Imagery (`satellite-tiles`) had `maxzoom: 19` and the map allowed `maxZoom: 20.5`, causing rural/mountain regions (such as Nara Prefecture, Japan) to fetch `z18–z19` grey `"Map data not yet available"` placeholder tiles.
+  - **The fix**: Capped `satellite-tiles` (and `basemap-topo` / `osm`) `maxzoom` to `17` so MapLibre overzooms existing `z17` tiles cleanly, and lowered map `maxZoom` from `20.5` to `18`.
+
 ### Changed
 - **Simplified Data Sources Modal & Added Author Credit (`src/components/map/AttributionBadge.tsx`)**:
   - Removed the `Cartographic Provenance · Editorial Standard` eyebrow, subtitle fluff, `DATA_SOURCES.md` footer pill, and redundant bottom `Close` button.
