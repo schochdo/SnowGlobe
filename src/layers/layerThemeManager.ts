@@ -1,6 +1,7 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { BasemapMode, SkiResort } from '../types';
-import { LAYER_IDS } from './types';
+import { LAYER_IDS, SOURCE_IDS } from './types';
+import { ensureLazySourceLoaded } from './lazySources';
 import { buildMajorPassLabelExpr, buildNationalParkIconExpr, buildPassLabelExpr } from './boundaryLayers';
 
 export interface ResortFilterSyncOptions {
@@ -218,6 +219,7 @@ export function syncPassesLayers(
 ): void {
   const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
   const vis = showPasses ? 'visible' : 'none';
+  if (showPasses) ensureLazySourceLoaded(map, SOURCE_IDS.MAJOR_PASSES);
   const color = isDark ? '#A7F3D0' : '#115E59';
   const haloColor = isDark ? 'rgba(15, 23, 42, 0.90)' : 'rgba(250, 248, 243, 0.95)';
 
@@ -245,6 +247,7 @@ export function syncLongTrailsLayers(
 ): void {
   const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
   const vis = showLongTrails ? 'visible' : 'none';
+  if (showLongTrails) ensureLazySourceLoaded(map, SOURCE_IDS.LONG_DISTANCE_TRAILS);
 
   if (map.getLayer(LAYER_IDS.LONG_TRAILS_CASING)) {
     map.setLayoutProperty(LAYER_IDS.LONG_TRAILS_CASING, 'visibility', vis);
@@ -314,6 +317,7 @@ export function syncLookoutLayers(
   unitsMetric: boolean,
   lookoutPopupRef?: { current: any }
 ): void {
+  if (showLookouts) ensureLazySourceLoaded(map, SOURCE_IDS.FIRE_LOOKOUTS);
   if (!showLookouts && lookoutPopupRef?.current) {
     lookoutPopupRef.current.remove();
     lookoutPopupRef.current = null;
@@ -353,6 +357,7 @@ export function syncAlpineHutsLayers(
 ): void {
   const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
   const visibility = showHuts ? 'visible' : 'none';
+  if (showHuts) ensureLazySourceLoaded(map, SOURCE_IDS.ALPINE_HUTS);
   const hutLayers = [
     LAYER_IDS.ALPINE_HUTS_TIER1,
     LAYER_IDS.ALPINE_HUTS_TIER2,
@@ -388,6 +393,7 @@ export function syncWorldHeritageLayers(
 ): void {
   const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
   const visibility = showHeritage ? 'visible' : 'none';
+  if (showHeritage) ensureLazySourceLoaded(map, SOURCE_IDS.WORLD_HERITAGE);
   const heritageLayers = [
     LAYER_IDS.WORLD_HERITAGE_TIER1,
     LAYER_IDS.WORLD_HERITAGE_TIER2,

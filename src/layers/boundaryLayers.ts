@@ -3,6 +3,7 @@ import type { BasemapMode } from '../types';
 import { SOURCE_IDS, LAYER_IDS } from './types';
 import { ISO3_COUNTRY_MATCH_ARGS } from '../data/iso3CountryNames';
 import { getStaticDataUrl } from '../utils/url';
+import { addLazyGeoJsonSource } from './lazySources';
 
 const OPENFREEMAP_SOURCE = 'openfreemap';
 const BOUNDARY_SOURCE_LAYER = 'boundary';
@@ -1121,10 +1122,7 @@ export function registerBoundaryLayers(
 
   // Curated Global Major Mountain Passes (Wikidata Q133056, tiered z7.5+)
   // Registered AFTER MOUNTAIN_PASSES_LABELS so major road passes take collision priority over raw OSM saddles.
-  map.addSource(SOURCE_IDS.MAJOR_PASSES, {
-    type: 'geojson',
-    data: getStaticDataUrl('data/major_passes.geojson?v=20261208'),
-  });
+  addLazyGeoJsonSource(map, SOURCE_IDS.MAJOR_PASSES, getStaticDataUrl('data/major_passes.geojson?v=20261208'), passesVisibility === 'visible');
 
   map.addLayer({
     id: LAYER_IDS.MAJOR_PASSES_LABELS,
@@ -1164,10 +1162,7 @@ export function registerBoundaryLayers(
   });
 
   // Curated Global Long-Distance Hiking, Alpine, National-Connector & Pilgrimage Trails (OFF by default)
-  map.addSource(SOURCE_IDS.LONG_DISTANCE_TRAILS, {
-    type: 'geojson',
-    data: getStaticDataUrl('data/long_distance_trails.geojson?v=20261208_global_v3'),
-  });
+  addLazyGeoJsonSource(map, SOURCE_IDS.LONG_DISTANCE_TRAILS, getStaticDataUrl('data/long_distance_trails.geojson?v=20261208_global_v3'), longTrailsVisibility === 'visible');
 
   map.addLayer({
     id: LAYER_IDS.LONG_TRAILS_CASING,

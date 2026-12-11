@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Changed
+- **Lazy-Loaded Off-By-Default GeoJSON Layers & Swept Hut/Ski Links (`src/layers/lazySources.ts`, `src/layers/poiLayers.ts`, `src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `scripts/audit_links_db.mjs`, `data/snowglobe.sqlite`)**:
+  - **Lazy loading**: Alpine Huts, World Heritage, Passes, Fire Lookouts, and Long-Distance Trails sources now start as empty `FeatureCollection`s and download (~6.9 MB total) only the first time their toggle is switched on.
+  - **Link sweep**: Wikipedia links in a language edition that doesn't fit the hut's country (e.g., French pages for US shelters) were re-pointed to English or dropped (`715` dropped, `2` re-pointed). Probed `8,139` unique URLs: `467` dead; hut websites `106` healed to site root / `82` removed, ski area websites `43` healed / `256` removed.
+
 ### Feat
 - **Populated Japanese Yamagoya & Norwegian Alpine Huts From OpenStreetMap via QLever (`scripts/enrich_huts_osm_jp_no.mjs`, `data/snowglobe.sqlite`, `public/data/alpine_huts.geojson`, `src/layers/poiLayers.ts`)**:
   - **What was wrong**: Wikipedia category queries required `prop=coordinates`, silently dropping 155 Japanese *yamagoya* pages lacking `{{Coord}}`, while Norwegian Wikipedia nested cabin pages inside 16 county/DNT subcategories.

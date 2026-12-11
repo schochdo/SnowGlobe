@@ -2,6 +2,7 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { BasemapMode } from '../types';
 import { SOURCE_IDS, LAYER_IDS } from './types';
 import { getStaticDataUrl } from '../utils/url';
+import { addLazyGeoJsonSource } from './lazySources';
 
 /**
  * Registers mountain summits (major peaks), alpine huts, and historic fire lookouts
@@ -147,11 +148,7 @@ export function registerPoiLayers(
   });
 
   // 2. Fire Lookouts & Watchtowers Source
-  map.addSource(SOURCE_IDS.FIRE_LOOKOUTS, {
-    type: 'geojson',
-    generateId: true,
-    data: getStaticDataUrl('data/fire_lookouts.geojson?v=20261108_v4'),
-  });
+  addLazyGeoJsonSource(map, SOURCE_IDS.FIRE_LOOKOUTS, getStaticDataUrl('data/fire_lookouts.geojson?v=20261108_v4'), lookoutVisibility === 'visible', { generateId: true });
 
   // Markers: Tier 3 -> Tier 2 -> Tier 1
   map.addLayer({
@@ -266,11 +263,7 @@ export function registerPoiLayers(
   });
 
   // 3. Global Alpine Huts & Refuges Source (OFF by default)
-  map.addSource(SOURCE_IDS.ALPINE_HUTS, {
-    type: 'geojson',
-    generateId: true,
-    data: getStaticDataUrl('data/alpine_huts.geojson?v=20261208_global_v4'),
-  });
+  addLazyGeoJsonSource(map, SOURCE_IDS.ALPINE_HUTS, getStaticDataUrl('data/alpine_huts.geojson?v=20261208_global_v4'), hutVisibility === 'visible', { generateId: true });
 
   // Markers: Tier 3 -> Tier 2 -> Tier 1
   map.addLayer({
@@ -383,11 +376,7 @@ export function registerPoiLayers(
   });
 
   // 4. UNESCO World Heritage Sites Source (OFF by default)
-  map.addSource(SOURCE_IDS.WORLD_HERITAGE, {
-    type: 'geojson',
-    generateId: true,
-    data: getStaticDataUrl('data/world_heritage.geojson?v=20261208'),
-  });
+  addLazyGeoJsonSource(map, SOURCE_IDS.WORLD_HERITAGE, getStaticDataUrl('data/world_heritage.geojson?v=20261208'), heritageVisibility === 'visible', { generateId: true });
 
   const heritageMarkerColor: any = [
     'match',
