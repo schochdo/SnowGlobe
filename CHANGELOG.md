@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **Aligned Ocean Labels to Globe Surface & Raised Lake Label `minzoom` (`src/layers/boundaryLayers.ts`)**:
+  - Switched `WATER_OCEAN_LABELS` from `viewport` to `map` rotation/pitch alignment so ocean labels sit flat on the 3D globe surface instead of hanging off the limb.
+  - Raised `WATER_LAKE_LABELS` `minzoom` from `4.5` to `9.5` so small/medium mountain lakes (such as Kurobe Lake) stay hidden at regional scale.
+
+### Fixed
 - **Backfilled & Audited All Alpine Hut Elevations Against `z12` Terrarium DEM (`scripts/audit_hut_elevations_dem.mjs`, `public/data/alpine_huts.geojson`)**:
   - **What was wrong**: `1,564` huts lacked stored elevations (falling back to coarse runtime `queryTerrainElevation()`), and `23` huts had upstream OSM `ele` tags differing from the DEM by `> 400 m`.
   - **The fix**: Added `scripts/audit_hut_elevations_dem.mjs` to sample `z12` Terrarium DEM tiles across all `4,453` huts (`2,861` tiles, `0` failures), backfilling `1,564` missing elevations and replacing `23` outliers.
