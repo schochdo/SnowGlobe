@@ -354,7 +354,7 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                       className={`py-1.5 px-2 rounded-[4px] text-xs font-bold transition-all cursor-pointer text-center ${
                         terrainOverlay === 'none'
                           ? 'bg-[#FAF8F3] text-[#1C1B18] border border-[#A8A299] shadow-2xs'
-                          : 'text-[#736E67] hover:text-[#1C1B18]'
+                          : 'border border-transparent text-[#736E67] hover:text-[#1C1B18]'
                       }`}
                     >
                       None
@@ -365,7 +365,7 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                       className={`py-1.5 px-2 rounded-[4px] text-xs font-bold transition-all cursor-pointer text-center ${
                         terrainOverlay === 'slope'
                           ? 'bg-[#FAF8F3] text-[#1C1B18] border border-[#A8A299] shadow-2xs'
-                          : 'text-[#736E67] hover:text-[#1C1B18]'
+                          : 'border border-transparent text-[#736E67] hover:text-[#1C1B18]'
                       }`}
                       title="CalTopo / Avalanche Grade Slope Incline (0° - 90°)"
                     >
@@ -377,7 +377,7 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                       className={`py-1.5 px-2 rounded-[4px] text-xs font-bold transition-all cursor-pointer text-center ${
                         terrainOverlay === 'aspect'
                           ? 'bg-[#FAF8F3] text-[#1C1B18] border border-[#A8A299] shadow-2xs'
-                          : 'text-[#736E67] hover:text-[#1C1B18]'
+                          : 'border border-transparent text-[#736E67] hover:text-[#1C1B18]'
                       }`}
                       title="Compass Fall Line & Solar Exposure (N, E, S, W)"
                     >
