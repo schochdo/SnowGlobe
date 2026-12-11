@@ -194,14 +194,18 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
                   <span className="absolute right-0 top-0 -translate-y-1/2 text-stone-600">
                     {formatVert(highFt, unitsMetric)}
                   </span>
-                  <span className="absolute right-0 top-1/2 -translate-y-1/2 font-semibold text-stone-900">
-                    {isLift ? '+' : '−'}{formatVert(trail.verticalDropFt, unitsMetric)}
-                  </span>
                   <span className="absolute right-0 bottom-0 translate-y-1/2 text-stone-600">
                     {formatVert(lowFt, unitsMetric)}
                   </span>
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="relative flex-1 min-w-0">
+                  <span
+                    className={`absolute left-1/2 -translate-x-1/2 top-[22%] font-mono text-[10px] font-semibold pointer-events-none select-none ${
+                      isLift ? 'text-[#B84A39]' : 'text-stone-900'
+                    }`}
+                  >
+                    {isLift ? '+' : '−'}{formatVert(trail.verticalDropFt, unitsMetric)}
+                  </span>
                   <svg
                     viewBox={`0 0 ${w} ${h}`}
                     className="w-full h-[88px] overflow-visible block"
@@ -227,10 +231,6 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
 
         {/* Single Compact Data Strip (No 2x2 SaaS Boxes, No Filler Subtitles) */}
         <div className="flex items-center justify-between pt-2 border-t border-stone-200/70 font-mono text-[11px] text-stone-800 gap-2">
-          <div>
-            <span className="text-[10px] uppercase text-stone-400 mr-1">Len</span>
-            <span className="font-semibold">{formatRunLength(trail.profilePoints ? trail.profilePoints[trail.profilePoints.length - 1][0] : (trail.lengthKm ?? 0) * 1000, unitsMetric)}</span>
-          </div>
           {!isLift ? (
             <>
               <div>
