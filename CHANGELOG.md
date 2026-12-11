@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+- **Reduced Dense Saddle/Forcella Clutter (`src/layers/boundaryLayers.ts`)**:
+  - Raised `MOUNTAIN_PASSES_LABELS` `minzoom` from `11.5` to `12.5` and increased `text-padding` from `5` to `16` so dense Alpine/Dolomite *forcelle* and cols space out cleanly while major passes (`MAJOR_PASSES_LABELS`) remain visible.
+
 ### Fixed
 - **Prevented Stale `selectedResort` Region Label in Minimap Pill (`src/components/map/RegionalLocator.tsx`)**:
   - **What was wrong**: `triggerLabel` unconditionally preferred `selectedResort.region`, so panning away from a selected resort (e.g. from Durham to Cortina d'Ampezzo) left the minimap pill stuck on the old resort's region.

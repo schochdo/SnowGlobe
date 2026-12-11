@@ -1084,7 +1084,7 @@ export function registerBoundaryLayers(
       ['any', ['has', 'name'], ['has', 'name:en'], ['has', 'name:de']],
       ['any', ['<=', ['coalesce', ['get', 'rank'], 99], 4], ['has', 'ele']],
     ],
-    minzoom: 11.5,
+    minzoom: 12.5,
     layout: {
       visibility: passesVisibility,
       'symbol-sort-key': ['+', 20, ['coalesce', ['get', 'rank'], 10]],
@@ -1092,15 +1092,15 @@ export function registerBoundaryLayers(
       'text-font': ['Open Sans Semibold'],
       'text-size': [
         'interpolate', ['linear'], ['zoom'],
-        11.5, 9.0,
-        13.5, 10.5,
+        12.5, 9.0,
+        14.0, 10.5,
       ],
       'text-offset': [0, 0.2],
       'text-rotation-alignment': 'viewport',
       'text-pitch-alignment': 'viewport',
       'text-keep-upright': true,
       'text-allow-overlap': false,
-      'text-padding': 5,
+      'text-padding': 16,
     },
     paint: {
       'text-color': isDark ? '#A7F3D0' : '#115E59',
