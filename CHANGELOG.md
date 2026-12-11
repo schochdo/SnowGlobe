@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+- **Elevated Pass, Notch & Gap Labels Above Trails (`src/layers/index.ts`)**:
+  - Moved `MOUNTAIN_PASSES_LABELS` and `MAJOR_PASSES_LABELS` above `trailLayers` and `LONG_TRAILS_LABELS` in `registerAllVectorLayers()` so Notch, Gap, and Pass labels render on top of trails.
+
 ### Fixed
 - **Clipped Long Trail at Maine Junction to Eliminate Doubled AT Overlap (`public/data/long_distance_trails.geojson`)**:
   - **What was wrong**: The Long Trail and Appalachian Trail share the same ~105-mile corridor from Massachusetts to Maine Junction (`43.6606° N`, just north of Killington), causing two slightly offset yellow dashed lines to render on top of each other.

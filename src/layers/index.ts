@@ -54,8 +54,14 @@ export function registerAllVectorLayers(
     options.showHeritage ?? false
   );
 
-  // 4b. Elevate OpenFreeMap vector labels above pistes and lifts so place/road/water text is never obscured behind trails
-  for (const labelId of ['osm-vector-road-label', 'osm-vector-water-label', 'osm-vector-place-label']) {
+  // 4b. Elevate OpenFreeMap vector labels and Pass/Notch/Gap labels above pistes, lifts, and long-distance trails
+  for (const labelId of [
+    'osm-vector-road-label',
+    'osm-vector-water-label',
+    'osm-vector-place-label',
+    LAYER_IDS.MOUNTAIN_PASSES_LABELS,
+    LAYER_IDS.MAJOR_PASSES_LABELS,
+  ]) {
     if (map.getLayer(labelId)) {
       map.moveLayer(labelId);
     }
