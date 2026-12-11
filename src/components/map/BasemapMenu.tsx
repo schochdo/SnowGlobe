@@ -66,7 +66,7 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
   onToggleLongTrails,
   showCountryOutlines,
   onToggleCountryOutlines,
-  showNationalParks = true,
+  showNationalParks = false,
   onToggleNationalParks,
   terrainExaggeration,
   onChangeTerrainExaggeration,

@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Changed
+- **National Parks Off by Default & Clean Haloed Typography (`src/App.tsx`, `src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `src/layers/index.ts`, `src/components/map/BasemapMenu.tsx`)**:
+  - **What was wrong**: National Parks were enabled by default and rendered inside heavy green rectangular plaque badges (`park-badge-dark` / `park-badge-light`) that cluttered the map.
+  - **What changed**: Defaulted `showNationalParks` to `false` (off by default) and replaced the plaque badge with clean, haloed `Open Sans Semibold Italic` cartographic text (`#86EFAC` on dark basemaps, `#166534` on light basemaps).
+
 ### Fixed
 - **Balanced Country Border Label Spacing & Curved-Border Placement (`src/layers/boundaryLayers.ts`)**:
   - **What was wrong**: `border-h-spacer` (`56×1 px` on both sides = `112 px` extra width), `symbol-spacing` (`520 → 1500 px`), and `symbol-avoid-edges: true` made border labels too wide to fit on winding river/ridge borders (such as Germany–France near Karlsruhe / Rhineland-Palatinate) and wider than mobile viewports, causing labels to disappear completely.

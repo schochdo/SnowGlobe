@@ -363,7 +363,7 @@ export default function App() {
   const [showHeritage, setShowHeritage] = useState<boolean>(false);
   const [showLookouts, setShowLookouts] = useState<boolean>(false);
   const [showCountryOutlines, setShowCountryOutlines] = useState<boolean>(true);
-  const [showNationalParks, setShowNationalParks] = useState<boolean>(true);
+  const [showNationalParks, setShowNationalParks] = useState<boolean>(false);
   const [showHighways, setShowHighways] = useState<boolean>(false);
   const [showPasses, setShowPasses] = useState<boolean>(false);
   const [showLongTrails, setShowLongTrails] = useState<boolean>(false);

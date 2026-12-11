@@ -177,8 +177,12 @@ export function syncNationalParksLayers(
 
   if (map.getLayer(LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL)) {
     map.setLayoutProperty(LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL, 'visibility', vis);
-    map.setLayoutProperty(LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL, 'icon-image', buildNationalParkIconExpr(isDark));
-    map.setPaintProperty(LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL, 'text-color', isDark ? '#F0FDF4' : '#14532D');
+    map.setPaintProperty(LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL, 'text-color', isDark ? '#86EFAC' : '#166534');
+    map.setPaintProperty(
+      LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL,
+      'text-halo-color',
+      isDark ? 'rgba(20, 24, 20, 0.85)' : 'rgba(250, 248, 243, 0.90)'
+    );
   }
 }
 

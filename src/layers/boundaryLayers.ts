@@ -281,7 +281,7 @@ export function registerBoundaryLayers(
   showLongTrails: boolean = false,
   unitsMetric: boolean = false,
   showPasses: boolean = false,
-  showNationalParks: boolean = true
+  showNationalParks: boolean = false
 ): void {
   ensureNationalParkBadgeImages(map);
   const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
@@ -938,10 +938,6 @@ export function registerBoundaryLayers(
     layout: {
       visibility: parksVisibility,
       'symbol-sort-key': ['coalesce', ['get', 'tier'], 2],
-      'icon-image': buildNationalParkIconExpr(isDark),
-      'icon-text-fit': 'both',
-      'icon-text-fit-padding': [3, 6, 3, 6],
-      'icon-padding': 8,
       'text-field': [
         'step', ['zoom'],
         ['case', ['==', ['get', 'tier'], 1], ['get', 'name'], ''],
@@ -951,9 +947,9 @@ export function registerBoundaryLayers(
       'text-font': ['Open Sans Semibold Italic'],
       'text-size': [
         'interpolate', ['linear'], ['zoom'],
-        5.0, 8.5,
-        8.0, 9.5,
-        11.5, 10.5,
+        5.0, 9.0,
+        8.0, 10.0,
+        11.5, 11.0,
       ],
       'text-letter-spacing': 0.03,
       'text-max-width': 13,
@@ -964,20 +960,15 @@ export function registerBoundaryLayers(
       'text-padding': 8,
     },
     paint: {
-      'text-color': isDark ? '#F0FDF4' : '#14532D',
-      'text-halo-width': 0,
-      'icon-opacity': [
-        'interpolate', ['linear'], ['zoom'],
-        5.0, 0.0,
-        5.6, 0.94,
-        11.8, 0.94,
-        13.0, 0.0,
-      ],
+      'text-color': isDark ? '#86EFAC' : '#166534',
+      'text-halo-color': isDark ? 'rgba(20, 24, 20, 0.85)' : 'rgba(250, 248, 243, 0.90)',
+      'text-halo-width': 1.5,
+      'text-halo-blur': 0.4,
       'text-opacity': [
         'interpolate', ['linear'], ['zoom'],
         5.0, 0.0,
-        5.6, 0.98,
-        11.8, 0.98,
+        5.6, 0.96,
+        11.8, 0.96,
         13.0, 0.0,
       ],
     },
