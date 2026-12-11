@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **Enforced Lift/Bootpack Reachability for `freeride` Trails (`src/utils/pisteTopologyGraph.ts`)**:
+  - **What was wrong**: `freeride` trails inside a `landuse=winter_sports` polygon bypassed the lift-reachability check via `verifiedInbounds`, allowing disconnected out-of-bounds lines (such as `Hawkeye` at Killington) to render as in-bounds `downhill` terrain even when Touring was off.
+  - **The fix**: Added a reachability guard in step 7 of `classifyPisteTopology()` so `diff === 'freeride'` trails that are neither `liftServed` nor `rescuedBootpacks` are classified as `'touring'` even if inside `verifiedInbounds`, preserving hike-to in-bounds bowls/bootpacks while moving disconnected sidecountry lines to Touring. Verified against all 12 canary topology checks.
+
+### Fixed
 - **Fixed Tablet Bottom Dock Gap & Frosted Status Bar (`src/components/sidebar/LeftDock.tsx`, `index.html`)**:
   - **What was wrong**: `LeftDock` used `bottom-[max(0px,env(safe-area-inset-bottom,0px))]`, leaving a visible gap below the panel on iPadOS where the home indicator inset is non-zero. In `index.html`, `apple-mobile-web-app-status-bar-style="black-translucent"` caused iPadOS to draw a frosted gradient over the top bar.
   - **The fix**: Anchored `LeftDock` to `bottom-0` with `pb-[env(safe-area-inset-bottom,0px)]` on the inner container so the panel extends flush to the bottom edge, and switched `apple-mobile-web-app-status-bar-style` to `default` with `theme-color` `#F7F4ED`.

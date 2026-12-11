@@ -1026,15 +1026,22 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
 
   // 7. Assign final categories to downhill candidates + Universal Gravity Sink Law
   for (const idx of downhillCandidates) {
-    if (verifiedInbounds.has(idx)) {
-      pisteFeatures[idx].properties.atlas_category = 'downhill';
-      continue;
-    }
-
     const props = pisteFeatures[idx].properties || {};
     const highway = String(props.highway || '').toLowerCase();
     const grooming = String(props['piste:grooming'] || props.grooming || '').toLowerCase();
     const diff = String(props.difficulty || props['piste:difficulty'] || '').toLowerCase();
+
+    // Freeride trails must be reachable from a lift terminal or rescued bootpack;
+    // otherwise demote to 'touring' even if inside a winter_sports polygon.
+    if (diff === 'freeride' && !liftServed.has(idx) && !rescuedBootpacks.has(idx)) {
+      pisteFeatures[idx].properties.atlas_category = 'touring';
+      continue;
+    }
+
+    if (verifiedInbounds.has(idx)) {
+      pisteFeatures[idx].properties.atlas_category = 'downhill';
+      continue;
+    }
 
     if (!liftServed.has(idx)) {
       pisteFeatures[idx].properties.atlas_category = 'touring';
