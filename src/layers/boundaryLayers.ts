@@ -897,7 +897,6 @@ export function registerBoundaryLayers(
       'symbol-sort-key': ['-', 20000000, ['coalesce', ['get', 'pop'], 0]],
       'text-field': ['get', 'name'],
       'text-font': ['Open Sans Semibold'],
-      'text-transform': 'uppercase',
       'text-size': [
         'interpolate', ['linear'], ['zoom'],
         3.0, 9.0,

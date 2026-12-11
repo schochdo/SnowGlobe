@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+- **Rendered Megacities in Title Case (`src/layers/boundaryLayers.ts`)**:
+  - Removed `'text-transform': 'uppercase'` from `GEO_REFERENCE_MEGACITIES` so cities render in Title Case (`Tokyo`, `Yokohama`, `Minneapolis`), keeping ALL-CAPS reserved for Countries, States, and Prefectures.
+
 ### Fixed
 - **Boosted State/Province/Prefecture Label Prominence When Zoomed Out (`src/layers/boundaryLayers.ts`)**:
   - Raised `WORLD_STATE_LABELS` `text-opacity` from `0.70` to `0.92` (`z5.2–8.5`, fading out by `z10.2`) so state, province, and prefecture names read clearly above city labels at regional/continental zoom.
