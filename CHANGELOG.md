@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Reverted Over-Applied `map` Text Alignment on Point Labels & Reduced Duplicate Pass Labels (`src/layers/boundaryLayers.ts`)**:
+  - **What was wrong**: The ocean-label fix (`f61b6074`) used a multi-match edit that switched `text-rotation-alignment`/`text-pitch-alignment` from `viewport` to `map` on 11 layers, not just oceans. Point labels (cities, parks, passes) then rotated with the map bearing, so `Wedge Pass` could render upside down (`text-keep-upright` only applies to line placement).
+  - **The fix**: Restored `viewport` alignment on all of them except the ocean/sea layers. Also set `MAJOR_PASSES_LABELS` `text-padding` to `40` so a nearby raw OSM saddle with the same name (a second, differently-positioned `Wedge Pass`) is suppressed by collision. This is a collision heuristic, not true dedupe; distant duplicates can still appear.
+
 ### Changed
 - **Rendered Megacities in Title Case (`src/layers/boundaryLayers.ts`)**:
   - Removed `'text-transform': 'uppercase'` from `GEO_REFERENCE_MEGACITIES` so cities render in Title Case (`Tokyo`, `Yokohama`, `Minneapolis`), keeping ALL-CAPS reserved for Countries, States, and Prefectures.
