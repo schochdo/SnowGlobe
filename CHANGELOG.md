@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Fixed
+- **Cleared Bad Elevation on `白馬尻小屋` Hut (`public/data/alpine_huts.geojson`)**:
+  - Cleared the erroneous `150 m` (`492'`) elevation and updated `label_ft` / `label_m` on `白馬尻小屋` in the Northern Japanese Alps.
+
 ### Changed
 - **Reduced Dense Saddle/Forcella Clutter (`src/layers/boundaryLayers.ts`)**:
   - Raised `MOUNTAIN_PASSES_LABELS` `minzoom` from `11.5` to `12.5` and increased `text-padding` from `5` to `16` so dense Alpine/Dolomite *forcelle* and cols space out cleanly while major passes (`MAJOR_PASSES_LABELS`) remain visible.
