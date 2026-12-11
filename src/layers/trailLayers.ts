@@ -245,7 +245,7 @@ export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): vo
       'text-font': ['Open Sans Semibold'],
       'text-letter-spacing': 0.04,
       'text-keep-upright': true,
-      'text-pitch-alignment': 'viewport',
+      'text-pitch-alignment': 'map',
       'text-rotation-alignment': 'viewport',
       'text-optional': true,
     },
@@ -284,7 +284,7 @@ export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): vo
       'text-font': ['Open Sans Bold'],
       'text-keep-upright': true,
       'text-rotation-alignment': 'map',
-      'text-pitch-alignment': 'viewport',
+      'text-pitch-alignment': 'map',
       'text-max-angle': 45,
     },
     paint: {
@@ -334,7 +334,7 @@ export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): vo
       'text-letter-spacing': 0.03,
       'text-keep-upright': true,
       'text-rotation-alignment': 'map',
-      'text-pitch-alignment': 'viewport',
+      'text-pitch-alignment': 'map',
       'text-max-angle': 45,
     },
     paint: {
