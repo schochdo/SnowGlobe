@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Changed
+- **Simplified Data Sources Modal & Added Author Credit (`src/components/map/AttributionBadge.tsx`)**:
+  - Removed the `Cartographic Provenance · Editorial Standard` eyebrow, subtitle fluff, `DATA_SOURCES.md` footer pill, and redundant bottom `Close` button.
+  - Replaced with a clean `Data Sources` header and `By Douglas Schoch` footer credit.
+
+### Changed
 - **National Parks Off by Default & Clean Haloed Typography (`src/App.tsx`, `src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `src/layers/index.ts`, `src/components/map/BasemapMenu.tsx`)**:
   - **What was wrong**: National Parks were enabled by default and rendered inside heavy green rectangular plaque badges (`park-badge-dark` / `park-badge-light`) that cluttered the map.
   - **What changed**: Defaulted `showNationalParks` to `false` (off by default) and replaced the plaque badge with clean, haloed `Open Sans Semibold Italic` cartographic text (`#86EFAC` on dark basemaps, `#166534` on light basemaps).

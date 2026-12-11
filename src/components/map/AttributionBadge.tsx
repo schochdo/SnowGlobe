@@ -143,27 +143,14 @@ export const AttributionBadge: React.FC<AttributionBadgeProps> = ({
             className="w-full max-w-2xl max-h-[85vh] flex flex-col bg-[#FAF8F3] border border-[#D6D0C2] rounded-lg shadow-xl overflow-hidden text-[#1C1B18] animate-in zoom-in-95 duration-150"
           >
             {/* Modal Header */}
-            <div className="flex items-start justify-between p-4 pb-3 border-b border-[#E5E0D5] bg-[#F7F4ED]">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-bold tracking-wider text-[11px] uppercase text-[#B84A39]">
-                    Cartographic Provenance
-                  </span>
-                  <span className="text-[10px] text-[#8A847C] font-mono">
-                    · Editorial Standard
-                  </span>
-                </div>
-                <h2 className="text-lg font-bold text-[#1C1B18] tracking-tight mt-0.5">
-                  Foundational Datasets &amp; Sources
-                </h2>
-                <p className="text-xs text-[#736E67] mt-0.5 leading-relaxed">
-                  Every elevation benchmark, vector boundary, and snowfall metric is grounded in verifiable real-world provenance.
-                </p>
-              </div>
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#E5E0D5] bg-[#F7F4ED]">
+              <h2 className="text-base font-bold text-[#1C1B18] tracking-tight">
+                Data Sources
+              </h2>
               <button
                 onClick={onClose}
                 className="p-1 rounded-md text-[#736E67] hover:text-[#1C1B18] hover:bg-[#EAE5D9] transition-colors cursor-pointer"
-                title="Close sources (Esc)"
+                title="Close (Esc)"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
@@ -224,19 +211,8 @@ export const AttributionBadge: React.FC<AttributionBadgeProps> = ({
             </div>
 
             {/* Modal Footer */}
-            <div className="p-3 px-4 border-t border-[#E5E0D5] bg-[#F7F4ED] flex items-center justify-between text-[11px] text-[#736E67]">
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-[#1C1B18]">Full documentation:</span>
-                <span className="font-mono text-[10px] bg-[#EFECE6] px-1.5 py-0.5 rounded border border-[#E0DBD0]">
-                  DATA_SOURCES.md
-                </span>
-              </div>
-              <button
-                onClick={onClose}
-                className="px-3 py-1 rounded-md text-xs font-bold bg-[#FAF8F3] hover:bg-[#EAE5D9] border border-[#D6D0C2] hover:border-[#A8A299] text-[#1C1B18] transition-colors cursor-pointer shadow-2xs"
-              >
-                Close
-              </button>
+            <div className="px-4 py-2.5 border-t border-[#E5E0D5] bg-[#F7F4ED] text-[11px] text-[#736E67]">
+              By <span className="font-semibold text-[#1C1B18]">Douglas Schoch</span>
             </div>
           </div>
         </div>
