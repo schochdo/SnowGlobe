@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Removed
+- **Removed `Janvry - Janvoriaz` Novelty Event From `public/data/global_ski_areas.json`**:
+  - Removed the village winter animation event (`janvry.fr/animations/janvoriaz/`, `0` acres, `null` vertical) outside Paris (`5,839 → 5,838` areas).
+
 ### Changed
 - **Elevated Pass, Notch & Gap Labels Above Trails (`src/layers/index.ts`)**:
   - Moved `MOUNTAIN_PASSES_LABELS` and `MAJOR_PASSES_LABELS` above `trailLayers` and `LONG_TRAILS_LABELS` in `registerAllVectorLayers()` so Notch, Gap, and Pass labels render on top of trails.
