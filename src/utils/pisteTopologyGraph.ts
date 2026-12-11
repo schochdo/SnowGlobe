@@ -1063,5 +1063,43 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
     pisteFeatures[idx].properties.atlas_category = 'downhill';
   }
 
+  // 8. Touring-Gap Continuity Rule:
+  // If a non-lift-served segment sits directly between two 'touring' segments (within 60m at both endpoints)
+  // and either has no name or shares a name with an adjacent touring segment, align it to 'touring' so
+  // single routes don't alternate between resort and touring due to upstream OSM way splits.
+  const touringEndpoints: Array<{ x: number; y: number; name: string }> = [];
+  for (let i = 0; i < pisteFeatures.length; i++) {
+    const p = pisteFeatures[i].properties || {};
+    if (p.atlas_category !== 'touring') continue;
+    const pts = extractFlatCoords(pisteFeatures[i].geometry);
+    if (pts.length < 2) continue;
+    const nm = String(p.name || '').trim().toLowerCase();
+    touringEndpoints.push({ x: pts[0][0], y: pts[0][1], name: nm });
+    touringEndpoints.push({ x: pts[pts.length - 1][0], y: pts[pts.length - 1][1], name: nm });
+  }
+  if (touringEndpoints.length >= 2) {
+    const BRIDGE_DEG = 60 / 111320;
+    const BRIDGE_SQ = BRIDGE_DEG * BRIDGE_DEG;
+    for (let i = 0; i < pisteFeatures.length; i++) {
+      const p = pisteFeatures[i].properties || {};
+      if (p.atlas_category !== 'downhill' && p.atlas_category !== 'ignore') continue;
+      if (verifiedInbounds.has(i) || liftServed.has(i)) continue;
+      const pts = extractFlatCoords(pisteFeatures[i].geometry);
+      if (pts.length < 2) continue;
+      const segName = String(p.name || '').trim().toLowerCase();
+      const sPt = pts[0];
+      const ePt = pts[pts.length - 1];
+      const hasStart = touringEndpoints.some(
+        (t) => (!segName || !t.name || t.name === segName) && (t.x - sPt[0]) ** 2 + (t.y - sPt[1]) ** 2 <= BRIDGE_SQ
+      );
+      const hasEnd = touringEndpoints.some(
+        (t) => (!segName || !t.name || t.name === segName) && (t.x - ePt[0]) ** 2 + (t.y - ePt[1]) ** 2 <= BRIDGE_SQ
+      );
+      if (hasStart && hasEnd) {
+        p.atlas_category = 'touring';
+      }
+    }
+  }
+
   return pisteFeatures;
 }
