@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **Clipped Long Trail at Maine Junction to Eliminate Doubled AT Overlap (`public/data/long_distance_trails.geojson`)**:
+  - **What was wrong**: The Long Trail and Appalachian Trail share the same ~105-mile corridor from Massachusetts to Maine Junction (`43.6606° N`, just north of Killington), causing two slightly offset yellow dashed lines to render on top of each other.
+  - **The fix**: Clipped the `Long Trail` geometry to `lat >= 43.6606` (`2,037 → 1,278` points) so the Appalachian Trail renders as a single clean line south of the split and the Long Trail begins at Maine Junction.
+
+### Fixed
 - **Enforced Lift/Bootpack Reachability for `freeride` Trails (`src/utils/pisteTopologyGraph.ts`)**:
   - **What was wrong**: `freeride` trails inside a `landuse=winter_sports` polygon bypassed the lift-reachability check via `verifiedInbounds`, allowing disconnected out-of-bounds lines (such as `Hawkeye` at Killington) to render as in-bounds `downhill` terrain even when Touring was off.
   - **The fix**: Added a reachability guard in step 7 of `classifyPisteTopology()` so `diff === 'freeride'` trails that are neither `liftServed` nor `rescuedBootpacks` are classified as `'touring'` even if inside `verifiedInbounds`, preserving hike-to in-bounds bowls/bootpacks while moving disconnected sidecountry lines to Touring. Verified against all 12 canary topology checks.
