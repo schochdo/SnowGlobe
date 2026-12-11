@@ -89,6 +89,16 @@ const CARTOGRAPHIC_SOURCES: SourceEntry[] = [
     license: 'CC-BY 4.0 / NOAA / ECMWF',
     icon: CloudSnow,
   },
+  {
+    title: 'World Heritage Sites',
+    category: 'Landmarks',
+    provider: 'UNESCO World Heritage Centre',
+    providerUrl: 'https://whc.unesco.org',
+    description: 'Official UNESCO World Heritage List locations, categories, inscription years, and site summaries.',
+    coverage: '1,271 Global Sites',
+    license: 'CC BY-SA 3.0 IGO',
+    icon: Compass,
+  },
 ];
 
 export const AttributionBadge: React.FC<AttributionBadgeProps> = ({
