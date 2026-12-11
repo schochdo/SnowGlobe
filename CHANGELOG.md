@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Removed
+- **Removed `HAKUBA.CZ` Domain-Spam Entry From `public/data/alpine_huts.geojson`**:
+  - Swept all `4,454` alpine huts for domain/URL names; `HAKUBA.CZ` (`Japan`) was the sole match and was removed (`4,454 → 4,453`).
+
 ### Fixed
 - **Cleared Bad Elevation on `白馬尻小屋` Hut (`public/data/alpine_huts.geojson`)**:
   - Cleared the erroneous `150 m` (`492'`) elevation and updated `label_ft` / `label_m` on `白馬尻小屋` in the Northern Japanese Alps.
