@@ -25,6 +25,9 @@ export function syncGeoReferenceTheme(
 ): void {
   const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
   const refVisibility = showCountryOutlines ? 'visible' : 'none';
+  const placeVisibility = showCountryOutlines && isDark ? 'visible' : 'none';
+  const stateVisibility = showCountryOutlines && basemapMode !== 'topo' ? 'visible' : 'none';
+  const lakeVisibility = showCountryOutlines && basemapMode !== 'osm' && basemapMode !== 'topo' ? 'visible' : 'none';
 
   if (map.getLayer(LAYER_IDS.WORLD_COUNTRY_BORDERS_CASING)) {
     map.setLayoutProperty(LAYER_IDS.WORLD_COUNTRY_BORDERS_CASING, 'visibility', refVisibility);
@@ -98,7 +101,7 @@ export function syncGeoReferenceTheme(
     map.setLayoutProperty(
       LAYER_IDS.WATER_LAKE_LABELS,
       'visibility',
-      showCountryOutlines && basemapMode !== 'osm' ? 'visible' : 'none'
+      lakeVisibility
     );
     map.setPaintProperty(LAYER_IDS.WATER_LAKE_LABELS, 'text-color', isDark ? '#BAE6FD' : '#2B5E82');
     map.setPaintProperty(
@@ -108,7 +111,7 @@ export function syncGeoReferenceTheme(
     );
   }
   if (map.getLayer(LAYER_IDS.GEO_REFERENCE_STATES)) {
-    map.setLayoutProperty(LAYER_IDS.GEO_REFERENCE_STATES, 'visibility', refVisibility);
+    map.setLayoutProperty(LAYER_IDS.GEO_REFERENCE_STATES, 'visibility', stateVisibility);
     map.setPaintProperty(LAYER_IDS.GEO_REFERENCE_STATES, 'text-color', isDark ? '#E2E8F0' : '#475569');
     map.setPaintProperty(
       LAYER_IDS.GEO_REFERENCE_STATES,
@@ -117,22 +120,22 @@ export function syncGeoReferenceTheme(
     );
   }
   if (map.getLayer(LAYER_IDS.GEO_REFERENCE_MEGACITIES)) {
-    map.setLayoutProperty(LAYER_IDS.GEO_REFERENCE_MEGACITIES, 'visibility', refVisibility);
+    map.setLayoutProperty(LAYER_IDS.GEO_REFERENCE_MEGACITIES, 'visibility', placeVisibility);
     map.setPaintProperty(LAYER_IDS.GEO_REFERENCE_MEGACITIES, 'text-color', isDark ? '#F8FAFC' : '#334155');
     map.setPaintProperty(LAYER_IDS.GEO_REFERENCE_MEGACITIES, 'text-halo-color', isDark ? '#0F172A' : '#FAF8F3');
   }
   if (map.getLayer(LAYER_IDS.GEO_REFERENCE_MAJOR_CITIES)) {
-    map.setLayoutProperty(LAYER_IDS.GEO_REFERENCE_MAJOR_CITIES, 'visibility', refVisibility);
+    map.setLayoutProperty(LAYER_IDS.GEO_REFERENCE_MAJOR_CITIES, 'visibility', placeVisibility);
     map.setPaintProperty(LAYER_IDS.GEO_REFERENCE_MAJOR_CITIES, 'text-color', isDark ? '#E2E8F0' : '#475569');
     map.setPaintProperty(LAYER_IDS.GEO_REFERENCE_MAJOR_CITIES, 'text-halo-color', isDark ? '#1C1B18' : '#FAF8F3');
   }
   if (map.getLayer(LAYER_IDS.GEO_REFERENCE_REGIONAL_CITIES)) {
-    map.setLayoutProperty(LAYER_IDS.GEO_REFERENCE_REGIONAL_CITIES, 'visibility', refVisibility);
+    map.setLayoutProperty(LAYER_IDS.GEO_REFERENCE_REGIONAL_CITIES, 'visibility', placeVisibility);
     map.setPaintProperty(LAYER_IDS.GEO_REFERENCE_REGIONAL_CITIES, 'text-color', isDark ? '#CBD5E1' : '#64748B');
     map.setPaintProperty(LAYER_IDS.GEO_REFERENCE_REGIONAL_CITIES, 'text-halo-color', isDark ? '#1C1B18' : '#FAF8F3');
   }
   if (map.getLayer(LAYER_IDS.GEO_REFERENCE_ALPINE_HUBS)) {
-    map.setLayoutProperty(LAYER_IDS.GEO_REFERENCE_ALPINE_HUBS, 'visibility', refVisibility);
+    map.setLayoutProperty(LAYER_IDS.GEO_REFERENCE_ALPINE_HUBS, 'visibility', placeVisibility);
     map.setPaintProperty(LAYER_IDS.GEO_REFERENCE_ALPINE_HUBS, 'text-color', isDark ? '#F5F5F4' : '#292524');
     map.setPaintProperty(LAYER_IDS.GEO_REFERENCE_ALPINE_HUBS, 'text-halo-color', isDark ? '#1C1917' : '#FAF8F3');
   }
@@ -155,12 +158,12 @@ export function syncGeoReferenceTheme(
   ['major-peaks-label', 'major-peaks-label-tier1', 'major-peaks-label-tier2', 'major-peaks-label-tier3'].forEach((layerId) => {
     if (map.getLayer(layerId)) {
       map.setPaintProperty(layerId, 'text-color', isDark ? '#FDE68A' : '#852E1C');
-      map.setPaintProperty(layerId, 'text-halo-color', isDark ? '#1C1B18' : '#FAF8F3');
+      map.setPaintProperty(layerId, 'text-halo-color', isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(250, 248, 243, 0.92)');
     }
   });
   if (map.getLayer(LAYER_IDS.FIRE_LOOKOUTS_LABEL)) {
     map.setPaintProperty(LAYER_IDS.FIRE_LOOKOUTS_LABEL, 'text-color', isDark ? '#FDBA74' : '#9A3412');
-    map.setPaintProperty(LAYER_IDS.FIRE_LOOKOUTS_LABEL, 'text-halo-color', isDark ? '#1C1B18' : '#FAF8F3');
+    map.setPaintProperty(LAYER_IDS.FIRE_LOOKOUTS_LABEL, 'text-halo-color', isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(250, 248, 243, 0.92)');
   }
 }
 

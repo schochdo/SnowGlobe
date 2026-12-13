@@ -1,6 +1,17 @@
 ## [Unreleased]
 
 ### Fixed
+- **Trail & Lift Label Draping, Zoom Handoff, SDF Halos, Highway Dual-Marking, Topo/OSM Label Conflicts, Border Density, Profile Card & In-View Count (`src/layers/trailLayers.ts`, `src/layers/poiLayers.ts`, `src/layers/resortLayers.ts`, `src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `src/components/map/TrailProfileCard.tsx`, `src/components/sidebar/DirectoryList.tsx`)**:
+  - **Trail & Lift Alignment (`trailLayers.ts`)**: Switched `text-pitch-alignment` back to `viewport` (keeping `text-rotation-alignment: 'map'` and `text-keep-upright: true`) so trail/lift labels drape onto 3D slopes and flip upright cleanly without floating off ridges; tightened `text-max-angle` to `30` to suppress kinked labels; raised `minzoom` to `13.5` with smooth fade-in `13.5 → 14.0`.
+  - **Smooth SDF Halos (`trailLayers.ts`, `poiLayers.ts`, `resortLayers.ts`, `boundaryLayers.ts`, `layerThemeManager.ts`)**: Reduced `text-halo-width` from `2.2–2.8` to `1.5–1.6` with `text-halo-blur: 0.8` so peak, lookout, hut, heritage, resort, and place halos stay crisp without SDF clipping/pixelation.
+  - **Ski Area → Trail Zoom Handoff (`resortLayers.ts`)**: Raised resort ring/dot/label `maxzoom` from `12` to `14.2` (fading out `13.2 → 14.2`) and relaxed `text-padding` (`10 → 6 → 4`) so area names stay visible until trail labels appear at `z13.5+`.
+  - **TrailProfileCard Polish (`TrailProfileCard.tsx`)**: Removed redundant bottom lift type (already in top badge), omitted empty bottom strip for lifts without capacity, anchored vertical change (`+862'` / `−206'`) in the open upper-left/upper-right corner with a `#FAF8F3/85` backdrop, and replaced raw end distances (`3,550 ft`) with round X-axis steps and SVG tick marks (`0, 1,000, 2,000, 3,000, 4,000 ft`).
+  - **Basemap Label Conflicts (`boundaryLayers.ts`, `layerThemeManager.ts`)**: Hid overlay `GEO_REFERENCE_*` place labels on `topo`/`osm` and `GEO_REFERENCE_STATES` / `WATER_LAKE_LABELS` on `topo` so Esri Topo / OSM baked labels aren't doubled.
+  - **Highway Dual-Marking (`boundaryLayers.ts`)**: Formatted semicolon-delimited `ref` tags (`E6;6` → `E6`, `E6;47` → `E6/47`, `45;346` → `45/346`) and raised filter length limit from `8` to `12`.
+  - **Border Label Density (`boundaryLayers.ts`)**: Inverted `symbol-spacing` (`520 px` at `z6.5` down to `320 px` at `z14`) to avoid zoomed-out duplication while keeping borders labeled when zoomed in.
+  - **In-View Directory Count (`DirectoryList.tsx`)**: Displayed `inViewResortsCount` (`ski areas in view`) instead of `filteredResortsCount` when `directoryScope === 'in_frame'`.
+
+### Fixed
 - **Reverted Over-Applied `map` Text Alignment on Point Labels & Reduced Duplicate Pass Labels (`src/layers/boundaryLayers.ts`)**:
   - **What was wrong**: The ocean-label fix (`f61b6074`) used a multi-match edit that switched `text-rotation-alignment`/`text-pitch-alignment` from `viewport` to `map` on 11 layers, not just oceans. Point labels (cities, parks, passes) then rotated with the map bearing, so `Wedge Pass` could render upside down (`text-keep-upright` only applies to line placement).
   - **The fix**: Restored `viewport` alignment on all of them except the ocean/sea layers. Also set `MAJOR_PASSES_LABELS` `text-padding` to `40` so a nearby raw OSM saddle with the same name (a second, differently-positioned `Wedge Pass`) is suppressed by collision. This is a collision heuristic, not true dedupe; distant duplicates can still appear.

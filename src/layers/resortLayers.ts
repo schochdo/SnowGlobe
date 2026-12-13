@@ -24,7 +24,7 @@ export function registerResortLayers(
     id: LAYER_IDS.RESORTS_OUTER_RING,
     type: 'circle',
     source: SOURCE_IDS.RESORTS,
-    maxzoom: 12,
+    maxzoom: 14.2,
     filter: ['!=', ['get', 'category'], 'heli_cat'],
     paint: {
       'circle-radius': [
@@ -45,7 +45,7 @@ export function registerResortLayers(
     id: LAYER_IDS.RESORTS_INNER_DOT,
     type: 'circle',
     source: SOURCE_IDS.RESORTS,
-    maxzoom: 12,
+    maxzoom: 14.2,
     filter: ['!=', ['get', 'category'], 'heli_cat'],
     paint: {
       'circle-radius': [
@@ -66,7 +66,7 @@ export function registerResortLayers(
     type: 'symbol',
     source: SOURCE_IDS.RESORTS,
     minzoom: 5.5,
-    maxzoom: 12,
+    maxzoom: 14.2,
     filter: ['!=', ['get', 'category'], 'heli_cat'],
     layout: {
       'text-field': ['get', 'name'],
@@ -87,9 +87,9 @@ export function registerResortLayers(
       'symbol-z-order': 'viewport-y',
       'text-padding': [
         'interpolate', ['linear'], ['zoom'],
-        5, 14,
-        9, 10,
-        12, 8,
+        5, 10,
+        9, 6,
+        12, 4,
       ],
       'text-rotation-alignment': 'viewport',
       'text-pitch-alignment': 'viewport',
@@ -101,8 +101,13 @@ export function registerResortLayers(
     paint: {
       'text-color': isDark ? '#FFFFFF' : '#0F172A',
       'text-halo-color': isDark ? '#0F172A' : '#FAF8F3',
-      'text-halo-width': 2.8,
-      'text-halo-blur': 0.5,
+      'text-halo-width': 1.6,
+      'text-halo-blur': 0.8,
+      'text-opacity': [
+        'interpolate', ['linear'], ['zoom'],
+        13.2, 1.0,
+        14.2, 0.0,
+      ],
     },
   });
 
@@ -181,8 +186,8 @@ export function registerResortLayers(
     paint: {
       'text-color': isDark ? '#FFFFFF' : '#0F172A',
       'text-halo-color': isDark ? '#0F172A' : '#FAF8F3',
-      'text-halo-width': 2.8,
-      'text-halo-blur': 0.5,
+      'text-halo-width': 1.6,
+      'text-halo-blur': 0.8,
     },
   });
 
@@ -256,8 +261,8 @@ export function registerResortLayers(
     paint: {
       'text-color': isDark ? '#FFFFFF' : '#0F172A',
       'text-halo-color': isDark ? '#0F172A' : '#FAF8F3',
-      'text-halo-width': 2.8,
-      'text-halo-blur': 0.5,
+      'text-halo-width': 1.6,
+      'text-halo-blur': 0.8,
     },
   });
 
@@ -329,7 +334,7 @@ export function registerResortLayers(
     source: SOURCE_IDS.GLOBAL_SKI_AREAS,
     filter: ['!', ['has', 'point_count']],
     minzoom: 6.0,
-    maxzoom: 12,
+    maxzoom: 14.2,
     paint: {
       'circle-radius': [
         'interpolate', ['linear'], ['zoom'],
@@ -362,7 +367,7 @@ export function registerResortLayers(
     type: 'circle',
     source: SOURCE_IDS.GLOBAL_SKI_AREAS,
     filter: ['!', ['has', 'point_count']],
-    maxzoom: 12,
+    maxzoom: 14.2,
     paint: {
       'circle-color': [
         'match',
@@ -390,7 +395,7 @@ export function registerResortLayers(
     source: SOURCE_IDS.GLOBAL_SKI_AREAS,
     filter: ['!', ['has', 'point_count']],
     minzoom: 6.5,
-    maxzoom: 12,
+    maxzoom: 14.2,
     layout: {
       'text-field': ['get', 'name'],
       'text-font': ['Open Sans Bold'],
@@ -408,9 +413,9 @@ export function registerResortLayers(
       'text-max-width': 16,
       'text-padding': [
         'interpolate', ['linear'], ['zoom'],
-        5, 14,
-        9, 10,
-        12, 8,
+        5, 10,
+        9, 6,
+        12, 4,
       ],
       'text-rotation-alignment': 'viewport',
       'text-pitch-alignment': 'viewport',
@@ -422,8 +427,13 @@ export function registerResortLayers(
     paint: {
       'text-color': isDark ? '#FFFFFF' : '#0F172A',
       'text-halo-color': isDark ? '#0F172A' : '#FAF8F3',
-      'text-halo-width': 2.6,
-      'text-halo-blur': 0.5,
+      'text-halo-width': 1.6,
+      'text-halo-blur': 0.8,
+      'text-opacity': [
+        'interpolate', ['linear'], ['zoom'],
+        13.2, 1.0,
+        14.2, 0.0,
+      ],
     },
   });
 }

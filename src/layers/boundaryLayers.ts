@@ -286,6 +286,9 @@ export function registerBoundaryLayers(
   ensureNationalParkBadgeImages(map);
   const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
   const visibility = showCountryOutlines ? 'visible' : 'none';
+  const placeVisibility = showCountryOutlines && isDark ? 'visible' : 'none';
+  const stateVisibility = showCountryOutlines && basemapMode !== 'topo' ? 'visible' : 'none';
+  const lakeVisibility = showCountryOutlines && basemapMode !== 'osm' && basemapMode !== 'topo' ? 'visible' : 'none';
   const parksVisibility = showNationalParks ? 'visible' : 'none';
   const highwaysVisibility = showHighways ? 'visible' : 'none';
   const passesVisibility = showPasses ? 'visible' : 'none';
@@ -459,10 +462,10 @@ export function registerBoundaryLayers(
         'symbol-placement': 'line',
         'symbol-spacing': [
           'interpolate', ['linear'], ['zoom'],
-          6.5, 340,
-          9.5, 440,
-          12, 560,
-          14, 720,
+          6.5, 520,
+          9.5, 420,
+          12, 360,
+          14, 320,
         ],
         'symbol-sort-key': 0.5,
         'symbol-avoid-edges': false,
@@ -540,9 +543,9 @@ export function registerBoundaryLayers(
         'symbol-placement': 'line',
         'symbol-spacing': [
           'interpolate', ['linear'], ['zoom'],
-          6.5, 340,
-          9.5, 440,
-          12, 560,
+          6.5, 520,
+          9.5, 420,
+          12, 360,
         ],
         'symbol-sort-key': 0.7,
         'symbol-avoid-edges': false,
@@ -692,7 +695,7 @@ export function registerBoundaryLayers(
     minzoom: 9.5,
     maxzoom: 14.5,
     layout: {
-      visibility: showCountryOutlines && basemapMode !== 'osm' ? 'visible' : 'none',
+      visibility: lakeVisibility,
       'symbol-placement': 'line-center',
       'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name'], ''],
       'text-font': ['Open Sans Italic'],
@@ -737,9 +740,7 @@ export function registerBoundaryLayers(
     minzoom: 4.5,
     maxzoom: 10.5,
     layout: {
-      visibility,
-      'symbol-sort-key': ['coalesce', ['get', 'rank'], 10],
-      'text-field': ['upcase', ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name'], '']],
+      visibility: stateVisibility,
       'text-font': ['Open Sans Semibold'],
       'text-size': [
         'interpolate', ['linear'], ['zoom'],
@@ -785,7 +786,7 @@ export function registerBoundaryLayers(
     minzoom: 6.8,
     maxzoom: 13.5,
     layout: {
-      visibility,
+      visibility: placeVisibility,
       'symbol-sort-key': ['-', 20000000, ['coalesce', ['get', 'pop'], 0]],
       'text-field': ['get', 'name'],
       'text-font': ['Open Sans Regular'],
@@ -806,8 +807,8 @@ export function registerBoundaryLayers(
     paint: {
       'text-color': isDark ? '#F5F5F4' : '#292524',
       'text-halo-color': isDark ? '#1C1917' : '#FAF8F3',
-      'text-halo-width': 2.6,
-      'text-halo-blur': 0.5,
+      'text-halo-width': 1.5,
+      'text-halo-blur': 0.8,
     },
   });
 
@@ -820,7 +821,7 @@ export function registerBoundaryLayers(
     minzoom: 7.0,
     maxzoom: 13.5,
     layout: {
-      visibility,
+      visibility: placeVisibility,
       'symbol-sort-key': ['-', 20000000, ['coalesce', ['get', 'pop'], 0]],
       'text-field': ['get', 'name'],
       'text-font': ['Open Sans Regular'],
@@ -842,8 +843,8 @@ export function registerBoundaryLayers(
     paint: {
       'text-color': isDark ? '#CBD5E1' : '#64748B',
       'text-halo-color': isDark ? '#1C1B18' : '#FAF8F3',
-      'text-halo-width': 2.0,
-      'text-halo-blur': 0.5,
+      'text-halo-width': 1.5,
+      'text-halo-blur': 0.8,
     },
   });
 
@@ -856,7 +857,7 @@ export function registerBoundaryLayers(
     minzoom: 5.0,
     maxzoom: 13.5,
     layout: {
-      visibility,
+      visibility: placeVisibility,
       'symbol-sort-key': ['-', 20000000, ['coalesce', ['get', 'pop'], 0]],
       'text-field': ['get', 'name'],
       'text-font': ['Open Sans Regular'],
@@ -879,8 +880,8 @@ export function registerBoundaryLayers(
     paint: {
       'text-color': isDark ? '#E2E8F0' : '#475569',
       'text-halo-color': isDark ? '#1C1B18' : '#FAF8F3',
-      'text-halo-width': 2.2,
-      'text-halo-blur': 0.5,
+      'text-halo-width': 1.5,
+      'text-halo-blur': 0.8,
     },
   });
 
@@ -893,7 +894,7 @@ export function registerBoundaryLayers(
     minzoom: 3.0,
     maxzoom: 13.5,
     layout: {
-      visibility,
+      visibility: placeVisibility,
       'symbol-sort-key': ['-', 20000000, ['coalesce', ['get', 'pop'], 0]],
       'text-field': ['get', 'name'],
       'text-font': ['Open Sans Semibold'],
@@ -916,8 +917,8 @@ export function registerBoundaryLayers(
     paint: {
       'text-color': isDark ? '#F8FAFC' : '#334155',
       'text-halo-color': isDark ? '#0F172A' : '#FAF8F3',
-      'text-halo-width': 2.4,
-      'text-halo-blur': 0.5,
+      'text-halo-width': 1.5,
+      'text-halo-blur': 0.8,
     },
   });
 
@@ -1013,7 +1014,7 @@ export function registerBoundaryLayers(
       'all',
       ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary']]],
       ['has', 'ref'],
-      ['<=', ['length', ['get', 'ref']], 8],
+      ['<=', ['length', ['get', 'ref']], 12],
     ],
     minzoom: 7.5,
     layout: {
@@ -1044,7 +1045,47 @@ export function registerBoundaryLayers(
       'icon-padding': 42,
       'icon-rotation-alignment': 'viewport',
       'icon-pitch-alignment': 'viewport',
-      'text-field': ['get', 'ref'],
+      'text-field': [
+        'let',
+        'r', ['coalesce', ['get', 'ref'], ''],
+        [
+          'case',
+          ['==', ['index-of', ';', ['var', 'r']], -1],
+          ['var', 'r'],
+          [
+            'let',
+            'i1', ['index-of', ';', ['var', 'r']],
+            [
+              'let',
+              'p1', ['slice', ['var', 'r'], 0, ['var', 'i1']],
+              'rest', ['slice', ['var', 'r'], ['+', ['var', 'i1'], 1]],
+              [
+                'let',
+                'i2', ['index-of', ';', ['var', 'rest']],
+                [
+                  'let',
+                  'p2', [
+                    'case',
+                    ['==', ['var', 'i2'], -1],
+                    ['var', 'rest'],
+                    ['slice', ['var', 'rest'], 0, ['var', 'i2']],
+                  ],
+                  [
+                    'case',
+                    [
+                      'any',
+                      ['==', ['var', 'p1'], ['var', 'p2']],
+                      ['==', ['slice', ['var', 'p1'], 1], ['var', 'p2']],
+                    ],
+                    ['var', 'p1'],
+                    ['concat', ['var', 'p1'], '/', ['var', 'p2']],
+                  ],
+                ],
+              ],
+            ],
+          ],
+        ],
+      ] as any,
       'text-font': ['Open Sans Bold'],
       'text-size': [
         'interpolate', ['linear'], ['zoom'],

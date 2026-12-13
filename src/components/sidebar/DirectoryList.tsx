@@ -484,7 +484,11 @@ export const DirectoryList: React.FC<DirectoryListProps> = ({
           <div className="flex-1 min-h-0 relative overflow-hidden flex flex-col">
             {/* Results Count Header */}
             <div className="px-3 py-1.5 text-[11px] text-[#736E67] font-medium border-b border-[#E5E1D7] bg-[#F7F4ED] flex items-center justify-between shrink-0">
-              <span>{filteredResortsCount.toLocaleString()} ski areas</span>
+              <span>
+                {directoryScope === 'in_frame'
+                  ? `${inViewResortsCount.toLocaleString()} ski areas in view`
+                  : `${filteredResortsCount.toLocaleString()} ski areas`}
+              </span>
               {searchQuery && (
                 <span className="text-[10px] text-[#8A847C]">matches for "{searchQuery}"</span>
               )}

@@ -141,9 +141,9 @@ export function registerPoiLayers(
     },
     paint: {
       'text-color': isDark ? '#FDE68A' : '#852E1C',
-      'text-halo-color': isDark ? '#1C1B18' : '#FAF8F3',
-      'text-halo-width': 2.4,
-      'text-halo-blur': 0.5,
+      'text-halo-color': isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(250, 248, 243, 0.92)',
+      'text-halo-width': 1.5,
+      'text-halo-blur': 0.8,
     },
   });
 
@@ -256,9 +256,9 @@ export function registerPoiLayers(
     },
     paint: {
       'text-color': isDark ? '#FDBA74' : '#9A3412',
-      'text-halo-color': isDark ? '#1C1B18' : '#FAF8F3',
-      'text-halo-width': 2.4,
-      'text-halo-blur': 0.5,
+      'text-halo-color': isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(250, 248, 243, 0.92)',
+      'text-halo-width': 1.5,
+      'text-halo-blur': 0.8,
     },
   });
 
@@ -369,9 +369,9 @@ export function registerPoiLayers(
     },
     paint: {
       'text-color': isDark ? '#BAE6FD' : '#1E3A5F',
-      'text-halo-color': isDark ? '#1C1B18' : '#FAF8F3',
-      'text-halo-width': 2.2,
-      'text-halo-blur': 0.5,
+      'text-halo-color': isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(250, 248, 243, 0.92)',
+      'text-halo-width': 1.5,
+      'text-halo-blur': 0.8,
     },
   });
 
@@ -493,9 +493,9 @@ export function registerPoiLayers(
     },
     paint: {
       'text-color': isDark ? '#E9D5FF' : '#5B21B6',
-      'text-halo-color': isDark ? '#1C1B18' : '#FAF8F3',
-      'text-halo-width': 2.2,
-      'text-halo-blur': 0.5,
+      'text-halo-color': isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(250, 248, 243, 0.92)',
+      'text-halo-width': 1.5,
+      'text-halo-blur': 0.8,
     },
   });
 }
