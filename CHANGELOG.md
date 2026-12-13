@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- **Standardized Non-Stacking Click & Hover Hit-Target Buffers Across All Map Features (`src/App.tsx`)**:
+  - **What was wrong**: Point markers and labels (World Heritage sites, Alpine Huts, Fire Lookouts, Peaks, Resorts) used exact 0 px point-only click listeners (`map.on('click', layerId)`), making small ~5–8 px circles hard to tap/click—while trails and lifts stacked a `12–22 px` bounding box on top of `14–38 px` invisible hit-target lines (`live-pistes-hit-target`, `live-pistes-lifts-hit-target`, `long-trails-hit`), making trails overly sensitive.
+  - **The fix**: Replaced per-layer click listeners with a single unified, pointer-aware click dispatcher and matching hover check using standardized non-stacking radii: `22 px` (`44×44 px`) touch / `12 px` (`24×24 px`) mouse for point markers & labels (selecting the nearest projected feature in screen pixels), and `14 px` touch / `7 px` mouse on visible trail/lift/long-trail layers (excluding `*-hit-target` and `long-trails-hit` so buffers never double-stack).
+
+### Fixed
 - **Trail & Lift Label Draping, Zoom Handoff, SDF Halos, Highway Dual-Marking, Topo/OSM Label Conflicts, Border Density, Profile Card & In-View Count (`src/layers/trailLayers.ts`, `src/layers/poiLayers.ts`, `src/layers/resortLayers.ts`, `src/layers/boundaryLayers.ts`, `src/layers/layerThemeManager.ts`, `src/components/map/TrailProfileCard.tsx`, `src/components/sidebar/DirectoryList.tsx`)**:
   - **Trail & Lift Alignment (`trailLayers.ts`)**: Switched `text-pitch-alignment` back to `viewport` (keeping `text-rotation-alignment: 'map'` and `text-keep-upright: true`) so trail/lift labels drape onto 3D slopes and flip upright cleanly without floating off ridges; tightened `text-max-angle` to `30` to suppress kinked labels; raised `minzoom` to `13.5` with smooth fade-in `13.5 → 14.0`.
   - **Smooth SDF Halos (`trailLayers.ts`, `poiLayers.ts`, `resortLayers.ts`, `boundaryLayers.ts`, `layerThemeManager.ts`)**: Reduced `text-halo-width` from `2.2–2.8` to `1.5–1.6` with `text-halo-blur: 0.8` so peak, lookout, hut, heritage, resort, and place halos stay crisp without SDF clipping/pixelation.

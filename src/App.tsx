@@ -2064,15 +2064,17 @@ export default function App() {
         if (id) handleSelectResort(id);
       };
 
-      map.on('click', 'resorts-outer-ring', onResortClick);
-      map.on('click', 'resorts-inner-dot', onResortClick);
-      map.on('click', 'resorts-labels', onResortClick);
-      map.on('click', 'resorts-heli-cat-ring', onResortClick);
-      map.on('click', 'resorts-heli-cat-dot', onResortClick);
-      map.on('click', 'resorts-heli-cat-labels', onResortClick);
-      map.on('click', 'selected-resort-pulse', onResortClick);
-      map.on('click', 'selected-resort-dot', onResortClick);
-      map.on('click', 'selected-resort-label', onResortClick);
+      const curatedResortLayers = [
+        'resorts-outer-ring',
+        'resorts-inner-dot',
+        'resorts-labels',
+        'resorts-heli-cat-ring',
+        'resorts-heli-cat-dot',
+        'resorts-heli-cat-labels',
+        'selected-resort-pulse',
+        'selected-resort-dot',
+        'selected-resort-label',
+      ];
 
       // Click on global ski area
       const onGlobalClick = (e: any) => {
@@ -2082,19 +2084,20 @@ export default function App() {
         handleSelectGlobalResort(p, coords);
       };
 
-      map.on('click', 'global-unclustered-outer-ring', onGlobalClick);
-      map.on('click', 'global-unclustered-point', onGlobalClick);
-      map.on('click', 'global-unclustered-label', onGlobalClick);
+      const globalResortLayers = [
+        'global-unclustered-outer-ring',
+        'global-unclustered-point',
+        'global-unclustered-label',
+      ];
 
       // Click on cluster to zoom in
-      map.on('click', 'global-clusters', (e) => {
-        const feats = map.queryRenderedFeatures(e.point, { layers: ['global-clusters'] });
-        const clusterId = feats[0]?.properties?.cluster_id;
+      const onClusterClick = (feat: any) => {
+        const clusterId = feat?.properties?.cluster_id;
         const source = map.getSource('global-ski-areas-source') as any;
         if (source && clusterId != null) {
           source.getClusterExpansionZoom(clusterId, (err: any, zoom: number) => {
             if (err || zoom == null) return;
-            const geom = feats[0].geometry as any;
+            const geom = feat.geometry as any;
             safeEaseTo(map, {
               center: geom.coordinates,
               zoom: Math.min(zoom + 0.5, 14),
@@ -2102,7 +2105,7 @@ export default function App() {
             });
           });
         }
-      });
+      };
 
       // Click on mountain peak marker / label to pan and zoom
       const onPeakClick = (e: any) => {
@@ -2130,11 +2133,6 @@ export default function App() {
         'major-peaks-marker-tier3',
         'major-peaks-label',
       ];
-      peakLayers.forEach((layerId) => {
-        if (map.getLayer(layerId)) {
-          map.on('click', layerId, onPeakClick);
-        }
-      });
 
       // Click on fire lookout marker / label to pan and zoom
       const onLookoutClick = (e: any) => {
@@ -2192,11 +2190,6 @@ export default function App() {
         'fire-lookouts-marker-tier3',
         'fire-lookouts-label',
       ];
-      lookoutLayers.forEach((layerId) => {
-        if (map.getLayer(layerId)) {
-          map.on('click', layerId, onLookoutClick);
-        }
-      });
 
       // Click on alpine hut marker / label to inspect elevation, club operator & official link
       const onHutClick = (e: any) => {
@@ -2252,11 +2245,6 @@ export default function App() {
         'alpine-huts-marker-tier3',
         'alpine-huts-label',
       ];
-      hutLayers.forEach((layerId) => {
-        if (map.getLayer(layerId)) {
-          map.on('click', layerId, onHutClick);
-        }
-      });
 
       // Click on UNESCO World Heritage site marker / label to inspect category, inscription & summary
       const onHeritageClick = (e: any) => {
@@ -2302,11 +2290,6 @@ export default function App() {
         'world-heritage-marker-tier3',
         'world-heritage-label',
       ];
-      heritageLayers.forEach((layerId) => {
-        if (map.getLayer(layerId)) {
-          map.on('click', layerId, onHeritageClick);
-        }
-      });
 
       // Click on curated long-distance trail line or label to show editorial description popup
       const onLongTrailClick = (e: any) => {
@@ -2344,43 +2327,118 @@ export default function App() {
       };
 
       const longTrailLayers = [
-        'long-trails-hit',
         'long-trails-lines',
         'long-trails-labels',
       ];
-      longTrailLayers.forEach((layerId) => {
-        if (map.getLayer(layerId)) {
-          map.on('click', layerId, onLongTrailClick);
-        }
-      });
 
-      // Click on empty map canvas deselects active resort or inspects clicked trail / lift
+      // Unified, pointer-aware click dispatcher with standardized non-stacking hit buffers:
+      // - Touch: 44x44px (radius 22px) for points/markers, 28px width (radius 14px) for linear trails
+      // - Mouse/trackpad: 24x24px (radius 12px) for points/markers, 14px width (radius 7px) for linear trails
       map.on('click', (e) => {
-        const resortLayers = [
-          'resorts-outer-ring',
-          'resorts-inner-dot',
-          'resorts-labels',
-          'resorts-heli-cat-ring',
-          'resorts-heli-cat-dot',
-          'resorts-heli-cat-labels',
-          'selected-resort-pulse',
-          'selected-resort-dot',
-          'selected-resort-label',
-          'global-unclustered-outer-ring',
-          'global-unclustered-point',
-          'global-unclustered-label',
-          'global-clusters',
-          ...peakLayers,
-          ...hutLayers,
+        const orig = e.originalEvent as any;
+        const isTouchInput =
+          orig?.pointerType === 'touch' ||
+          (typeof TouchEvent !== 'undefined' && orig instanceof TouchEvent) ||
+          (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)')?.matches);
+
+        const pointRadius = isTouchInput ? 22 : 12;
+        const lineRadius = isTouchInput ? 14 : 7;
+
+        const makeBbox = (r: number): [maplibregl.PointLike, maplibregl.PointLike] => [
+          [e.point.x - r, e.point.y - r],
+          [e.point.x + r, e.point.y + r],
+        ];
+        const pointBbox = makeBbox(pointRadius);
+        const lineBbox = makeBbox(lineRadius);
+
+        const pickNearestPoint = (feats: any[]) => {
+          if (feats.length <= 1) return feats[0];
+          let best = feats[0];
+          let bestDist = Infinity;
+          for (const f of feats) {
+            const coords = (f.geometry as any)?.coordinates;
+            if (Array.isArray(coords) && typeof coords[0] === 'number' && typeof coords[1] === 'number') {
+              const projected = map.project([coords[0], coords[1]]);
+              const d = Math.hypot(projected.x - e.point.x, projected.y - e.point.y);
+              if (d < bestDist) {
+                bestDist = d;
+                best = f;
+              }
+            }
+          }
+          return best;
+        };
+
+        const activeLayers = (ids: string[]) => ids.filter((id) => map.getLayer(id));
+
+        // 1. Global Clusters
+        const clusterLayers = activeLayers(['global-clusters']);
+        if (clusterLayers.length > 0) {
+          const clusterHits = map.queryRenderedFeatures(pointBbox, { layers: clusterLayers });
+          if (clusterHits.length > 0) {
+            handleDeselectTrailRef.current();
+            onClusterClick(pickNearestPoint(clusterHits));
+            return;
+          }
+        }
+
+        // 2. Curated / Selected Resorts
+        const curatedLayersActive = activeLayers(curatedResortLayers);
+        if (curatedLayersActive.length > 0) {
+          const curatedHits = map.queryRenderedFeatures(pointBbox, { layers: curatedLayersActive });
+          if (curatedHits.length > 0) {
+            handleDeselectTrailRef.current();
+            onResortClick({ ...e, features: [pickNearestPoint(curatedHits)] });
+            return;
+          }
+        }
+
+        // 3. Global Unclustered Resorts
+        const globalLayersActive = activeLayers(globalResortLayers);
+        if (globalLayersActive.length > 0) {
+          const globalHits = map.queryRenderedFeatures(pointBbox, { layers: globalLayersActive });
+          if (globalHits.length > 0) {
+            handleDeselectTrailRef.current();
+            onGlobalClick({ ...e, features: [pickNearestPoint(globalHits)] });
+            return;
+          }
+        }
+
+        // 4. POI Landmarks (World Heritage, Alpine Huts, Fire Lookouts, Mountain Peaks)
+        const poiLayerIds = activeLayers([
           ...heritageLayers,
+          ...hutLayers,
           ...lookoutLayers,
-          ...longTrailLayers,
-        ].filter((id) => map.getLayer(id));
-        const resortFeats = map.queryRenderedFeatures(e.point, { layers: resortLayers });
-        if (resortFeats && resortFeats.length > 0) {
-          // Marker or cluster clicked; close any open trail profile card
-          handleDeselectTrailRef.current();
-          return;
+          ...peakLayers,
+        ]);
+        if (poiLayerIds.length > 0) {
+          const poiHits = map.queryRenderedFeatures(pointBbox, { layers: poiLayerIds });
+          if (poiHits.length > 0) {
+            const winner = pickNearestPoint(poiHits);
+            const winnerLayerId = String(winner?.layer?.id || '');
+            handleDeselectTrailRef.current();
+            if (heritageLayers.includes(winnerLayerId)) {
+              onHeritageClick({ ...e, features: [winner] });
+            } else if (hutLayers.includes(winnerLayerId)) {
+              onHutClick({ ...e, features: [winner] });
+            } else if (lookoutLayers.includes(winnerLayerId)) {
+              onLookoutClick({ ...e, features: [winner] });
+            } else if (peakLayers.includes(winnerLayerId)) {
+              onPeakClick({ ...e, features: [winner] });
+            }
+            return;
+          }
+        }
+
+        // 5. Long-Distance Trails (visible line/label only — no double-stacked hit buffer)
+        const activeLongTrailLayers = activeLayers(longTrailLayers);
+        if (activeLongTrailLayers.length > 0) {
+          const longTrailHits = map.queryRenderedFeatures(lineBbox, { layers: activeLongTrailLayers });
+          if (longTrailHits.length > 0) {
+            handleDeselectTrailRef.current();
+            onLongTrailClick({ ...e, features: [longTrailHits[0]] });
+            return;
+          }
         }
 
         if (lookoutPopupRef.current) {
@@ -2388,9 +2446,8 @@ export default function App() {
           lookoutPopupRef.current = null;
         }
 
-        const trailLayers = [
-          'live-pistes-hit-target',
-          'live-pistes-lifts-hit-target',
+        // 6. Ski Trails & Lifts (visible lines/labels/polygons only — no double-stacked hit targets)
+        const trailLayers = activeLayers([
           'live-pistes-lines',
           'live-pistes-casing',
           'live-pistes-lifts',
@@ -2399,21 +2456,10 @@ export default function App() {
           'live-pistes-polygons-fill',
           'live-pistes-polygons-outline',
           'live-pistes-polygons-labels',
-        ].filter((id) => map.getLayer(id));
+        ]);
 
         if (trailLayers.length > 0) {
-          // Calibrated touch & click target buffer (22px on touch/mobile, 12px on desktop)
-          // Tight and accurate so clicks on open mountain terrain or between parallel trails
-          // don't trigger distant trail popups, while remaining natural to click.
-          const isTouch =
-            typeof window !== 'undefined' &&
-            (window.innerWidth < 768 || 'ontouchstart' in window || (navigator.maxTouchPoints && navigator.maxTouchPoints > 0));
-          const hitRadius = isTouch ? 22 : 12;
-          const clickBbox: [maplibregl.PointLike, maplibregl.PointLike] = [
-            [e.point.x - hitRadius, e.point.y - hitRadius],
-            [e.point.x + hitRadius, e.point.y + hitRadius],
-          ];
-          const trailFeats = map.queryRenderedFeatures(clickBbox, { layers: trailLayers });
+          const trailFeats = map.queryRenderedFeatures(lineBbox, { layers: trailLayers });
 
           if (trailFeats && trailFeats.length > 0) {
             // Resolve candidate features against liveFeaturesMapRef so features clicked via labels
@@ -2632,22 +2678,19 @@ export default function App() {
         }
       });
 
-      // Unified High-Precision Interactive Pointer Cursor
-      // Uses a generous 20px bounding box around the cursor to smoothly and reliably
-      // indicate clickable ski trails, chairlifts, labels, and peaks without edge jitter.
+      // Unified Pointer Hover Cursor — matches the exact non-stacking desktop hit buffers (12px points, 7px lines)
       let lastCursorThrottle = 0;
       const onMapMouseMove = (e: maplibregl.MapMouseEvent) => {
         const now = performance.now();
         if (now - lastCursorThrottle < 40) return;
         lastCursorThrottle = now;
 
-        const cRadius = 10;
-        const cursorBbox: [maplibregl.PointLike, maplibregl.PointLike] = [
-          [e.point.x - cRadius, e.point.y - cRadius],
-          [e.point.x + cRadius, e.point.y + cRadius],
+        const cPointRadius = 12;
+        const pointCursorBbox: [maplibregl.PointLike, maplibregl.PointLike] = [
+          [e.point.x - cPointRadius, e.point.y - cPointRadius],
+          [e.point.x + cPointRadius, e.point.y + cPointRadius],
         ];
-
-        const interactiveHoverLayers = [
+        const pointHoverLayers = [
           'resorts-outer-ring',
           'resorts-inner-dot',
           'resorts-labels',
@@ -2677,11 +2720,24 @@ export default function App() {
           'world-heritage-marker-tier2',
           'world-heritage-marker-tier3',
           'world-heritage-label',
-          'long-trails-hit',
+        ].filter((id) => map.getLayer(id));
+
+        const pointFeats = pointHoverLayers.length > 0
+          ? map.queryRenderedFeatures(pointCursorBbox, { layers: pointHoverLayers })
+          : [];
+        if (pointFeats && pointFeats.length > 0) {
+          map.getCanvas().style.cursor = 'pointer';
+          return;
+        }
+
+        const cLineRadius = 7;
+        const lineCursorBbox: [maplibregl.PointLike, maplibregl.PointLike] = [
+          [e.point.x - cLineRadius, e.point.y - cLineRadius],
+          [e.point.x + cLineRadius, e.point.y + cLineRadius],
+        ];
+        const lineHoverLayers = [
           'long-trails-lines',
           'long-trails-labels',
-          'live-pistes-hit-target',
-          'live-pistes-lifts-hit-target',
           'live-pistes-lines',
           'live-pistes-casing',
           'live-pistes-lifts',
@@ -2690,8 +2746,10 @@ export default function App() {
           'live-pistes-polygons-labels',
         ].filter((id) => map.getLayer(id));
 
-        const feats = map.queryRenderedFeatures(cursorBbox, { layers: interactiveHoverLayers });
-        map.getCanvas().style.cursor = feats && feats.length > 0 ? 'pointer' : '';
+        const lineFeats = lineHoverLayers.length > 0
+          ? map.queryRenderedFeatures(lineCursorBbox, { layers: lineHoverLayers })
+          : [];
+        map.getCanvas().style.cursor = lineFeats && lineFeats.length > 0 ? 'pointer' : '';
       };
 
       map.on('mousemove', onMapMouseMove);
