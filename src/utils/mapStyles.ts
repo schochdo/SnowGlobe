@@ -132,7 +132,7 @@ export const createMapStyle = (
           'raster-fade-duration': 0,
         },
       },
-      // Base 1b: Satellite Cloudless (Seamless EOX Sentinel-2 2024) — brightened, cross-fades to Esri at z11-12.5
+      // Base 1b: Satellite Cloudless (Seamless EOX Sentinel-2 2024) — brightened, cross-fades to Esri at z13-14
       {
         id: 'basemap-cloudless',
         type: 'raster',
@@ -157,8 +157,8 @@ export const createMapStyle = (
           'raster-brightness-max': 1.0,
           'raster-opacity': [
             'interpolate', ['linear'], ['zoom'],
-            11.0, 1.0,
-            12.5, 0.0,
+            13.0, 1.0,
+            14.0, 0.0,
           ],
           'raster-fade-duration': 0,
         },

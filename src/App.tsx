@@ -3040,7 +3040,7 @@ export default function App() {
       const isDarkBase = basemapMode === 'satellite' || basemapMode === 'cloudless';
       map.setPaintProperty('base-canvas-background', 'background-color', isDarkBase ? '#1e2824' : '#e6e2d8');
     }
-    // Satellite (Standard) — also stays active underneath Cloudless for z11→z12.5 high-res cross-fade
+    // Satellite (Standard) — also stays active underneath Cloudless for z13→z14 high-res cross-fade
     if (map.getLayer('basemap-satellite')) {
       map.setLayoutProperty(
         'basemap-satellite',

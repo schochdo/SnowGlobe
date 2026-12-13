@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+- **Pushed Satellite (Cloudless) Cross-Fade Higher (`src/utils/mapStyles.ts`, `src/App.tsx`)**:
+  - Updated `basemap-cloudless` `raster-opacity` fade into Esri World Imagery from `z11.0–12.5` to `z13.0–14.0` so Sentinel-2 Cloudless remains seamless across regional and resort-approach zooms.
+
 ### Fixed
 - **Standardized Non-Stacking Click & Hover Hit-Target Buffers Across All Map Features (`src/App.tsx`)**:
   - **What was wrong**: Point markers and labels (World Heritage sites, Alpine Huts, Fire Lookouts, Peaks, Resorts) used exact 0 px point-only click listeners (`map.on('click', layerId)`), making small ~5–8 px circles hard to tap/click—while trails and lifts stacked a `12–22 px` bounding box on top of `14–38 px` invisible hit-target lines (`live-pistes-hit-target`, `live-pistes-lifts-hit-target`, `long-trails-hit`), making trails overly sensitive.
