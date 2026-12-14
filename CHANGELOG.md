@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Changed
+- **Preserved `patrolled`, `lit` & `in_ski_area` in Trail Pipeline & Re-Exported All `5,637` Resorts (`data_pipeline/build_trails_db.cjs`, `src/utils/pisteTopologyGraph.ts`, `public/data/trails/*.json`)**:
+  - **What was wrong**: `build_trails_db.cjs` dropped OpenSkiMap's `patrolled` (`true`/`false`), `lit`, and `skiAreas` membership (`in_ski_area`) when indexing `runs.geojson` into `trails.db`, forcing `pisteTopologyGraph.ts` to rely solely on geometry heuristics and leaving `if (patrolled === 'no')` dead code.
+  - **What changed**: Added `patrolled`, `lit`, and `in_ski_area` (`skiAreas.length > 0`) to normalized piste properties in `build_trails_db.cjs`; updated `pisteTopologyGraph.ts` to honor boolean/string `patrolled` (`false`/`no` → `touring`, `true`/`yes` → `verifiedInbounds`) and `in_ski_area` (`true` → `verifiedInbounds` downhill); rebuilt `trails.db` (`220,510` runs + `33,346` lifts) and re-exported all `5,637` trail files under `public/data/trails/`. All 12 canary checks pass (`npm run canary`).
+
+### Changed
 - **Pushed Satellite (Cloudless) Cross-Fade Higher (`src/utils/mapStyles.ts`, `src/App.tsx`)**:
   - Updated `basemap-cloudless` `raster-opacity` fade into Esri World Imagery from `z11.0–12.5` to `z13.0–14.0` so Sentinel-2 Cloudless remains seamless across regional and resort-approach zooms.
 

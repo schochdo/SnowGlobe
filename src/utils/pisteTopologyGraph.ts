@@ -400,7 +400,10 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
     ]);
 
     const grooming = String(props['piste:grooming'] || props.grooming || '').toLowerCase();
-    const patrolled = String(props.patrolled || props['piste:patrolled'] || '').toLowerCase();
+    const patrolledRaw = props.patrolled ?? props['piste:patrolled'];
+    const patrolledStr = String(patrolledRaw ?? '').toLowerCase();
+    const isUnpatrolled = patrolledRaw === false || patrolledStr === 'no' || patrolledStr === 'false';
+    const isExplicitlyPatrolled = patrolledRaw === true || patrolledStr === 'yes' || patrolledStr === 'true';
     const highway = String(props.highway || '').toLowerCase();
     const name = String(props.name || props['piste:name'] || props.ref || '').trim();
     const diff = String(props.difficulty || props['piste:difficulty'] || '').toLowerCase();
@@ -458,7 +461,7 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
     }
 
     // Explicit out-of-bounds patrol tag goes straight to touring
-    if (patrolled === 'no') {
+    if (isUnpatrolled) {
       props.atlas_category = 'touring';
       continue;
     }
@@ -559,6 +562,14 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
       } else {
         props.atlas_category = 'touring';
       }
+      continue;
+    }
+
+    // Canonical OpenSkiMap skiArea membership or explicit patrolled=true: verified in-bounds downhill
+    if ((isExplicitlyPatrolled || props.in_ski_area === true) && (types.has('downhill') || types.has('freeride'))) {
+      props.atlas_category = 'downhill';
+      verifiedInbounds.add(i);
+      downhillCandidates.push(i);
       continue;
     }
 
@@ -1030,10 +1041,13 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
     const highway = String(props.highway || '').toLowerCase();
     const grooming = String(props['piste:grooming'] || props.grooming || '').toLowerCase();
     const diff = String(props.difficulty || props['piste:difficulty'] || '').toLowerCase();
+    const patrolledRaw = props.patrolled ?? props['piste:patrolled'];
+    const patrolledStr = String(patrolledRaw ?? '').toLowerCase();
+    const isExplicitlyPatrolled = patrolledRaw === true || patrolledStr === 'yes' || patrolledStr === 'true';
 
-    // Freeride trails must be reachable from a lift terminal or rescued bootpack;
+    // Freeride trails must be explicitly patrolled, lift-served, or reachable via a rescued bootpack;
     // otherwise demote to 'touring' even if inside a winter_sports polygon.
-    if (diff === 'freeride' && !liftServed.has(idx) && !rescuedBootpacks.has(idx)) {
+    if (diff === 'freeride' && !isExplicitlyPatrolled && !liftServed.has(idx) && !rescuedBootpacks.has(idx)) {
       pisteFeatures[idx].properties.atlas_category = 'touring';
       continue;
     }

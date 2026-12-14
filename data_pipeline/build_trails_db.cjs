@@ -210,7 +210,10 @@ async function processRuns() {
           'piste:difficulty': diff,
           uses: uses,
           grooming: props.grooming,
-          gladed: props.gladed
+          gladed: props.gladed,
+          patrolled: props.patrolled ?? null,
+          lit: props.lit ?? null,
+          in_ski_area: Array.isArray(props.skiAreas) && props.skiAreas.length > 0,
         }
       };
 
