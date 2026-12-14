@@ -22,14 +22,17 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
 }) => {
   const isLift = trail.kind === 'lift';
 
-  // Format difficulty badge
-  const renderBadge = () => {
+  // Compact difficulty symbol (or lift icon + type) rendered inline after the name
+  const renderSymbol = () => {
     if (isLift) {
       const liftType = (trail.aerialway || 'lift').replace(/_/g, ' ');
       return (
-        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono uppercase tracking-wider font-semibold bg-stone-100 text-stone-800 border border-stone-200">
-          <CableCar className="w-3 h-3 text-[#B84A39]" />
-          <span>{liftType}</span>
+        <span
+          className="inline-flex items-center gap-1 text-[11px] font-sans text-stone-500 capitalize shrink-0"
+          title={liftType}
+        >
+          <CableCar className="w-3.5 h-3.5 text-[#B84A39]" />
+          <span>{trail.occupancy ? `${trail.occupancy}-person ${liftType}` : liftType}</span>
         </span>
       );
     }
@@ -37,49 +40,40 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
     const d = (trail.difficulty || '').toLowerCase();
     if (d === 'novice' || d === 'easy') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono uppercase tracking-wider font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-          <span className="text-xs">●</span>
-          <span>{d === 'novice' ? 'Novice' : 'Easy'}</span>
+        <span className="text-emerald-700 text-sm leading-none shrink-0" title={d === 'novice' ? 'Novice' : 'Easy'} aria-label={d === 'novice' ? 'Novice' : 'Easy'}>
+          ●
         </span>
       );
     }
     if (d === 'intermediate') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono uppercase tracking-wider font-semibold bg-blue-50 text-blue-800 border border-blue-200">
-          <span className="text-xs">■</span>
-          <span>Intermediate</span>
+        <span className="text-blue-700 text-xs leading-none shrink-0" title="Intermediate" aria-label="Intermediate">
+          ■
         </span>
       );
     }
-    if (d === 'expert') {
+    if (d === 'expert' || d === 'extreme') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono uppercase tracking-wider font-semibold bg-zinc-900 text-white border border-zinc-700 shadow-sm">
-          <span className="text-[10px] tracking-tighter">◆◆</span>
-          <span>Expert</span>
+        <span className="text-zinc-900 text-xs leading-none tracking-tighter shrink-0" title={d === 'extreme' ? 'Extreme' : 'Expert'} aria-label="Expert">
+          ◆◆
         </span>
       );
     }
     if (d === 'advanced') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono uppercase tracking-wider font-semibold bg-zinc-900 text-white border border-zinc-700 shadow-sm">
-          <span className="text-[10px]">◆</span>
-          <span>Advanced</span>
+        <span className="text-zinc-900 text-xs leading-none shrink-0" title="Advanced" aria-label="Advanced">
+          ◆
         </span>
       );
     }
     if (d === 'freeride') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono uppercase tracking-wider font-semibold bg-amber-50 text-amber-900 border border-amber-300">
-          <span className="text-[10px]">⬢</span>
-          <span>Freeride</span>
+        <span className="text-amber-700 text-xs leading-none shrink-0" title="Freeride" aria-label="Freeride">
+          ⬢
         </span>
       );
     }
-    return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono uppercase tracking-wider font-semibold bg-stone-100 text-stone-700 border border-stone-200">
-        <span>Ski Trail</span>
-      </span>
-    );
+    return null;
   };
 
   // Compute anchor positioning
@@ -122,29 +116,14 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
         !screenPos && !isMobile ? 'bottom-6 right-6' : ''
       }`}
     >
-      {/* Top Header Row — single compact inline row */}
+      {/* Top Header Row — name first, then compact difficulty symbol / lift type */}
       <div className="flex items-start justify-between px-3.5 py-2.5 border-b border-stone-200/70 bg-stone-50/60 gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap">
-            {renderBadge()}
             <h3 className="font-serif font-bold text-[15px] text-stone-900 tracking-tight leading-tight truncate">
               {trail.name}
             </h3>
-            {isLift && trail.occupancy && (
-              <span className="font-sans font-normal text-[11px] text-stone-500 shrink-0">
-                · {trail.occupancy}-person
-              </span>
-            )}
-            {trail.gladed && (
-              <span className="text-[9.5px] font-mono uppercase text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200 shrink-0">
-                Glades
-              </span>
-            )}
-            {trail.lit && (
-              <span className="text-[9.5px] font-mono uppercase text-amber-700 bg-amber-50 px-1 py-0.2 rounded border border-amber-200 shrink-0">
-                Night
-              </span>
-            )}
+            {renderSymbol()}
           </div>
           {trail.romaji && (
             <div className="text-[11px] italic text-stone-500 leading-tight mt-0.5">

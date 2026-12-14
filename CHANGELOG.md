@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+- **Simplified `TrailProfileCard` Header to Name + Compact Difficulty Symbol (`src/components/map/TrailProfileCard.tsx`)**:
+  - Placed the trail/lift name first followed by a compact difficulty symbol (`●`, `■`, `◆`, `◆◆`, `⬢` with hover title) or inline lift icon/type, and removed the `Glades` and `Night` pills.
+
 ### Fixed
 - **Stopped Splitting Undulating Traverses, Tours, Connections & Nordic Routes Into Mini-Segments (`src/utils/trailAnalysis.ts`)**:
   - **What was wrong**: `decomposeLineIntoDownhillSublines()` chopped single undulating `LineString` routes (such as Crystal Mountain's `Traverse`, ski tours, connections, and Nordic tracks) into tiny monotonic mini-segments on every ridge rise/dip, and `canJoinPisteDownhill()` + `chainExceedsPisteRunup()` blocked re-stitching adjacent same-name segments that climbed more than `22 m`.
