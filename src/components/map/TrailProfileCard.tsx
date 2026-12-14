@@ -1,7 +1,7 @@
 import React from 'react';
-import { X, TrendingDown, ArrowUpRight, Compass, Gauge, CableCar } from 'lucide-react';
+import { X, CableCar } from 'lucide-react';
 import { TrailInspectionData } from '../../types';
-import { formatVert, formatRunLength } from '../../utils/formatters';
+import { formatVert } from '../../utils/formatters';
 
 interface TrailProfileCardProps {
   trail: TrailInspectionData;
@@ -122,32 +122,32 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
         !screenPos && !isMobile ? 'bottom-6 right-6' : ''
       }`}
     >
-      {/* Top Header Row */}
-      <div className="flex items-start justify-between px-3.5 pt-3 pb-2 border-b border-stone-200/70 bg-stone-50/60">
-        <div className="flex flex-col gap-1 pr-2">
-          <div className="flex items-center gap-2">
+      {/* Top Header Row — single compact inline row */}
+      <div className="flex items-start justify-between px-3.5 py-2.5 border-b border-stone-200/70 bg-stone-50/60 gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 flex-wrap">
             {renderBadge()}
+            <h3 className="font-serif font-bold text-[15px] text-stone-900 tracking-tight leading-tight truncate">
+              {trail.name}
+            </h3>
+            {isLift && trail.occupancy && (
+              <span className="font-sans font-normal text-[11px] text-stone-500 shrink-0">
+                · {trail.occupancy}-person
+              </span>
+            )}
             {trail.gladed && (
-              <span className="text-[10px] font-mono uppercase text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+              <span className="text-[9.5px] font-mono uppercase text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200 shrink-0">
                 Glades
               </span>
             )}
             {trail.lit && (
-              <span className="text-[10px] font-mono uppercase text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                Night Skiing
+              <span className="text-[9.5px] font-mono uppercase text-amber-700 bg-amber-50 px-1 py-0.2 rounded border border-amber-200 shrink-0">
+                Night
               </span>
             )}
           </div>
-          <h3 className="font-serif font-bold text-base text-stone-900 tracking-tight leading-snug line-clamp-2">
-            {trail.name}
-            {isLift && trail.occupancy && (
-              <span className="font-sans font-normal text-xs text-stone-500 ml-1.5">
-                · {trail.occupancy}-person
-              </span>
-            )}
-          </h3>
           {trail.romaji && (
-            <div className="text-[11px] italic text-stone-500 leading-tight">
+            <div className="text-[11px] italic text-stone-500 leading-tight mt-0.5">
               {trail.romaji}
             </div>
           )}
@@ -155,7 +155,7 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
         <button
           onClick={onClose}
           aria-label="Close trail inspection"
-          className="text-stone-400 hover:text-stone-800 p-1 -mr-1 -mt-0.5 rounded transition-colors hover:bg-stone-200/50"
+          className="text-stone-400 hover:text-stone-800 p-1 -mr-1 -mt-0.5 rounded transition-colors hover:bg-stone-200/50 shrink-0"
         >
           <X className="w-4 h-4" />
         </button>
@@ -178,52 +178,28 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
           const maxZ = Math.max(...zs);
           const span = Math.max(1, maxZ - minZ);
 
-          // Compute clean round X-axis scale & ticks
-          const totalFt = totalM * 3.28084;
-          let totalDisplay: number;
-          let unitLabel: string;
-          let steps: number[];
-          let toMeters: (v: number) => number;
-          if (unitsMetric) {
-            if (totalM >= 1000) {
-              totalDisplay = totalM / 1000;
-              unitLabel = 'km';
-              steps = [0.25, 0.5, 1, 2, 5, 10];
-              toMeters = (v) => v * 1000;
-            } else {
-              totalDisplay = totalM;
-              unitLabel = 'm';
-              steps = [100, 200, 250, 500, 1000];
-              toMeters = (v) => v;
-            }
-          } else if (totalFt >= 5280) {
-            totalDisplay = totalFt / 5280;
-            unitLabel = 'mi';
-            steps = [0.25, 0.5, 1, 2, 5, 10];
-            toMeters = (v) => v * 1609.344;
-          } else {
-            totalDisplay = totalFt;
-            unitLabel = 'ft';
-            steps = [100, 200, 250, 500, 1000, 2000, 2500];
-            toMeters = (v) => v / 3.28084;
+          // Consistent X-axis units matching Y-axis (always ft on imperial, always m on metric)
+          const totalDisplay = Math.max(1, unitsMetric ? totalM : totalM * 3.28084);
+          const unitLabel = unitsMetric ? 'm' : 'ft';
+          const steps = unitsMetric
+            ? [100, 200, 250, 500, 1000, 2000, 2500, 5000]
+            : [200, 250, 500, 1000, 2000, 2500, 5000, 10000];
+          const step = steps.find((s) => Math.floor(totalDisplay / s) <= 3) ?? steps[steps.length - 1];
+          const ticks: number[] = [0];
+          for (let v = step; v <= totalDisplay; v += step) {
+            ticks.push(v);
           }
-          const safeTotal = Math.max(0.1, totalDisplay);
-          const step = steps.find((s) => Math.ceil(safeTotal / s) <= 4) ?? steps[steps.length - 1];
-          const tickCount = Math.max(2, Math.ceil(safeTotal / step));
-          const axisMax = tickCount * step;
-          const axisMaxM = Math.max(1, toMeters(axisMax));
-          const ticks = Array.from({ length: tickCount + 1 }, (_, i) => Number((i * step).toFixed(2)));
 
+          const maxD = Math.max(1, pts[pts.length - 1][0]);
           const w = 240;
           const h = 88;
           const coords = pts.map(([d, z]) => {
-            const x = Math.min(w, (d / axisMaxM) * w);
+            const x = (d / maxD) * w;
             const y = (1 - (z - minZ) / span) * h;
             return { x, y };
           });
           const linePath = `M ${coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' L ')}`;
-          const lastX = coords[coords.length - 1]?.x ?? w;
-          const areaPath = `${linePath} L ${lastX.toFixed(1)},${h} L 0,${h} Z`;
+          const areaPath = `${linePath} L ${w},${h} L 0,${h} Z`;
           const strokeColor = isLift ? '#B84A39' : '#1C1B18';
           const lowFt = trail.baseElevationFt;
           const highFt = trail.topElevationFt;
@@ -257,7 +233,7 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
                     <line x1="0" y1={h} x2={w} y2={h} stroke="#78716C" strokeWidth="1" vectorEffect="non-scaling-stroke" />
                     <line x1="0" y1="0" x2="0" y2={h} stroke="#78716C" strokeWidth="1" vectorEffect="non-scaling-stroke" />
                     {ticks.map((t) => {
-                      const tx = (t / axisMax) * w;
+                      const tx = (t / totalDisplay) * w;
                       return (
                         <line
                           key={t}
@@ -274,13 +250,27 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
                     <path d={areaPath} fill={strokeColor} fillOpacity="0.08" />
                     <path d={linePath} fill="none" stroke={strokeColor} strokeWidth="1.75" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
                   </svg>
-                  {/* X axis: rounded distance ticks */}
-                  <div className="flex justify-between font-mono text-[10px] leading-none text-stone-600 mt-1.5">
-                    {ticks.map((t, idx) => (
-                      <span key={t}>
-                        {t.toLocaleString()}{idx === ticks.length - 1 ? ` ${unitLabel}` : ''}
-                      </span>
-                    ))}
+                  {/* X axis: proportional tick labels aligned directly beneath each tick mark */}
+                  <div className="relative h-3.5 font-mono text-[10px] leading-none text-stone-600 mt-1.5">
+                    {ticks.map((t, idx) => {
+                      const pct = (t / totalDisplay) * 100;
+                      const isFirst = idx === 0;
+                      const isLast = idx === ticks.length - 1;
+                      const alignClass = isFirst
+                        ? ''
+                        : pct > 88
+                        ? '-translate-x-full'
+                        : '-translate-x-1/2';
+                      return (
+                        <span
+                          key={t}
+                          style={{ left: `${pct.toFixed(2)}%` }}
+                          className={`absolute top-0 whitespace-nowrap ${alignClass}`}
+                        >
+                          {t.toLocaleString()}{isLast ? ` ${unitLabel}` : ''}
+                        </span>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -293,19 +283,23 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
           <div className="flex items-center justify-between pt-2 border-t border-stone-200/70 font-mono text-[11px] text-stone-800 gap-2">
             {!isLift ? (
               <>
-                <div>
-                  <span className="text-[10px] uppercase text-stone-400 mr-1">Pitch</span>
-                  <span className="font-semibold">
-                    {trail.avgSlopeDeg !== undefined ? `${trail.avgSlopeDeg}°` : '—'}
-                  </span>
-                  {trail.avgSlopeGrade !== undefined && (
-                    <span className="text-stone-500 ml-0.5">({trail.avgSlopeGrade}%)</span>
+                <div className="flex items-center gap-2.5">
+                  <div>
+                    <span className="text-[10px] uppercase text-stone-400 mr-1">Avg</span>
+                    <span className="font-semibold">
+                      {trail.avgSlopeDeg !== undefined ? `${trail.avgSlopeDeg}°` : '—'}
+                    </span>
+                  </div>
+                  {trail.maxSlopeDeg !== undefined && trail.maxSlopeDeg > 0 && (
+                    <div>
+                      <span className="text-[10px] uppercase text-stone-400 mr-1">Max</span>
+                      <span className="font-semibold">{trail.maxSlopeDeg}°</span>
+                    </div>
                   )}
                 </div>
                 {trail.aspect && (
-                  <div>
-                    <span className="text-[10px] uppercase text-stone-400 mr-1">Aspect</span>
-                    <span className="font-semibold">{trail.aspect}</span>
+                  <div className="text-stone-500 text-[10.5px]">
+                    {trail.aspect}
                   </div>
                 )}
               </>

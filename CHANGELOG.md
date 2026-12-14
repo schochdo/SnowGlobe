@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Polished `TrailProfileCard` Header, Full-Width Curve, Aligned X-Axis Ticks, Consistent Units & Clear Pitch Labels (`src/components/map/TrailProfileCard.tsx`)**:
+  - **What was wrong**: Difficulty badge and trail name sat on two stacked lines; `flex justify-between` caused X-axis numbers to drift off their SVG tick marks; rounding `axisMax` past trail length left an empty gap on the right; X-axis flipped between `ft` and `mi` (`m` and `km`); and `PITCH 15° (27%)` looked like avg/max without clarifying.
+  - **The fix**: Moved the difficulty/lift badge inline with the trail name on a single compact row; scaled the profile curve to span 100% chart width with proportional round ticks positioned directly beneath their SVG tick marks (`left: pct%`); locked X-axis units to match Y-axis (`ft` imperial, `m` metric); replaced `PITCH 15° (27%)` with explicit `AVG 15°` and `MAX 24°` (when available); and subdued `Aspect` on the right.
+
 ### Changed
 - **Preserved `patrolled`, `lit` & `in_ski_area` in Trail Pipeline & Re-Exported All `5,637` Resorts (`data_pipeline/build_trails_db.cjs`, `src/utils/pisteTopologyGraph.ts`, `public/data/trails/*.json`)**:
   - **What was wrong**: `build_trails_db.cjs` dropped OpenSkiMap's `patrolled` (`true`/`false`), `lit`, and `skiAreas` membership (`in_ski_area`) when indexing `runs.geojson` into `trails.db`, forcing `pisteTopologyGraph.ts` to rely solely on geometry heuristics and leaving `if (patrolled === 'no')` dead code.
