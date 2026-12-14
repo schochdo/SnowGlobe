@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Added & Fixed
+- **Added Two-Stage HTTP + Headless Chrome Link Audit (`scripts/audit_links_two_stage.mjs`, `public/data/global_ski_areas.json`, `data/snowglobe.sqlite`)**:
+  - Audited all `5,312` unique `website` URLs across ski areas and alpine huts: Stage 1 HTTP confirmed `5,130` live, `1` dead (removed), `89` transient timeouts (kept conservatively), and `92` WAF/`403` URLs; Stage 2 headless Chrome verified `35` of those `92` as live, leaving only `57` strict-WAF/geo-blocked URLs untouched.
+  - Also removed the two user-verified UK `404` links (`https://mendipsnowsport.co.uk/` and `https://www.torfaenleisuretrust.co.uk/en/ski`) that sit behind strict `403` firewalls.
+
 ### Fixed
 - **Normalized `377` Lowercase Resort Titles to Proper Case (`public/data/global_ski_areas.json`, `data/snowglobe.sqlite`)**:
   - Capitalized lowercase resort names and non-particle title words (e.g., `Anpeizan ski resort` → `Anpeizan Ski Resort`, `Tainai Ski and Snowboard area` → `Tainai Ski and Snowboard Area`, `skiareál U Čápa` → `Skiareál U Čápa`, `Sollifjellet alpinsenter` → `Sollifjellet Alpinsenter`) while preserving prepositions/articles (`am`, `de`, `la`, `of`, `and`, etc.), French/Italian elisions (`d'Ampezzo`, `d’Huez`), and hyphenated suffixes (`Shibetsu-shi`).
