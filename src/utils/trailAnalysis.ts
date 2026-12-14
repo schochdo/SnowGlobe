@@ -492,6 +492,33 @@ function countTouchingOtherPistes(
  * plazas and creates massive uphill jumps when stitched), this builds the single directed
  * top-to-bottom run passing through the clicked segment while enforcing `maxRunup <= 22m`.
  */
+function isUndulatingRouteProps(props: Record<string, any> | undefined): boolean {
+  if (!props) return false;
+  const cat = String(props.atlas_category || '').toLowerCase();
+  const ptype = String(props['piste:type'] || props.type || '').toLowerCase();
+  const name = String(props.name || props['piste:name'] || props['name:en'] || '');
+  return (
+    cat === 'touring' ||
+    cat === 'nordic' ||
+    ptype === 'skitour' ||
+    ptype === 'connection' ||
+    ptype === 'nordic' ||
+    /\btraverse\b/i.test(name)
+  );
+}
+
+function reverseDirectedSegment(seg: DirectedSegment): DirectedSegment {
+  const revCoords = seg.coords.slice().reverse();
+  return {
+    ...seg,
+    coords: revCoords,
+    startPt: seg.endPt,
+    endPt: seg.startPt,
+    startZ: seg.endZ,
+    endZ: seg.startZ,
+  };
+}
+
 export function aggregateConnectedTrailFeatures(
   selectedFeat: any,
   allFeatures: Iterable<any>,
@@ -511,13 +538,14 @@ export function aggregateConnectedTrailFeatures(
 
   const selectedProps = selectedFeat.properties || {};
   const isLift = selectedProps.kind === 'lift' || !!selectedProps.aerialway;
+  const isUndulating = !isLift && isUndulatingRouteProps(selectedProps);
   const selCategory = selectedProps.atlas_category || selectedProps['piste:type'] || '';
 
-  // Decompose selected feature into clean monotonic directed segments & pick the one nearest the click
+  // Decompose downhill runs into clean monotonic directed segments; keep lifts and undulating routes (traverses/tours/connections/nordic) intact
   const seedCandidates: DirectedSegment[] = [];
   let subCounter = 0;
   for (const rawLine of rawSelectedLines) {
-    const subLines = isLift ? [rawLine] : decomposeLineIntoDownhillSublines(rawLine);
+    const subLines = (isLift || isUndulating) ? [rawLine] : decomposeLineIntoDownhillSublines(rawLine);
     for (const sl of subLines) {
       const seg = buildDirectedSegment(selectedFeat, sl, subCounter++, isLift);
       if (seg) seedCandidates.push(seg);
@@ -675,7 +703,8 @@ export function aggregateConnectedTrailFeatures(
 
     let idx = 0;
     for (const rl of lines) {
-      for (const sl of decomposeLineIntoDownhillSublines(rl)) {
+      const subLines = isUndulating ? [rl] : decomposeLineIntoDownhillSublines(rl);
+      for (const sl of subLines) {
         const seg = buildDirectedSegment(f, sl, idx++, false);
         if (seg) allPisteSegments.push(seg);
       }
@@ -696,14 +725,29 @@ export function aggregateConnectedTrailFeatures(
       let bestScore = Infinity;
       for (const cand of allPisteSegments) {
         if (usedKeys.has(cand.key) || cand.normName !== activeTargetNormName) continue;
-        const { ok, gap } = canJoinPisteDownhill(tail, cand, MAX_NAMED_PISTE_JOIN_METERS);
-        if (!ok) continue;
-        if (chainExceedsPisteRunup([...chain, cand])) continue;
-        // Prefer tight touching joints first, breaking close ties by longer downhill continuation
-        const score = gap - Math.min(8, cand.length2D * 0.01);
+        let orientedCand = cand;
+        let gap: number;
+        if (isUndulating) {
+          const dStart = fastDist2D(tail.endPt, cand.startPt);
+          const dEnd = fastDist2D(tail.endPt, cand.endPt);
+          if (dEnd < dStart) {
+            orientedCand = reverseDirectedSegment(cand);
+            gap = dEnd;
+          } else {
+            gap = dStart;
+          }
+          if (gap > MAX_NAMED_PISTE_JOIN_METERS) continue;
+        } else {
+          const res = canJoinPisteDownhill(tail, cand, MAX_NAMED_PISTE_JOIN_METERS);
+          if (!res.ok) continue;
+          if (chainExceedsPisteRunup([...chain, cand])) continue;
+          gap = res.gap;
+        }
+        // Prefer tight touching joints first, breaking close ties by longer continuation
+        const score = gap - Math.min(8, orientedCand.length2D * 0.01);
         if (score < bestScore) {
           bestScore = score;
-          best = cand;
+          best = orientedCand;
         }
       }
       if (best) {
@@ -753,13 +797,28 @@ export function aggregateConnectedTrailFeatures(
       let bestScore = Infinity;
       for (const cand of allPisteSegments) {
         if (usedKeys.has(cand.key) || cand.normName !== activeTargetNormName) continue;
-        const { ok, gap } = canJoinPisteDownhill(cand, head, MAX_NAMED_PISTE_JOIN_METERS);
-        if (!ok) continue;
-        if (chainExceedsPisteRunup([cand, ...chain])) continue;
-        const score = gap - Math.min(8, cand.length2D * 0.01);
+        let orientedCand = cand;
+        let gap: number;
+        if (isUndulating) {
+          const dEnd = fastDist2D(cand.endPt, head.startPt);
+          const dStart = fastDist2D(cand.startPt, head.startPt);
+          if (dStart < dEnd) {
+            orientedCand = reverseDirectedSegment(cand);
+            gap = dStart;
+          } else {
+            gap = dEnd;
+          }
+          if (gap > MAX_NAMED_PISTE_JOIN_METERS) continue;
+        } else {
+          const res = canJoinPisteDownhill(cand, head, MAX_NAMED_PISTE_JOIN_METERS);
+          if (!res.ok) continue;
+          if (chainExceedsPisteRunup([cand, ...chain])) continue;
+          gap = res.gap;
+        }
+        const score = gap - Math.min(8, orientedCand.length2D * 0.01);
         if (score < bestScore) {
           bestScore = score;
-          best = cand;
+          best = orientedCand;
         }
       }
       if (best) {
@@ -878,6 +937,8 @@ export function analyzeTrailFeature(
       .map((l, idx) => buildDirectedSegment(feature, l, idx, true))
       .filter((s): s is DirectedSegment => s !== null);
     activePath = segs.length > 0 ? stitchDirectedChainCoords(segs) : rawLines[0] || [];
+  } else if (isUndulatingRouteProps(p)) {
+    activePath = rawLines[0] || [];
   } else {
     const subSegs: DirectedSegment[] = [];
     let idx = 0;

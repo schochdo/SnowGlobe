@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Stopped Splitting Undulating Traverses, Tours, Connections & Nordic Routes Into Mini-Segments (`src/utils/trailAnalysis.ts`)**:
+  - **What was wrong**: `decomposeLineIntoDownhillSublines()` chopped single undulating `LineString` routes (such as Crystal Mountain's `Traverse`, ski tours, connections, and Nordic tracks) into tiny monotonic mini-segments on every ridge rise/dip, and `canJoinPisteDownhill()` + `chainExceedsPisteRunup()` blocked re-stitching adjacent same-name segments that climbed more than `22 m`.
+  - **The fix**: Added `isUndulatingRouteProps()` (`touring`, `nordic`, `skitour`, `connection`, or `\btraverse\b` names) so undulating routes bypass monotonic downhill decomposition in both `aggregateConnectedTrailFeatures()` and `analyzeTrailFeature()`, and stitch adjacent same-name segments within `45 m` in either endpoint orientation without rejecting climbs.
+
 ### Added & Fixed
 - **Added Two-Stage HTTP + Headless Chrome Link Audit (`scripts/audit_links_two_stage.mjs`, `public/data/global_ski_areas.json`, `data/snowglobe.sqlite`)**:
   - Audited all `5,312` unique `website` URLs across ski areas and alpine huts: Stage 1 HTTP confirmed `5,130` live, `1` dead (removed), `89` transient timeouts (kept conservatively), and `92` WAF/`403` URLs; Stage 2 headless Chrome verified `35` of those `92` as live, leaving only `57` strict-WAF/geo-blocked URLs untouched.
