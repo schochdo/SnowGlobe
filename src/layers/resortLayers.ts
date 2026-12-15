@@ -105,8 +105,8 @@ export function registerResortLayers(
       'text-halo-blur': 0.8,
       'text-opacity': [
         'interpolate', ['linear'], ['zoom'],
-        13.2, 1.0,
-        14.2, 0.0,
+        13.8, 1.0,
+        14.1, 0.0,
       ],
     },
   });
@@ -431,8 +431,8 @@ export function registerResortLayers(
       'text-halo-blur': 0.8,
       'text-opacity': [
         'interpolate', ['linear'], ['zoom'],
-        13.2, 1.0,
-        14.2, 0.0,
+        13.8, 1.0,
+        14.1, 0.0,
       ],
     },
   });

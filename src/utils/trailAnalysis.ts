@@ -1102,6 +1102,7 @@ export function analyzeTrailFeature(
     romaji: typeof p.romaji === 'string' && p.romaji.trim() ? p.romaji.trim() : undefined,
     kind: isLift ? 'lift' : 'piste',
     difficulty: p.difficulty || p['piste:difficulty'],
+    difficultyConvention: p.difficultyConvention || 'north_america',
     aerialway: p.aerialway || p.lift_type,
     capacity: p.capacity,
     duration: p.duration,

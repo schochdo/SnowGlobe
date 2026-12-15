@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+### Feat & Fixed
+- **Adopted Native Regional Trail Difficulty Colors (`europe` / `japan` / `north_america`), Eliminated Red-on-Red Lifts, Cleaned Stacked European `skitour:` Prefixes & Tightened Label Opacity Fades (`data_pipeline/build_trails_db.cjs`, `src/utils/pisteTopologyGraph.ts`, `src/layers/trailLayers.ts`, `src/layers/boundaryLayers.ts`, `src/layers/resortLayers.ts`, `src/types/index.ts`, `src/utils/trailAnalysis.ts`, `src/components/map/TrailProfileCard.tsx`, `src/components/map/CartographicLegend.tsx`, `public/data/trails/*.json`)**:
+  - **Regional trail conventions:** Preserved OpenSkiMap's `difficultyConvention` (`europe`, `japan`, `north_america`) in `trails.db` and re-exported all `5,637` trail datasets; updated `PISTES_LINES`, `TrailProfileCard`, and `CartographicLegend` to render native regional colors and symbols (Europe: Green/Blue/Red/Black/Yellow; Japan: Green/Red/Black/Amber; North America: Green/Blue/Black/Double Black/Amber).
+  - **Eliminated red-on-red:** Switched lifts (`PISTES_LIFTS`, `PISTES_LIFTS_LABELS`, and `TrailProfileCard`) from terracotta-red `#B84A39` to deep alpine plum `#6B2158`, distinct from all five run colors.
+  - **European OSM hygiene:** Stripped stacked `skitour:` / `randonnée à ski:` relation prefixes from downhill piste names (`Combe`, `Les Profs`, `Fontanet`) and excluded explicit ski tours from bootpack rescue so pure `skitour` segments stay in `touring`.
+  - **Crisper legibility:** Removed sluggish half-faded zoom spans on trail, resort, border, and state labels (tightened to crisp `0.3` zoom transitions or solid `1.0`) and tightened `text-max-angle` to `25` on trail/lift labels to suppress kinks. All 12 canary checks pass (`npm run canary`).
+
 ### Changed
 - **Simplified `TrailProfileCard` Header to Name + Compact Difficulty Symbol (`src/components/map/TrailProfileCard.tsx`)**:
   - Placed the trail/lift name first followed by a compact difficulty symbol (`●`, `■`, `◆`, `◆◆`, `⬢` with hover title) or inline lift icon/type, and removed the `Glades` and `Night` pills.

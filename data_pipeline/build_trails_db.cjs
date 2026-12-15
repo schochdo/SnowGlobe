@@ -192,7 +192,15 @@ async function processRuns() {
       }
 
       const id = String(props.id || Math.random());
-      const name = props.name || props.ref || 'Unnamed Trail';
+      let name = props.name || props.ref || 'Unnamed Trail';
+      // Strip stacked European touring relation prefixes (e.g. "skitour: Arolla - Verbier, randonnée à ski: ..., Combe" -> "Combe")
+      if (uses.includes('downhill') && typeof name === 'string' && name.includes(',')) {
+        const parts = name.split(',').map((s) => s.trim()).filter(Boolean);
+        const nonTourParts = parts.filter((s) => !/^(skitour|ski\s*tour|randonn[ée]e\s*[àa]\s*ski)\s*:/i.test(s));
+        if (nonTourParts.length > 0 && nonTourParts.length < parts.length) {
+          name = nonTourParts.join(', ');
+        }
+      }
       const diff = props.difficulty || null;
       const [minLng, minLat, maxLng, maxLat] = getBbox(feat.geometry?.coordinates || []);
 
@@ -206,6 +214,7 @@ async function processRuns() {
           kind: 'piste',
           name,
           difficulty: diff,
+          difficultyConvention: props.difficultyConvention || 'north_america',
           'piste:type': pisteType,
           'piste:difficulty': diff,
           uses: uses,

@@ -22,7 +22,7 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
 }) => {
   const isLift = trail.kind === 'lift';
 
-  // Compact difficulty symbol (or lift icon + type) rendered inline after the name
+  // Compact regional difficulty symbol (or lift icon + type) rendered inline after the name
   const renderSymbol = () => {
     if (isLift) {
       const liftType = (trail.aerialway || 'lift').replace(/_/g, ' ');
@@ -31,47 +31,47 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
           className="inline-flex items-center gap-1 text-[11px] font-sans text-stone-500 capitalize shrink-0"
           title={liftType}
         >
-          <CableCar className="w-3.5 h-3.5 text-[#B84A39]" />
+          <CableCar className="w-3.5 h-3.5 text-[#6B2158]" />
           <span>{trail.occupancy ? `${trail.occupancy}-person ${liftType}` : liftType}</span>
         </span>
       );
     }
 
     const d = (trail.difficulty || '').toLowerCase();
+    const conv = trail.difficultyConvention || 'north_america';
+
+    if (conv === 'europe') {
+      if (d === 'novice') return <span className="text-[#1B7D4B] text-sm leading-none shrink-0" title="Novice" aria-label="Novice">●</span>;
+      if (d === 'easy') return <span className="text-[#1E60A8] text-sm leading-none shrink-0" title="Easy (Blue)" aria-label="Easy">●</span>;
+      if (d === 'intermediate') return <span className="text-[#C82829] text-sm leading-none shrink-0" title="Intermediate (Red)" aria-label="Intermediate">●</span>;
+      if (d === 'advanced' || d === 'expert' || d === 'extreme') return <span className="text-[#1C1B18] text-sm leading-none shrink-0" title="Advanced (Black)" aria-label="Advanced">●</span>;
+      if (d === 'freeride') return <span className="text-[#D9820B] text-xs leading-none shrink-0" title="Itinéraire / Freeride" aria-label="Freeride">◆</span>;
+      return null;
+    }
+
+    if (conv === 'japan') {
+      if (d === 'novice' || d === 'easy') return <span className="text-[#1B7D4B] text-sm leading-none shrink-0" title="Easy (Green)" aria-label="Easy">●</span>;
+      if (d === 'intermediate') return <span className="text-[#C82829] text-sm leading-none shrink-0" title="Intermediate (Red)" aria-label="Intermediate">●</span>;
+      if (d === 'advanced' || d === 'expert' || d === 'extreme') return <span className="text-[#1C1B18] text-sm leading-none shrink-0" title="Advanced (Black)" aria-label="Advanced">●</span>;
+      if (d === 'freeride') return <span className="text-[#D9820B] text-xs leading-none shrink-0" title="Freeride" aria-label="Freeride">◆</span>;
+      return null;
+    }
+
+    // North America & Southern Hemisphere
     if (d === 'novice' || d === 'easy') {
-      return (
-        <span className="text-emerald-700 text-sm leading-none shrink-0" title={d === 'novice' ? 'Novice' : 'Easy'} aria-label={d === 'novice' ? 'Novice' : 'Easy'}>
-          ●
-        </span>
-      );
+      return <span className="text-[#1B7D4B] text-sm leading-none shrink-0" title={d === 'novice' ? 'Novice' : 'Easy'} aria-label="Easy">●</span>;
     }
     if (d === 'intermediate') {
-      return (
-        <span className="text-blue-700 text-xs leading-none shrink-0" title="Intermediate" aria-label="Intermediate">
-          ■
-        </span>
-      );
+      return <span className="text-[#1E60A8] text-xs leading-none shrink-0" title="Intermediate" aria-label="Intermediate">■</span>;
     }
     if (d === 'expert' || d === 'extreme') {
-      return (
-        <span className="text-zinc-900 text-xs leading-none tracking-tighter shrink-0" title={d === 'extreme' ? 'Extreme' : 'Expert'} aria-label="Expert">
-          ◆◆
-        </span>
-      );
+      return <span className="text-[#1C1B18] text-xs leading-none tracking-tighter shrink-0" title={d === 'extreme' ? 'Extreme' : 'Expert'} aria-label="Expert">◆◆</span>;
     }
     if (d === 'advanced') {
-      return (
-        <span className="text-zinc-900 text-xs leading-none shrink-0" title="Advanced" aria-label="Advanced">
-          ◆
-        </span>
-      );
+      return <span className="text-[#1C1B18] text-xs leading-none shrink-0" title="Advanced" aria-label="Advanced">◆</span>;
     }
     if (d === 'freeride') {
-      return (
-        <span className="text-amber-700 text-xs leading-none shrink-0" title="Freeride" aria-label="Freeride">
-          ⬢
-        </span>
-      );
+      return <span className="text-[#D9820B] text-xs leading-none shrink-0" title="Freeride" aria-label="Freeride">◆</span>;
     }
     return null;
   };
@@ -179,7 +179,7 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
           });
           const linePath = `M ${coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' L ')}`;
           const areaPath = `${linePath} L ${w},${h} L 0,${h} Z`;
-          const strokeColor = isLift ? '#B84A39' : '#1C1B18';
+          const strokeColor = isLift ? '#6B2158' : '#1C1B18';
           const lowFt = trail.baseElevationFt;
           const highFt = trail.topElevationFt;
 
@@ -198,7 +198,7 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
                 <div className="relative flex-1 min-w-0">
                   <span
                     className={`absolute top-1.5 font-mono text-[10px] font-semibold pointer-events-none select-none bg-[#FAF8F3]/85 px-1 rounded-xs z-10 ${
-                      isLift ? 'left-2 text-[#B84A39]' : 'right-2 text-stone-900'
+                      isLift ? 'left-2 text-[#6B2158]' : 'right-2 text-stone-900'
                     }`}
                   >
                     {isLift ? '+' : '−'}{formatVert(trail.verticalDropFt, unitsMetric)}

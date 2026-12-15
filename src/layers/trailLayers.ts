@@ -115,21 +115,47 @@ export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): vo
     layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
     paint: {
       'line-color': [
-        'match',
-        ['coalesce', ['get', 'difficulty'], ['get', 'piste:difficulty'], ''],
-        'novice', '#2E7D32',       // Alpine Green
-        'easy', '#2E7D32',         // Alpine Green
-        'intermediate', '#1565C0', // Cobalt Blue
-        'advanced', '#1C1B18',     // Black Diamond
-        'expert', '#B84A39',       // Double Black Vermilion
-        'extreme', '#B84A39',      // Double Black Vermilion
-        'freeride', '#B84A39',     // Double Black / Freeride Vermilion
+        'case',
+        ['any', ['==', ['get', 'atlas_category'], 'touring'], ['==', ['get', 'piste:type'], 'skitour'], ['==', ['coalesce', ['get', 'is_touring'], false], true]],
+        '#D97706',
+        ['==', ['get', 'difficultyConvention'], 'europe'],
         [
-          'case',
-          ['any', ['==', ['get', 'atlas_category'], 'touring'], ['==', ['get', 'piste:type'], 'skitour'], ['==', ['coalesce', ['get', 'is_touring'], false], true]],
-          '#D97706',
+          'match',
+          ['coalesce', ['get', 'difficulty'], ['get', 'piste:difficulty'], ''],
+          'novice', '#1B7D4B',       // Green (FR/ES beginner)
+          'easy', '#1E60A8',         // European Blue
+          'intermediate', '#C82829', // European Red
+          'advanced', '#1C1B18',     // European Black
+          'expert', '#1C1B18',       // European Black
+          'extreme', '#1C1B18',      // European Black
+          'freeride', '#D9820B',     // European Yellow/Amber Itinéraire / Skiroute
           '#8A847C',
-        ]
+        ],
+        ['==', ['get', 'difficultyConvention'], 'japan'],
+        [
+          'match',
+          ['coalesce', ['get', 'difficulty'], ['get', 'piste:difficulty'], ''],
+          'novice', '#1B7D4B',       // Japanese Green
+          'easy', '#1B7D4B',         // Japanese Green
+          'intermediate', '#C82829', // Japanese Red
+          'advanced', '#1C1B18',     // Japanese Black
+          'expert', '#1C1B18',       // Japanese Black
+          'extreme', '#1C1B18',      // Japanese Black
+          'freeride', '#D9820B',     // Freeride Amber
+          '#8A847C',
+        ],
+        [
+          'match',
+          ['coalesce', ['get', 'difficulty'], ['get', 'piste:difficulty'], ''],
+          'novice', '#1B7D4B',       // NA Green
+          'easy', '#1B7D4B',         // NA Green
+          'intermediate', '#1E60A8', // NA Blue
+          'advanced', '#1C1B18',     // NA Black Diamond
+          'expert', '#1C1B18',       // NA Double Black
+          'extreme', '#1C1B18',      // NA Extreme
+          'freeride', '#D9820B',     // Freeride Amber
+          '#8A847C',
+        ],
       ],
       'line-width': [
         'interpolate', ['linear'], ['zoom'],
@@ -164,7 +190,7 @@ export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): vo
     },
   });
 
-  // Aerialways / Lifts (Terracotta dashed line)
+  // Aerialways / Lifts (Deep Alpine Plum dashed cable — distinct from Green/Blue/Red/Black/Yellow runs)
   map.addLayer({
     id: LAYER_IDS.PISTES_LIFTS,
     type: 'line',
@@ -180,7 +206,7 @@ export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): vo
     ],
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: {
-      'line-color': '#B84A39',
+      'line-color': '#6B2158',
       'line-width': [
         'interpolate', ['linear'], ['zoom'],
         10, 1.8,
@@ -285,18 +311,14 @@ export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): vo
       'text-keep-upright': true,
       'text-rotation-alignment': 'map',
       'text-pitch-alignment': 'viewport',
-      'text-max-angle': 30,
+      'text-max-angle': 25,
     },
     paint: {
       'text-color': '#1C1B18',
       'text-halo-color': '#FAF8F3',
       'text-halo-width': 1.6,
       'text-halo-blur': 0.8,
-      'text-opacity': [
-        'interpolate', ['linear'], ['zoom'],
-        13.5, 0.0,
-        14.0, 1.0,
-      ],
+      'text-opacity': 1.0,
     },
   });
 
@@ -340,18 +362,14 @@ export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): vo
       'text-keep-upright': true,
       'text-rotation-alignment': 'map',
       'text-pitch-alignment': 'viewport',
-      'text-max-angle': 30,
+      'text-max-angle': 25,
     },
     paint: {
-      'text-color': '#7F1D1D',
+      'text-color': '#6B2158',
       'text-halo-color': '#FAF8F3',
       'text-halo-width': 1.6,
       'text-halo-blur': 0.8,
-      'text-opacity': [
-        'interpolate', ['linear'], ['zoom'],
-        13.5, 0.0,
-        14.0, 1.0,
-      ],
+      'text-opacity': 1.0,
     },
   });
 

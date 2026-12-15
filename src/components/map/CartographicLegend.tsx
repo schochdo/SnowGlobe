@@ -52,30 +52,30 @@ export const CartographicLegend: React.FC<CartographicLegendProps> = ({
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
-          {/* Piste Key */}
+          {/* Piste Key (Native Regional Conventions) */}
           <div className="space-y-1.5 text-xs text-[#5C5852] font-medium">
             <div className="flex items-center gap-2">
-              <span className="w-3 h-1.5 rounded-xs bg-[#2E7D32]" />
-              <span>Novice (Green)</span>
+              <span className="w-3 h-1.5 rounded-xs bg-[#1B7D4B]" />
+              <span>Easy / Novice (NA, JP · FR Novice)</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-3 h-1.5 rounded-xs bg-[#1565C0]" />
-              <span>Intermediate (Blue)</span>
+              <span className="w-3 h-1.5 rounded-xs bg-[#1E60A8]" />
+              <span>Intermediate (NA) · Easy (Europe)</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-1.5 rounded-xs bg-[#C82829]" />
+              <span>Intermediate (Europe, Japan)</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-3 h-1.5 rounded-xs bg-[#1C1B18]" />
-              <span>Advanced (Black)</span>
+              <span>Advanced / Expert (Black)</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-3 h-1.5 rounded-xs bg-[#B84A39]" />
-              <span>Expert / Extreme (Double Black)</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-2 rounded-[2px] bg-[#B84A39]/20 border border-dashed border-[#B84A39]" />
-              <span>Freeride Bowls, Chutes & Glades</span>
+              <span className="w-3 h-1.5 rounded-xs bg-[#D9820B]" />
+              <span>Freeride / Itinéraire / Touring</span>
             </div>
             <div className="flex items-center gap-2 pt-1 border-t border-[#D6D0C2]">
-              <span className="w-3 border-t-2 border-dashed border-[#B84A39]" />
+              <span className="w-3 border-t-2 border-dashed border-[#6B2158]" />
               <span>Aerialway / Ski Lift</span>
             </div>
           </div>

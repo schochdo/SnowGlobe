@@ -105,6 +105,7 @@ export interface TrailInspectionData {
   romaji?: string;
   kind: 'piste' | 'lift';
   difficulty?: string;
+  difficultyConvention?: 'europe' | 'north_america' | 'japan' | string;
   aerialway?: string;
   capacity?: number | string | null;
   duration?: number | string | null;

@@ -488,7 +488,9 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
           continue;
         }
       }
+      const isExplicitTourName = /\b(skitour|ski\s*tour|randonn[ée]e|haute\s*route)\b/i.test(name);
       const isBoundedBootpack =
+        !isExplicitTourName &&
         liftPoints.length > 0 &&
         lengthByIdx[i] <= 2400 &&
         minRunupM <= 120 &&

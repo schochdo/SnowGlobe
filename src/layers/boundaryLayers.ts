@@ -499,10 +499,9 @@ export function registerBoundaryLayers(
         'text-opacity': [
           'interpolate', ['linear'], ['zoom'],
           6.5, 0.0,
-          7.5, 0.88,
-          10.0, 0.95,
-          14.0, 0.95,
-          14.5, 0.72,
+          6.8, 0.95,
+          14.2, 0.95,
+          14.5, 0.0,
         ],
       },
     });
@@ -579,9 +578,8 @@ export function registerBoundaryLayers(
         'text-opacity': [
           'interpolate', ['linear'], ['zoom'],
           6.5, 0.0,
-          7.5, 0.88,
-          10.0, 0.95,
-          11.5, 0.90,
+          6.8, 0.95,
+          11.9, 0.95,
           12.2, 0.0,
         ],
       },
@@ -763,9 +761,9 @@ export function registerBoundaryLayers(
       'text-halo-blur': 0.5,
       'text-opacity': [
         'interpolate', ['linear'], ['zoom'],
-        4.2, 0.0,
-        5.2, 0.92,
-        8.5, 0.88,
+        4.5, 0.0,
+        4.8, 0.92,
+        9.9, 0.92,
         10.2, 0.0,
       ],
     },
