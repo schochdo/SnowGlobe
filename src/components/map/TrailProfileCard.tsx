@@ -234,11 +234,11 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
                 </div>
                 <div className="relative flex-1 min-w-0">
                   <span
-                    className={`absolute left-1/2 -translate-x-1/2 -translate-y-1/2 font-mono text-[10.5px] font-semibold pointer-events-none select-none px-1 z-10 ${
-                      isLift ? 'text-[#6B2158]' : 'text-stone-900'
-                    }`}
+                    className="absolute left-1/2 -translate-x-1/2 font-mono text-[10.5px] font-semibold pointer-events-none select-none px-1 z-10"
                     style={{
                       top: `${midYPct.toFixed(1)}%`,
+                      transform: 'translate(-50%, calc(-100% - 6px))',
+                      color: strokeColor,
                       textShadow:
                         '0 0 3px #FAF8F3, 0 0 6px #FAF8F3, 0 0 9px #FAF8F3, 1px 1px 0 #FAF8F3, -1px -1px 0 #FAF8F3, 1px -1px 0 #FAF8F3, -1px 1px 0 #FAF8F3',
                     }}

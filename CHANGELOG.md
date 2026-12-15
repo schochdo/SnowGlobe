@@ -3,7 +3,7 @@
 ### Changed
 - **Difficulty-Colored Profile Fill, Line-Centered Vertical Label & Evenly Spaced X-Axis Ticks (`src/components/map/TrailProfileCard.tsx`)**:
   - Color-coded the elevation profile stroke and area fill (`fillOpacity="0.12"`) to match the trail's regional difficulty color (Green/Blue/Red/Black/Yellow/Amber), matching lifts (`#6B2158`).
-  - Interpolated the exact Y coordinate on the profile line at `x = 50%` so the vertical change label sits directly on the line rather than at a fixed `50%` box height.
+  - Interpolated the exact Y coordinate on the profile line at `x = 50%` and offset the vertical change label slightly above the line (`calc(-100% - 6px)`) so it clears the stroke, with its font color matching the difficulty/lift color.
   - Centered all non-zero X-axis tick labels (`-translate-x-1/2`) directly beneath their tick marks so spacing remains visually uniform.
 
 ### Changed
