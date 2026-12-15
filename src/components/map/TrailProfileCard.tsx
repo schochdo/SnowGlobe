@@ -206,19 +206,31 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
           const lowFt = trail.baseElevationFt;
           const highFt = trail.topElevationFt;
 
-          // Interpolate exact Y position on the line at x = 50% so the label sits directly on the line
-          const midD = maxD * 0.5;
-          let midZ = (minZ + maxZ) / 2;
-          for (let i = 0; i < pts.length - 1; i++) {
-            const [d0, z0] = pts[i];
-            const [d1, z1] = pts[i + 1];
-            if (midD >= d0 && midD <= d1) {
-              const t = d1 === d0 ? 0 : (midD - d0) / (d1 - d0);
-              midZ = z0 + t * (z1 - z0);
-              break;
+          // Sample the highest point of the line across the label's horizontal footprint (36%–64%)
+          // so the label clears sloped lines on both uphill lifts and downhill runs.
+          const sampleZAt = (targetD: number): number => {
+            if (targetD <= pts[0][0]) return pts[0][1];
+            if (targetD >= pts[pts.length - 1][0]) return pts[pts.length - 1][1];
+            for (let i = 0; i < pts.length - 1; i++) {
+              const [d0, z0] = pts[i];
+              const [d1, z1] = pts[i + 1];
+              if (targetD >= d0 && targetD <= d1) {
+                const t = d1 === d0 ? 0 : (targetD - d0) / (d1 - d0);
+                return z0 + t * (z1 - z0);
+              }
+            }
+            return (minZ + maxZ) / 2;
+          };
+          const bandStartD = maxD * 0.36;
+          const bandEndD = maxD * 0.64;
+          let maxZInBand = Math.max(sampleZAt(bandStartD), sampleZAt(maxD * 0.5), sampleZAt(bandEndD));
+          for (const [d, z] of pts) {
+            if (d >= bandStartD && d <= bandEndD && z > maxZInBand) {
+              maxZInBand = z;
             }
           }
-          const midYPct = (1 - (midZ - minZ) / span) * 100;
+          const bandTopY = (1 - (maxZInBand - minZ) / span) * h;
+          const labelBottomY = Math.max(14, bandTopY - 4);
 
           return (
             <div aria-label="Trail elevation profile">
@@ -232,24 +244,25 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
                     {formatVert(lowFt, unitsMetric)}
                   </span>
                 </div>
-                <div className="relative flex-1 min-w-0">
-                  <span
-                    className="absolute left-1/2 -translate-x-1/2 font-mono text-[10.5px] font-semibold pointer-events-none select-none px-1 z-10"
-                    style={{
-                      top: `${midYPct.toFixed(1)}%`,
-                      transform: 'translate(-50%, calc(-100% - 6px))',
-                      color: strokeColor,
-                      textShadow:
-                        '0 0 3px #FAF8F3, 0 0 6px #FAF8F3, 0 0 9px #FAF8F3, 1px 1px 0 #FAF8F3, -1px -1px 0 #FAF8F3, 1px -1px 0 #FAF8F3, -1px 1px 0 #FAF8F3',
-                    }}
-                  >
-                    {isLift ? '+' : '−'}{formatVert(trail.verticalDropFt, unitsMetric)}
-                  </span>
-                  <svg
-                    viewBox={`0 0 ${w} ${h}`}
-                    className="w-full h-[88px] overflow-visible block"
-                    preserveAspectRatio="none"
-                  >
+                <div className="flex-1 min-w-0">
+                  <div className="relative h-[88px]">
+                    <span
+                      className="absolute left-1/2 font-mono text-[10.5px] font-semibold leading-none pointer-events-none select-none px-1 z-10 whitespace-nowrap"
+                      style={{
+                        top: `${labelBottomY.toFixed(1)}px`,
+                        transform: 'translate(-50%, -100%)',
+                        color: strokeColor,
+                        textShadow:
+                          '0 0 3px #FAF8F3, 0 0 6px #FAF8F3, 0 0 9px #FAF8F3, 1px 1px 0 #FAF8F3, -1px -1px 0 #FAF8F3, 1px -1px 0 #FAF8F3, -1px 1px 0 #FAF8F3',
+                      }}
+                    >
+                      {isLift ? '+' : '−'}{formatVert(trail.verticalDropFt, unitsMetric)}
+                    </span>
+                    <svg
+                      viewBox={`0 0 ${w} ${h}`}
+                      className="w-full h-[88px] overflow-visible block"
+                      preserveAspectRatio="none"
+                    >
                     <line x1="0" y1="0" x2={w} y2="0" stroke="#A8A299" strokeWidth="1" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
                     <line x1="0" y1={h} x2={w} y2={h} stroke="#78716C" strokeWidth="1" vectorEffect="non-scaling-stroke" />
                     <line x1="0" y1="0" x2="0" y2={h} stroke="#78716C" strokeWidth="1" vectorEffect="non-scaling-stroke" />
@@ -268,9 +281,10 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
                         />
                       );
                     })}
-                    <path d={areaPath} fill={strokeColor} fillOpacity="0.12" />
-                    <path d={linePath} fill="none" stroke={strokeColor} strokeWidth="1.75" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-                  </svg>
+                      <path d={areaPath} fill={strokeColor} fillOpacity="0.12" />
+                      <path d={linePath} fill="none" stroke={strokeColor} strokeWidth="1.75" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                    </svg>
+                  </div>
                   {/* X axis: proportional tick labels aligned directly beneath each tick mark */}
                   <div className="relative h-3.5 font-mono text-[10px] leading-none text-stone-600 mt-1.5">
                     {ticks.map((t, idx) => {
