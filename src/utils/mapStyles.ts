@@ -301,7 +301,7 @@ export const createMapStyle = (
           'text-font': ['Open Sans Regular'],
           'text-size': ['interpolate', ['linear'], ['zoom'], 8, 10, 13, 12],
           'text-rotation-alignment': 'viewport',
-          'text-pitch-alignment': 'viewport',
+          'text-pitch-alignment': 'map',
         },
         paint: {
           'text-color': '#457194',

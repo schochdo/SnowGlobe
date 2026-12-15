@@ -705,7 +705,7 @@ export function registerBoundaryLayers(
       'text-letter-spacing': 0.06,
       'text-max-angle': 40,
       'text-rotation-alignment': 'map',
-      'text-pitch-alignment': 'viewport',
+      'text-pitch-alignment': 'map',
       'text-keep-upright': true,
       'text-allow-overlap': false,
       'text-padding': 6,

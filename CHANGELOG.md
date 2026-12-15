@@ -1,6 +1,10 @@
 ## [Unreleased]
 
 ### Fixed
+- **Clamped Lake & Water Labels Flat to the Water Surface (`src/layers/boundaryLayers.ts`, `src/utils/mapStyles.ts`)**:
+  - Switched `text-pitch-alignment` from `'viewport'` to `'map'` on `WATER_LAKE_LABELS` and `osm-vector-water-label` so lake labels sit flat on the water surface instead of standing up/floating in 3D pitched views.
+
+### Fixed
 - **Standardized Lift-Served European `freeride` *Itinéraires* / *Skirouten* & Separated Touring Color (`src/utils/pisteTopologyGraph.ts`, `src/layers/trailLayers.ts`, `src/components/map/TrailProfileCard.tsx`, `src/components/map/CartographicLegend.tsx`, `public/data/trails/*.json`)**:
   - Kept all lift-served European `difficulty === 'freeride'` runs (`Itinéraires` / `Skirouten`) consistently in `downhill` even when exiting to a valley village without a return lift (updating `66` European resort files via `apply_piste_topology.cjs`).
   - Distinguished European Yellow *Itinéraires* (`#EAB308`) from Backcountry / Ski Touring burnt orange (`#C2410C`) on the map and in `CartographicLegend.tsx`. All 12 canary checks pass.
