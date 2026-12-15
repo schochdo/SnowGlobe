@@ -143,7 +143,7 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
       <div className="flex items-start justify-between px-3.5 py-2.5 border-b border-stone-200/70 bg-stone-50/60 gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <h3 className="font-serif font-bold text-[15px] text-stone-900 tracking-tight leading-tight truncate">
+            <h3 className="font-serif font-bold text-[15px] text-stone-900 tracking-tight leading-tight break-words">
               {trail.name}
             </h3>
             {renderSymbol()}
@@ -295,11 +295,10 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
           );
         })()}
 
-        {/* Single Compact Data Strip (Omitted for lifts without capacity) */}
-        {(!isLift || trail.capacity) && (
+        {/* Single Compact Data Strip (Trails only; lifts omit capacity) */}
+        {!isLift && (
           <div className="flex items-center justify-between pt-2 border-t border-stone-200/70 font-mono text-[11px] text-stone-800 gap-2">
-            {!isLift ? (
-              <>
+            <>
                 <div className="flex items-center gap-2.5">
                   <div>
                     <span className="text-[10px] uppercase text-stone-400 mr-1">Avg</span>
@@ -320,12 +319,6 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
                   </div>
                 )}
               </>
-            ) : (
-              <div>
-                <span className="text-[10px] uppercase text-stone-400 mr-1">Cap</span>
-                <span className="font-semibold">{Number(trail.capacity).toLocaleString()}/hr</span>
-              </div>
-            )}
           </div>
         )}
       </div>
