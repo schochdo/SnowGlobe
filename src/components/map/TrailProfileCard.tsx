@@ -71,33 +71,33 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
     ) => {
       if (shape === 'double-diamond') {
         return (
-          <svg viewBox="0 0 22 12" className="w-[20px] h-[11px] shrink-0 block" role="img" aria-label={label}>
+          <svg viewBox="0 0 24 14" className="w-[22px] h-[13px] shrink-0 block -translate-y-[1.5px]" role="img" aria-label={label}>
             <title>{title}</title>
-            <polygon points="5.5,0.5 10.5,6 5.5,11.5 0.5,6" fill={color} />
-            <polygon points="16.5,0.5 21.5,6 16.5,11.5 11.5,6" fill={color} />
+            <polygon points="6,0.5 11.5,7 6,13.5 0.5,7" fill={color} />
+            <polygon points="18,0.5 23.5,7 18,13.5 12.5,7" fill={color} />
           </svg>
         );
       }
       if (shape === 'diamond') {
         return (
-          <svg viewBox="0 0 12 12" className="w-[11px] h-[11px] shrink-0 block" role="img" aria-label={label}>
+          <svg viewBox="0 0 14 14" className="w-[13px] h-[13px] shrink-0 block -translate-y-[1.5px]" role="img" aria-label={label}>
             <title>{title}</title>
-            <polygon points="6,0.5 11.5,6 6,11.5 0.5,6" fill={color} />
+            <polygon points="7,0.5 13.5,7 7,13.5 0.5,7" fill={color} />
           </svg>
         );
       }
       if (shape === 'square') {
         return (
-          <svg viewBox="0 0 12 12" className="w-[10px] h-[10px] shrink-0 block" role="img" aria-label={label}>
+          <svg viewBox="0 0 14 14" className="w-[12px] h-[12px] shrink-0 block -translate-y-[1.5px]" role="img" aria-label={label}>
             <title>{title}</title>
-            <rect x="1.5" y="1.5" width="9" height="9" rx="1" fill={color} />
+            <rect x="1" y="1" width="12" height="12" rx="1.25" fill={color} />
           </svg>
         );
       }
       return (
-        <svg viewBox="0 0 12 12" className="w-[10px] h-[10px] shrink-0 block" role="img" aria-label={label}>
+        <svg viewBox="0 0 14 14" className="w-[13px] h-[13px] shrink-0 block -translate-y-[1.5px]" role="img" aria-label={label}>
           <title>{title}</title>
-          <circle cx="6" cy="6" r="5" fill={color} />
+          <circle cx="7" cy="7" r="6" fill={color} />
         </svg>
       );
     };
@@ -283,7 +283,7 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
                     {formatVert(lowFt, unitsMetric)}
                   </span>
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0 pr-4">
                   <div className="relative h-[88px]">
                     <span
                       className="absolute left-1/2 font-mono text-[10.5px] font-semibold leading-none pointer-events-none select-none px-1 z-10 whitespace-nowrap"
