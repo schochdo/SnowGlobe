@@ -3,12 +3,39 @@ import { X } from 'lucide-react';
 import { TrailInspectionData } from '../../types';
 import { formatVert } from '../../utils/formatters';
 
+const TITLE_LOWERCASE_PARTICLES = new Set([
+  'of', 'the', 'and', 'or', 'in', 'on', 'at', 'to',
+  'de', 'du', 'des', 'la', 'le', 'les', 'am', 'im',
+  'zu', 'zum', 'zur', 'der', 'die', 'das', 'van', 'von',
+  'di', 'da', 'del', 'della', 'el', 'al', 'y', 'e', 'et',
+]);
+
 function cleanDisplayName(raw: string): string {
-  return raw
+  const cleaned = raw
     .replace(/\s+,/g, ',')
     .replace(/,([^\s])/g, ', $1')
     .replace(/\s{2,}/g, ' ')
     .trim();
+
+  if (!/[a-z\u00e0-\u00ff]/.test(cleaned) || cleaned !== cleaned.toLowerCase()) {
+    return cleaned;
+  }
+
+  return cleaned
+    .split(' ')
+    .map((word, idx) => {
+      if (!word || /^\d/.test(word)) return word;
+      const elisionMatch = word.match(/^([dl]['’])(.+)$/);
+      if (elisionMatch) {
+        const [, prefix, rest] = elisionMatch;
+        return `${prefix}${rest.charAt(0).toUpperCase()}${rest.slice(1)}`;
+      }
+      if (idx > 0 && TITLE_LOWERCASE_PARTICLES.has(word)) {
+        return word;
+      }
+      return `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
+    })
+    .join(' ');
 }
 
 function LiftTypeIcon({ aerialway }: { aerialway?: string }) {

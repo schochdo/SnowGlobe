@@ -568,7 +568,9 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
     }
 
     // Canonical OpenSkiMap skiArea membership or explicit patrolled=true: verified in-bounds downhill
-    if ((isExplicitlyPatrolled || props.in_ski_area === true) && (types.has('downhill') || types.has('freeride'))) {
+    // Unrated, unpatrolled, ungroomed trails at resorts with mapped lifts must still pass lift-top reachability.
+    const canAutoVerifyBoundary = isExplicitlyPatrolled || isMachineGroomed || Boolean(diff) || liftFeatures.length === 0;
+    if ((isExplicitlyPatrolled || (props.in_ski_area === true && canAutoVerifyBoundary)) && (types.has('downhill') || types.has('freeride'))) {
       props.atlas_category = 'downhill';
       verifiedInbounds.add(i);
       downhillCandidates.push(i);
@@ -576,7 +578,7 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
     }
 
     // Boundary Polygon Check: features inside landuse=winter_sports are verified inbounds downhill
-    if (winterSportsPolygons.length > 0 && (types.has('downhill') || types.has('freeride'))) {
+    if (canAutoVerifyBoundary && winterSportsPolygons.length > 0 && (types.has('downhill') || types.has('freeride'))) {
       const midCoord = coords.length > 0 ? coords[Math.floor(coords.length / 2)] : null;
       if (midCoord && winterSportsPolygons.some(poly => pointInPolygonGeom(midCoord[0], midCoord[1], poly.geometry))) {
         props.atlas_category = 'downhill';
@@ -664,6 +666,18 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
   }
 
   // 4. PASS 1: Forward `liftServed` BFS from upper lift stations / upper 70% of lift span
+  const isUnratedUngroomedLine = (idx: number): boolean => {
+    if (pisteFeatures[idx].geometry?.type !== 'LineString') return false;
+    const p = pisteFeatures[idx].properties || {};
+    const d = String(p.difficulty || p['piste:difficulty'] || '').toLowerCase();
+    const g = String(p['piste:grooming'] || p.grooming || '').toLowerCase();
+    const pr = p.patrolled ?? p['piste:patrolled'];
+    const ps = String(pr ?? '').toLowerCase();
+    const pat = pr === true || ps === 'yes' || ps === 'true';
+    const groomed = g.length > 0 && !g.includes('backcountry') && !g.includes('none') && !g.includes('no');
+    return !d && !pat && !groomed;
+  };
+
   const liftServed = new Set<number>();
   const queue: { idx: number; dist: number }[] = [];
 
@@ -683,7 +697,19 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
     for (const idx of downhillCandidates) {
       if (liftServed.has(idx)) continue;
       const coords = coordsByIdx[idx];
-      const touchesLift = coords.some(([lng, lat]) => isPointWithinMetersOfUpperLift(lng, lat, 350));
+      let touchesLift = false;
+      if (isUnratedUngroomedLine(idx) && coords.length >= 2) {
+        const zFirst = coords[0][2];
+        const zLast = coords[coords.length - 1][2];
+        if (typeof zFirst === 'number' && isFinite(zFirst) && typeof zLast === 'number' && isFinite(zLast) && Math.abs(zFirst - zLast) > 10) {
+          const topPt = zFirst >= zLast ? coords[0] : coords[coords.length - 1];
+          touchesLift = isPointWithinMetersOfUpperLift(topPt[0], topPt[1], 350);
+        } else {
+          touchesLift = coords.some(([lng, lat]) => isPointWithinMetersOfUpperLift(lng, lat, 350));
+        }
+      } else {
+        touchesLift = coords.some(([lng, lat]) => isPointWithinMetersOfUpperLift(lng, lat, 350));
+      }
       if (touchesLift) {
         liftServed.add(idx);
         queue.push({ idx, dist: 0 });
@@ -761,8 +787,12 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
     for (const nIdx of neighbors) {
       if (liftServed.has(nIdx)) continue;
       const nextMinZ = minZByIdx[nIdx];
+      const nextMaxZ = maxZByIdx[nIdx];
       if (isFinite(currentMaxZ) && isFinite(nextMinZ) && currentMaxZ > 0 && nextMinZ > 0) {
         if (nextMinZ > currentMaxZ + 15) {
+          continue;
+        }
+        if (isUnratedUngroomedLine(nIdx) && isFinite(nextMaxZ) && nextMaxZ > currentMaxZ + 35) {
           continue;
         }
       }
@@ -899,7 +929,7 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
       for (const idx of downhillCandidates) {
         if (liftServed.has(idx) || !canReturnToLift.has(idx)) continue;
         const entPts = entryCheckPtsByIdx[idx];
-        const nearUpper = entPts.some(([lng, lat]) => isPointWithinMetersOfUpperLift(lng, lat, 1200));
+        const nearUpper = !isUnratedUngroomedLine(idx) && entPts.some(([lng, lat]) => isPointWithinMetersOfUpperLift(lng, lat, 1200));
         const touchesServed = !nearUpper && entPts.some(([lng, lat]) =>
           neighborCellKeys(lng, lat).some(k => (gridMap.get(k) || []).some(nIdx => nIdx !== idx && liftServed.has(nIdx)))
         );

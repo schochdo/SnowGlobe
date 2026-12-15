@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Required Top-Down Lift Reachability for Unrated/Ungroomed Trails & Normalized Lowercase Trail Titles (`src/utils/pisteTopologyGraph.ts`, `src/components/map/TrailProfileCard.tsx`, `public/data/trails/*.json`)**:
+  - Prevented unrated, unpatrolled, ungroomed `LineString` trails at lift-served resorts from bypassing lift-top reachability via `in_ski_area`/boundary polygons, uphill base-exit seeding in Pass 1 BFS, or Pass 3A's `1200m` horizontal hike-to rescue (`isUnratedUngroomedLine`), reclassifying backcountry exit lines whose bottoms drain near base lifts (such as Crystal Mountain's `pickhandle ridge`) to `touring`. Re-ran `apply_piste_topology.cjs` across all `6,174` trail datasets; all `12` canary checks pass.
+  - Updated `cleanDisplayName()` in `TrailProfileCard.tsx` to title-case strictly all-lowercase trail/lift names (e.g., `pickhandle ridge` → `Pickhandle Ridge`) while leaving alphanumeric run codes (`1a`, `21a`), lowercase particles/elisions, and mixed-case names untouched.
+
 ### Refactored & Fixed
 - **Unified `TrailProfileCard` Onto Archival Paper Design System & 1:1 Vertical Scale (`src/components/map/TrailProfileCard.tsx`)**:
   - Removed generic glassmorphism/stone styling (`bg-[#FCFAF7]/95 backdrop-blur-md`, `stone-*`, `rounded-lg`, `shadow-xl`), shaded/bordered header-footer dividers, orphaned `font-serif` header, and unused `animate-in` classes; unified onto Snow Globe's `#FAF8F3` / `#D6D0C2` / `#1C1B18` paper palette and `Plus Jakarta Sans` (`font-sans tabular-nums`) so numbers no longer render with coding slashed zeroes and prose (`Slope`, `avg`, `max`, `facing`) isn't set in monospace.
