@@ -22,6 +22,29 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
 }) => {
   const isLift = trail.kind === 'lift';
 
+  const getProfileColor = (): string => {
+    if (isLift) return '#6B2158';
+    const d = (trail.difficulty || '').toLowerCase();
+    const conv = trail.difficultyConvention || 'north_america';
+    if (conv === 'europe') {
+      if (d === 'novice') return '#1B7D4B';
+      if (d === 'easy') return '#1E60A8';
+      if (d === 'intermediate') return '#C82829';
+      if (d === 'freeride') return '#CA8A04';
+      return '#1C1B18';
+    }
+    if (conv === 'japan') {
+      if (d === 'novice' || d === 'easy') return '#1B7D4B';
+      if (d === 'intermediate') return '#C82829';
+      if (d === 'freeride') return '#D9820B';
+      return '#1C1B18';
+    }
+    if (d === 'novice' || d === 'easy') return '#1B7D4B';
+    if (d === 'intermediate') return '#1E60A8';
+    if (d === 'freeride') return '#D9820B';
+    return '#1C1B18';
+  };
+
   // Compact regional difficulty symbol (or lift icon + type) rendered inline after the name
   const renderSymbol = () => {
     if (isLift) {
@@ -179,9 +202,23 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
           });
           const linePath = `M ${coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' L ')}`;
           const areaPath = `${linePath} L ${w},${h} L 0,${h} Z`;
-          const strokeColor = isLift ? '#6B2158' : '#1C1B18';
+          const strokeColor = getProfileColor();
           const lowFt = trail.baseElevationFt;
           const highFt = trail.topElevationFt;
+
+          // Interpolate exact Y position on the line at x = 50% so the label sits directly on the line
+          const midD = maxD * 0.5;
+          let midZ = (minZ + maxZ) / 2;
+          for (let i = 0; i < pts.length - 1; i++) {
+            const [d0, z0] = pts[i];
+            const [d1, z1] = pts[i + 1];
+            if (midD >= d0 && midD <= d1) {
+              const t = d1 === d0 ? 0 : (midD - d0) / (d1 - d0);
+              midZ = z0 + t * (z1 - z0);
+              break;
+            }
+          }
+          const midYPct = (1 - (midZ - minZ) / span) * 100;
 
           return (
             <div aria-label="Trail elevation profile">
@@ -197,10 +234,11 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
                 </div>
                 <div className="relative flex-1 min-w-0">
                   <span
-                    className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-mono text-[10.5px] font-semibold pointer-events-none select-none px-1 z-10 ${
+                    className={`absolute left-1/2 -translate-x-1/2 -translate-y-1/2 font-mono text-[10.5px] font-semibold pointer-events-none select-none px-1 z-10 ${
                       isLift ? 'text-[#6B2158]' : 'text-stone-900'
                     }`}
                     style={{
+                      top: `${midYPct.toFixed(1)}%`,
                       textShadow:
                         '0 0 3px #FAF8F3, 0 0 6px #FAF8F3, 0 0 9px #FAF8F3, 1px 1px 0 #FAF8F3, -1px -1px 0 #FAF8F3, 1px -1px 0 #FAF8F3, -1px 1px 0 #FAF8F3',
                     }}
@@ -230,7 +268,7 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
                         />
                       );
                     })}
-                    <path d={areaPath} fill={strokeColor} fillOpacity="0.08" />
+                    <path d={areaPath} fill={strokeColor} fillOpacity="0.12" />
                     <path d={linePath} fill="none" stroke={strokeColor} strokeWidth="1.75" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
                   </svg>
                   {/* X axis: proportional tick labels aligned directly beneath each tick mark */}
@@ -239,11 +277,7 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
                       const pct = (t / totalDisplay) * 100;
                       const isFirst = idx === 0;
                       const isLast = idx === ticks.length - 1;
-                      const alignClass = isFirst
-                        ? ''
-                        : pct > 88
-                        ? '-translate-x-full'
-                        : '-translate-x-1/2';
+                      const alignClass = isFirst ? '' : '-translate-x-1/2';
                       return (
                         <span
                           key={t}
