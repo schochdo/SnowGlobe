@@ -27,6 +27,7 @@ import { CompassGimbal } from './components/map/CompassGimbal';
 import { AttributionBadge } from './components/map/AttributionBadge';
 import { TrailProfileCard } from './components/map/TrailProfileCard';
 import { analyzeTrailFeature, aggregateConnectedTrailFeatures } from './utils/trailAnalysis';
+import { buildMergedTrailLabelFeatures } from './utils/trailLabelMerger';
 import { classifySkiAreaTopology, type AtlasCategory } from './utils/pisteTopologyGraph';
 import { createMapStyle, OSM_VECTOR_LAYER_IDS } from './utils/mapStyles';
 import { registerTerrainAnalysisProtocols } from './utils/terrainAnalysis';
@@ -1165,11 +1166,19 @@ export default function App() {
       toDelete.forEach((k) => liveFeaturesMapRef.current.delete(k));
     }
 
+    const allLiveFeatures = Array.from(liveFeaturesMapRef.current.values());
     const src = mapRef.current.getSource('live-pistes-vector') as GeoJSONSource;
     if (src) {
       src.setData({
         type: 'FeatureCollection',
-        features: Array.from(liveFeaturesMapRef.current.values()),
+        features: allLiveFeatures,
+      });
+    }
+    const labelSrc = mapRef.current.getSource('live-pistes-labels-source') as GeoJSONSource;
+    if (labelSrc) {
+      labelSrc.setData({
+        type: 'FeatureCollection',
+        features: buildMergedTrailLabelFeatures(allLiveFeatures),
       });
     }
   }, []);
@@ -1293,126 +1302,10 @@ export default function App() {
         return;
       }
 
-      // 3. Fallback for wild backcountry terrain outside any known ski area
-      try {
-        const q = `[out:json][timeout:20];(way["piste:type"](${south},${west},${north},${east});relation["piste:type"](${south},${west},${north},${east});relation["route"="piste"](${south},${west},${north},${east});relation["route"="ski"](${south},${west},${north},${east});way["aerialway"](${south},${west},${north},${east}););out body;>;out skel qt;`;
-        const overpassRes = await fetch('https://overpass-api.de/api/interpreter', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: `data=${encodeURIComponent(q)}`,
-          signal: controller.signal,
-        });
-        if (overpassRes.ok) {
-          const opData = await overpassRes.json();
-          if (opData.elements && opData.elements.length) {
-            // Build node coordinate map
-            const nodeMap = new Map<number, { lat: number; lon: number }>();
-            for (const el of opData.elements) {
-              if (el.type === 'node') {
-                nodeMap.set(el.id, { lat: el.lat, lon: el.lon });
-              }
-            }
-
-            // Propagate parent relation tags to member ways (route=piste, route=ski, piste:type)
-            const wayTagOverrides = new Map<number, Record<string, string>>();
-            for (const el of opData.elements) {
-              if (
-                el.type === 'relation' &&
-                (el.tags?.route === 'piste' || el.tags?.route === 'ski' || el.tags?.['piste:type'])
-              ) {
-                if (!el.members) continue;
-                const relTags = el.tags || {};
-                for (const member of el.members) {
-                  if (member.type !== 'way') continue;
-                  const existing = wayTagOverrides.get(member.ref) || {};
-                  for (const key of [
-                    'name',
-                    'name:en',
-                    'piste:name',
-                    'piste:name:en',
-                    'piste:type',
-                    'piste:grooming',
-                    'piste:difficulty',
-                    'patrolled',
-                  ]) {
-                    if (!existing[key] && relTags[key]) {
-                      existing[key] = relTags[key];
-                    }
-                  }
-                  wayTagOverrides.set(member.ref, existing);
-                }
-              }
-            }
-
-            const feats: any[] = [];
-            for (const el of opData.elements) {
-              if (el.type !== 'way') continue;
-              if (!el.nodes || el.nodes.length < 2) continue;
-
-              const tags: Record<string, string> = { ...(el.tags || {}) };
-              // Apply relation tag propagation
-              const overrides = wayTagOverrides.get(el.id);
-              if (overrides) {
-                for (const [k, v] of Object.entries(overrides)) {
-                  if (!tags[k]) tags[k] = v;
-                }
-              }
-
-              const isAerialway = !!tags.aerialway;
-              const isPiste = !!tags['piste:type'];
-
-              if (!isAerialway && !isPiste) continue;
-
-              // Resolve coordinates
-              const coords: [number, number][] = [];
-              for (const nid of el.nodes) {
-                const nd = nodeMap.get(nid);
-                if (nd) coords.push([nd.lon, nd.lat]);
-              }
-              if (coords.length < 2) continue;
-
-              const isClosed =
-                coords.length > 2 &&
-                coords[0][0] === coords[coords.length - 1][0] &&
-                coords[0][1] === coords[coords.length - 1][1];
-
-              const feat: any = {
-                type: 'Feature',
-                geometry:
-                  isClosed && isPiste
-                    ? { type: 'Polygon', coordinates: [coords] }
-                    : { type: 'LineString', coordinates: coords },
-                properties: {
-                  id: String(el.id),
-                  name: tags['name:en'] || tags['piste:name:en'] || tags.name || tags['piste:name'] || '',
-                  'name:en': tags['name:en'] || '',
-                  kind: isAerialway ? 'lift' : 'piste',
-                  'piste:type': tags['piste:type'] || (isAerialway ? undefined : 'downhill'),
-                  'piste:difficulty': tags['piste:difficulty'] || 'intermediate',
-                  'piste:grooming': tags['piste:grooming'] || '',
-                  patrolled: tags.patrolled || '',
-                  aerialway: tags.aerialway || undefined,
-                  highway: tags.highway || undefined,
-                },
-              };
-              feats.push(feat);
-            }
-
-            if (feats.length) {
-              const opLifts = feats.filter(f => f.properties?.kind === 'lift');
-              const opPistes = feats.filter(f => f.properties?.kind === 'piste');
-              classifySkiAreaTopology(opPistes, opLifts);
-              const validFeats = feats.filter(
-                f => f.properties?.kind !== 'piste' || f.properties?.atlas_category !== 'ignore'
-              );
-              if (validFeats.length) {
-                ingestTrailFeatures(validFeats);
-                fetchedBboxKeysSetRef.current.add(bboxKey);
-              }
-            }
-          }
-        }
-      } catch (_) {}
+      // No live 2D Overpass fallback: raw Overpass geometries lack 3D DEM vertices,
+      // which would bypass Tier-2 physical gradient and uphill run-up laws at runtime.
+      // Wild backcountry routes are served deterministically from pre-baked 3D touring tiles.
+      fetchedBboxKeysSetRef.current.add(bboxKey);
     }
   }, [fetchResortStaticTrails, ingestTrailFeatures, showDownhill, showNordic, showHeliCat, showTouring]);
 
@@ -1555,7 +1448,7 @@ export default function App() {
         if (!tm) return;
         const cacheLimit = initialIsMobile ? 60 : 120;
         for (const id in tm) {
-          if (id === 'live-pistes-vector' || id === 'selected-trail-source') continue;
+          if (id === 'live-pistes-vector' || id === 'live-pistes-labels-source' || id === 'selected-trail-source') continue;
           const manager = tm[id];
           manager._maxTileCacheSize = cacheLimit;
           manager._maxTileCacheZoomLevels = 5;
@@ -3014,6 +2907,14 @@ export default function App() {
   useEffect(() => {
     if (!mapRef.current || !mapLoaded) return;
     const map = mapRef.current;
+    const isSat = basemapMode === 'satellite' || basemapMode === 'cloudless';
+    if (map.getLayer('satellite-hillshade-glaze')) {
+      map.setLayoutProperty(
+        'satellite-hillshade-glaze',
+        'visibility',
+        isSat && showHillshade ? 'visible' : 'none'
+      );
+    }
     if (map.getLayer('alpine-painted-hillshade')) {
       map.setLayoutProperty(
         'alpine-painted-hillshade',
@@ -3038,22 +2939,20 @@ export default function App() {
     if (!mapRef.current || !mapLoaded) return;
     const map = mapRef.current;
 
+    const isDarkBase = basemapMode === 'satellite' || basemapMode === 'cloudless';
     // Base canvas background — matches basemap tone so unloaded tiles never flash glaring white
     if (map.getLayer('base-canvas-background')) {
-      const isDarkBase = basemapMode === 'satellite' || basemapMode === 'cloudless';
       map.setPaintProperty('base-canvas-background', 'background-color', isDarkBase ? '#1e2824' : '#e6e2d8');
     }
-    // Satellite (Standard) — also stays active underneath Cloudless for z13→z14 high-res cross-fade
+    // Unified Satellite 3D stack: Sentinel-2 Cloudless (z0–13.6) cross-fading into Esri Ortho (z11.8–18) + DEM Hillshade Glaze
     if (map.getLayer('basemap-satellite')) {
-      map.setLayoutProperty(
-        'basemap-satellite',
-        'visibility',
-        (basemapMode === 'satellite' || basemapMode === 'cloudless') ? 'visible' : 'none'
-      );
+      map.setLayoutProperty('basemap-satellite', 'visibility', isDarkBase ? 'visible' : 'none');
     }
-    // Satellite (Cloudless EOX)
     if (map.getLayer('basemap-cloudless')) {
-      map.setLayoutProperty('basemap-cloudless', 'visibility', basemapMode === 'cloudless' ? 'visible' : 'none');
+      map.setLayoutProperty('basemap-cloudless', 'visibility', isDarkBase ? 'visible' : 'none');
+    }
+    if (map.getLayer('satellite-hillshade-glaze')) {
+      map.setLayoutProperty('satellite-hillshade-glaze', 'visibility', isDarkBase && showHillshade ? 'visible' : 'none');
     }
     // OpenStreetMap Vector (OpenFreeMap)
     const osmVis = basemapMode === 'osm' ? 'visible' : 'none';
@@ -3072,6 +2971,14 @@ export default function App() {
     // Alpine Topo
     if (map.getLayer('basemap-topo')) {
       map.setLayoutProperty('basemap-topo', 'visibility', basemapMode === 'topo' ? 'visible' : 'none');
+    }
+    const isSat = basemapMode === 'satellite' || basemapMode === 'cloudless';
+    if (map.getLayer('satellite-hillshade-glaze')) {
+      map.setLayoutProperty(
+        'satellite-hillshade-glaze',
+        'visibility',
+        isSat && showHillshade ? 'visible' : 'none'
+      );
     }
     if (map.getLayer('alpine-painted-hillshade')) {
       map.setLayoutProperty(

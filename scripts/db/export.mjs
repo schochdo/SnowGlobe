@@ -245,8 +245,23 @@ function exportLongDistanceTrails(db) {
   return writeFc('long_distance_trails.geojson', features);
 }
 
+function normPlaceKey(s) {
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
 function exportGeoPlaces(db) {
   const rows = db.prepare('SELECT * FROM geo_places').all();
+  const skiRows = db.prepare('SELECT name, lat, lng FROM ski_areas').all().map((s) => ({
+    lat: s.lat,
+    lng: s.lng,
+    norm: normPlaceKey(s.name),
+  }));
+
   const features = rows.map((r) => {
     const props = {
       name: r.name,
@@ -257,6 +272,22 @@ function exportGeoPlaces(db) {
       importance: r.importance,
     };
     if (r.state != null) props.state = r.state;
+
+    // Flag Tier 3/4 villages/towns within ~7 km of a ski resort sharing their name
+    // so map layers don't print "Vail" + "Vail" or "Kitzbühel" + "Kitzbühel" side-by-side.
+    if (r.tier >= 3) {
+      const pn = normPlaceKey(r.name);
+      if (pn.length >= 3) {
+        const isEcho = skiRows.some((s) => {
+          if (Math.abs(s.lat - r.lat) > 0.065 || Math.abs(s.lng - r.lng) > 0.09) return false;
+          if (s.norm === pn) return true;
+          if (r.tier === 4 && pn.length >= 4 && (` ${s.norm} `).includes(` ${pn} `)) return true;
+          return false;
+        });
+        if (isEcho) props.resort_echo = true;
+      }
+    }
+
     return {
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [r.lng, r.lat] },

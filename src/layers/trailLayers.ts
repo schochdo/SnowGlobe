@@ -17,6 +17,16 @@ export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): vo
     tolerance: 0, // Preserve exact trail curves at all zoom levels
   });
 
+  // Topologically merged polyline source dedicated to deduplicated trail & lift symbol placement
+  map.addSource(SOURCE_IDS.LIVE_PISTES_LABELS, {
+    type: 'geojson',
+    generateId: true,
+    data: { type: 'FeatureCollection', features: [] },
+    maxzoom: 15,
+    buffer: 256,
+    tolerance: 0,
+  });
+
   // Translucent difficulty fill for freeride bowls, glades, and alpine areas
   map.addLayer({
     id: LAYER_IDS.PISTES_POLYGONS_FILL,
@@ -253,7 +263,7 @@ export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): vo
   map.addLayer({
     id: LAYER_IDS.PISTES_POLYGONS_LABELS,
     type: 'symbol',
-    source: SOURCE_IDS.LIVE_PISTES,
+    source: SOURCE_IDS.LIVE_PISTES_LABELS,
     minzoom: 13.5,
     filter: ['any', ['==', ['geometry-type'], 'Polygon'], ['==', ['geometry-type'], 'MultiPolygon']],
     layout: {
@@ -287,7 +297,7 @@ export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): vo
   map.addLayer({
     id: LAYER_IDS.PISTES_LABELS,
     type: 'symbol',
-    source: SOURCE_IDS.LIVE_PISTES,
+    source: SOURCE_IDS.LIVE_PISTES_LABELS,
     minzoom: 13.5,
     filter: [
       'all',
@@ -326,7 +336,7 @@ export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): vo
   map.addLayer({
     id: LAYER_IDS.PISTES_LIFTS_LABELS,
     type: 'symbol',
-    source: SOURCE_IDS.LIVE_PISTES,
+    source: SOURCE_IDS.LIVE_PISTES_LABELS,
     minzoom: 13.5,
     filter: [
       'all',

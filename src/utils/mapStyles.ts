@@ -32,11 +32,12 @@ export const createMapStyle = (
     projection: { type: earthProjection },
     glyphs: 'https://fonts.openmaptiles.org/{fontstack}/{range}.pbf',
     sources: {
-      // 1. Esri World Imagery (Standard) — Seamless global orthoimagery with continuous color balancing and edge blending
+      // 1. Esri World Imagery (Standard) — High-res sub-meter resort orthoimagery (pre-warmed from z10 underneath Cloudless)
       'satellite-tiles': {
         type: 'raster',
         tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
         tileSize: 256,
+        minzoom: 10,
         maxzoom: 17,
         attribution: 'Esri Satellite',
       },
@@ -100,65 +101,79 @@ export const createMapStyle = (
           'background-color': (basemapMode === 'satellite' || basemapMode === 'cloudless') ? '#1e2824' : '#e6e2d8',
         },
       },
-      // Base 1: Satellite 3D (Standard Esri) — Berann-tuned: lift shadows, mute forest noise, cap snowfield blow-out
+      // Base 1a: Satellite 3D High-Res Ortho (Esri World Imagery, z10–z18)
+      // Tonally converged with Sentinel-2 across z11.8–z13.6 so the cross-fade has zero hue or luminance jump,
+      // then further chroma-compressed at z15+ to soften seasonal flightline differences under bright ski pistes.
       {
         id: 'basemap-satellite',
         type: 'raster',
         source: 'satellite-tiles',
+        minzoom: 10,
         layout: { visibility: (basemapMode === 'satellite' || basemapMode === 'cloudless') ? 'visible' : 'none' },
         paint: {
-          // Mute flatland color noise at continental zoom; desaturate dark conifer canopy at resort zoom so ski runs pop
           'raster-saturation': [
             'interpolate', ['linear'], ['zoom'],
-            5, -0.20,
-            8, -0.25,
-            13, -0.38,
+            11.0, -0.26,
+            13.6, -0.33,
+            15.5, -0.42,
           ],
-          // Boost macro ridge contrast from space; soften speckle close-up
           'raster-contrast': [
             'interpolate', ['linear'], ['zoom'],
-            5, 0.15,
-            10, 0.06,
-            13, -0.10,
+            11.0, 0.02,
+            13.6, -0.05,
+            15.5, -0.09,
           ],
-          // Lift black floor so north-face shadows become soft charcoal-slate, not dead blotches
           'raster-brightness-min': [
             'interpolate', ['linear'], ['zoom'],
-            5, 0.05,
-            13, 0.10,
+            11.0, 0.12,
+            15.0, 0.12,
           ],
-          // Cap snowfield brightness so white labels stay legible
-          'raster-brightness-max': 0.92,
+          'raster-brightness-max': 0.91,
           'raster-fade-duration': 0,
         },
       },
-      // Base 1b: Satellite Cloudless (Seamless EOX Sentinel-2 2024) — brightened, cross-fades to Esri at z13-14
+      // Base 1b: Satellite 3D Seamless Macro/Regional Mosaic (EOX Sentinel-2 Cloudless 2024, z0–z13.6)
+      // Zero patchwork seams from globe to mountain-range scale; glides out before its native z14 ceiling
+      // while matching Esri's exact black-point (0.12), white-point (0.91), contrast (-0.05), and saturation (-0.33).
       {
         id: 'basemap-cloudless',
         type: 'raster',
         source: 'cloudless-tiles',
-        layout: { visibility: basemapMode === 'cloudless' ? 'visible' : 'none' },
+        maxzoom: 14,
+        layout: { visibility: (basemapMode === 'satellite' || basemapMode === 'cloudless') ? 'visible' : 'none' },
         paint: {
           'raster-saturation': [
             'interpolate', ['linear'], ['zoom'],
-            5, -0.08,
-            12, -0.14,
+            4.0, -0.08,
+            9.0, -0.16,
+            11.8, -0.26,
+            13.6, -0.33,
           ],
           'raster-contrast': [
             'interpolate', ['linear'], ['zoom'],
-            5, 0.04,
-            12, 0.0,
+            4.0, 0.08,
+            9.0, 0.04,
+            11.8, 0.01,
+            13.6, -0.05,
           ],
           'raster-brightness-min': [
             'interpolate', ['linear'], ['zoom'],
-            5, 0.14,
-            12, 0.18,
+            4.0, 0.11,
+            11.8, 0.13,
+            13.6, 0.12,
           ],
-          'raster-brightness-max': 1.0,
+          'raster-brightness-max': [
+            'interpolate', ['linear'], ['zoom'],
+            4.0, 0.96,
+            11.8, 0.92,
+            13.6, 0.91,
+          ],
           'raster-opacity': [
             'interpolate', ['linear'], ['zoom'],
-            13.0, 1.0,
-            14.0, 0.0,
+            11.8, 1.0,
+            12.4, 0.80,
+            13.0, 0.42,
+            13.6, 0.0,
           ],
           'raster-fade-duration': 0,
         },
@@ -349,8 +364,7 @@ export const createMapStyle = (
           'raster-fade-duration': 0,
         },
       },
-      // Berann Alpine Tint Wash — deep slate-sage unifies noisy flatlands at continental zoom; fades to 0 at resort level
-      // Non-interactive fill layer, sits above satellite/cloudless and below hillshade
+      // Berann Alpine Tint Wash — subtle continental atmospheric wash; clears completely by z10.5 before cross-fade
       {
         id: 'berann-tint-wash',
         type: 'background',
@@ -359,11 +373,35 @@ export const createMapStyle = (
           'background-color': '#1c2a24',
           'background-opacity': [
             'interpolate', ['linear'], ['zoom'],
-            4, 0.10,
-            8, 0.08,
-            11, 0.04,
-            13, 0.0,
+            4, 0.08,
+            8, 0.04,
+            10.5, 0.0,
           ],
+        },
+      },
+      // Satellite DEM Hillshade Glaze — continuous 3D Mapterhorn relief shading across both Sentinel-2 & Esri
+      // Binds the z11.8–z13.6 cross-fade under one light source and masks ortho flightline exposure seams
+      {
+        id: 'satellite-hillshade-glaze',
+        type: 'hillshade',
+        source: 'terrain-dem',
+        minzoom: 6,
+        layout: {
+          visibility: (basemapMode === 'satellite' || basemapMode === 'cloudless') && showHillshade ? 'visible' : 'none',
+        },
+        paint: {
+          'hillshade-exaggeration': [
+            'interpolate', ['linear'], ['zoom'],
+            6, 0.12,
+            11, 0.18,
+            13.5, 0.16,
+            16, 0.11,
+          ],
+          'hillshade-illumination-anchor': 'viewport',
+          'hillshade-illumination-direction': 325,
+          'hillshade-shadow-color': '#0b1d30',
+          'hillshade-highlight-color': '#fff8e7',
+          'hillshade-accent-color': '#1a302b',
         },
       },
       // Alpine Berann-Glazed Hillshade — warm sunlit ridges, Prussian-blue shadows, oblique upper-left light

@@ -200,6 +200,29 @@ async function main() {
           }
         }
       }
+      // Rule H: Ski-First Collision Layer Order & Unified Satellite 3D Stack
+      const idxOf = (id) => layers.findIndex(x => x.id === id);
+      const resortIdx = idxOf('resorts-labels');
+      const globalIdx = idxOf('global-unclustered-label');
+      const pisteIdx = idxOf('live-pistes-labels');
+      const peakIdx = idxOf('major-peaks-label');
+      const roadIdx = idxOf('osm-vector-road-label');
+      const mtnPassIdx = idxOf('mountain-passes-labels');
+      if (resortIdx < peakIdx || resortIdx < roadIdx || globalIdx < peakIdx || pisteIdx < roadIdx || pisteIdx < mtnPassIdx) {
+        issues.push({
+          layer: 'resorts-labels',
+          rule: 'ski-first-collision-order',
+          detail: 'Expected resorts & pistes above peaks/passes/roads: resort=' + resortIdx + ', global=' + globalIdx + ', piste=' + pisteIdx + ', peak=' + peakIdx + ', pass=' + mtnPassIdx + ', road=' + roadIdx,
+        });
+      }
+      if (idxOf('satellite-hillshade-glaze') === -1 || idxOf('basemap-cloudless') === -1 || idxOf('basemap-satellite') === -1) {
+        issues.push({
+          layer: 'satellite-hillshade-glaze',
+          rule: 'unified-satellite-stack',
+          detail: 'Missing unified satellite + cloudless + hillshade glaze layer stack',
+        });
+      }
+
       return { symbolCount, issues };
     })()`);
 
@@ -241,6 +264,19 @@ async function main() {
           const m = window.__SNOWGLOBE_MAP__;
           const borders = m.queryRenderedFeatures({ layers: ['world-country-border-labels-left', 'world-country-border-labels-right', 'world-country-border-labels-fallback-left', 'world-country-border-labels-fallback-right'].filter(id => m.getLayer(id)) });
           return { ok: borders.length > 0, detail: 'borderLabels=' + borders.length };
+        })()`,
+      },
+      {
+        name: 'Whistler z14.6 (area pins handed off to merged trail/lift labels)',
+        center: [-122.95, 50.09],
+        zoom: 14.6,
+        pitch: 52,
+        bearing: 155,
+        check: `(() => {
+          const m = window.__SNOWGLOBE_MAP__;
+          const areas = m.queryRenderedFeatures({ layers: ['resorts-labels', 'global-unclustered-label'].filter(id => m.getLayer(id)) });
+          const trails = m.queryRenderedFeatures({ layers: ['live-pistes-labels', 'live-pistes-lifts-labels'].filter(id => m.getLayer(id)) });
+          return { ok: areas.length === 0 && trails.length > 0, detail: 'areaLabels=' + areas.length + ', trailLabels=' + trails.length };
         })()`,
       },
     ];

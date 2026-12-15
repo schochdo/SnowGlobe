@@ -365,14 +365,83 @@ export function getResortWebsite(resort: SkiResort | null | undefined): string |
 const NON_LATIN_SCRIPT_RE = /[\u0400-\u04FF\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF\u10A0-\u10FF\u0370-\u03FF\u0600-\u06FF\u0590-\u05FF\u0530-\u058F]/;
 const LATIN_WORD_RE = /[a-zA-Z]{2,}/;
 
+const GENERIC_RESORT_WORDS_RE =
+  /\b(ski|skis|skiing|resort|resorts|area|areas|areal|skiareal|skigebiet|skizentrum|skicenter|skicentrum|center|centre|centrum|station|stacja|narciarska|osrodek|narciarski|hiihtokeskus|lumikeskus|rinteet|slopes|partia|de|schi|sipalya|siklub|siiskola|kayak|merkezi|nasjonalanlegg|national|arena|loipen|nordic|nordica|bezkarsky|eski|pistak|area|sciistica|della|del|di|du|des|la|le|les|els|the|and|und|et|gletscher)\b/gi;
+
+function stripDiacritics(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[łŁ]/g, 'l');
+}
+
+function extractCoreStemTokens(s: string): string[] {
+  return stripDiacritics(s)
+    .toLowerCase()
+    .replace(GENERIC_RESORT_WORDS_RE, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter((t) => t.length >= 3);
+}
+
+function diceBigramSimilarity(a: string, b: string): number {
+  if (a.length < 2 || b.length < 2) return a === b ? 1 : 0;
+  const bigrams = new Map<string, number>();
+  for (let i = 0; i < a.length - 1; i++) {
+    const bg = a.slice(i, i + 2);
+    bigrams.set(bg, (bigrams.get(bg) || 0) + 1);
+  }
+  let inter = 0;
+  for (let i = 0; i < b.length - 1; i++) {
+    const bg = b.slice(i, i + 2);
+    const cnt = bigrams.get(bg) || 0;
+    if (cnt > 0) {
+      bigrams.set(bg, cnt - 1);
+      inter++;
+    }
+  }
+  return (2 * inter) / (a.length - 1 + (b.length - 1));
+}
+
+function areTranslationalAliases(a: string, b: string): boolean {
+  const normA = stripDiacritics(a).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const normB = stripDiacritics(b).toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!normA || !normB) return false;
+  if (normA === normB || normA.includes(normB) || normB.includes(normA)) return true;
+
+  // Common stem or phonetic similarity after stripping generic ski words ("Levin Hiihtokeskus" vs "Levi Ski Resort", "The Cedars Resort" vs "Resort Les Cèdres")
+  const stemsA = extractCoreStemTokens(a);
+  const stemsB = extractCoreStemTokens(b);
+  for (const sa of stemsA) {
+    for (const sb of stemsB) {
+      const pLen = Math.min(4, sa.length, sb.length);
+      if (pLen >= 3 && sa.slice(0, pLen) === sb.slice(0, pLen)) return true;
+      if (sa.includes(sb) || sb.includes(sa)) return true;
+      if (diceBigramSimilarity(sa, sb) >= 0.55) return true;
+    }
+  }
+
+  // Short single-word phonetic variants ("Chaillol" vs "Chalhòl", "Zoncolan" vs "Çoncolan", "Qanât Bakîch" vs "Qanat Bakish")
+  if (diceBigramSimilarity(normA, normB) >= 0.58) return true;
+  if (Math.abs(normA.length - normB.length) <= 2 && Math.min(normA.length, normB.length) >= 4) {
+    let matches = 0;
+    const minL = Math.min(normA.length, normB.length);
+    for (let i = 0; i < minL; i++) {
+      if (normA[i] === normB[i]) matches++;
+    }
+    if (matches / Math.max(normA.length, normB.length) >= 0.65) return true;
+  }
+
+  return false;
+}
+
 /**
  * Sanitizes resort names by suppressing non-Latin scripts (Cyrillic, CJK, Georgian, etc.)
- * IF an English/Latin version is present. If there is no English/Latin translation,
- * the original native name is preserved. Also collapses multi-language comma repeats.
+ * IF an English/Latin version is present. If multiple non-Latin scripts are comma-joined
+ * (e.g. Cyrillic + CJK), keeps only the primary local script. Also collapses multi-language
+ * comma-joined aliases ("Levin Hiihtokeskus, Levi Ski Resort" -> "Levi Ski Resort").
  */
 export function cleanResortName(name: string, _country?: string): string {
   if (!name) return '';
-  const trimmed = name.trim();
+  const trimmed = name.trim().replace(/\s+/g, ' ');
 
   // Known flagship overrides
   if (trimmed.includes('Буковель')) {
@@ -462,6 +531,14 @@ export function cleanResortName(name: string, _country?: string): string {
     }
   }
 
+  // If multiple non-Latin scripts are comma-joined without Latin (e.g. Russian Cyrillic + Chinese CJK), keep primary part
+  if (!LATIN_WORD_RE.test(trimmed) && trimmed.includes(',')) {
+    const parts = trimmed.split(',').map((p) => p.trim()).filter(Boolean);
+    if (parts.length > 1) {
+      return parts[0];
+    }
+  }
+
   // Handle comma-separated multi-language duplicates when all are Latin
   if (trimmed.includes(',')) {
     // Avoid breaking parenthesized lists: e.g. "Waakirchen (Village A, Village B)"
@@ -478,11 +555,11 @@ export function cleanResortName(name: string, _country?: string): string {
     if (parts.length > 1) {
       // If trailing parts are merely subsets of the first part, use the first part
       const p0 = parts[0];
-      if (parts.slice(1).every((p) => p0.toLowerCase().includes(p.toLowerCase()))) {
+      if (parts.slice(1).every((p) => stripDiacritics(p0).toLowerCase().includes(stripDiacritics(p).toLowerCase()))) {
         return p0;
       }
 
-      // If multiple Latin parts are duplicates or variations
+      // Deduplicate exact case-insensitive matches first
       const unique: string[] = [];
       const seen = new Set<string>();
       for (const p of parts) {
@@ -493,9 +570,21 @@ export function cleanResortName(name: string, _country?: string): string {
         }
       }
       if (unique.length === 1) return unique[0];
-      if (unique.length > 1 && parts.slice(1).every((u) => unique[0].toLowerCase().includes(u.toLowerCase()))) {
-        return unique[0];
+
+      // Collapse translational aliases ("Levin Hiihtokeskus, Levi Ski Resort", "Bílá, Bila", "Vimka – ..., Skigebiet Vimka, Vimka Ski Resort")
+      if (unique.slice(1).every((u) => areTranslationalAliases(unique[0], u))) {
+        const englishPreferred = unique.find((u) =>
+          /\b(ski\s+resort|ski\s+area|ski\s+center|ski\s+centre|ski\s+station|national\s+ski\s+arena|nordic|slopes)\b/i.test(u)
+        );
+        return englishPreferred || unique[0];
       }
+
+      // For 2-part genuine dual-language alpine border toponyms ("Jochgrimm, Passo Oclini"), use editorial slash separator
+      if (unique.length === 2) {
+        return `${unique[0]} / ${unique[1]}`;
+      }
+      // For 3+ distinct locality+mountain+brand components ("Kupres, Čajuša, AdriaSki"), join with en-dash so siblings stay distinct
+      return unique.join(' – ');
     }
   }
 

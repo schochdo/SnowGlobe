@@ -191,8 +191,8 @@ GLOBAL_SKI_ATLAS (static)
 - Encoding: `terrarium`
 
 **Basemap modes:** `satellite` | `osm` | `topo`
-- `satellite`: Esri World Imagery (Standard) at `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}` (seamless global multi-scale orthoimagery with color-balanced edges up to z19; avoid Clarity due to resort boundary cutoffs and missing fringe tiles).
-- 3D Oblique LOD: Calibrated via `map.setSourceTileLodParams(3.5, 6.0, 'satellite-tiles')` to prevent MapLibre from downgrading pitched mountain faces to coarse zoom levels when looking toward the horizon. `raster-fade-duration` set to 0.
+- `satellite` (`Satellite 3D`): Unified multi-scale seamless stack combining **EOX Sentinel-2 Cloudless 2024** (`z0–z13.6`, zero regional flightline patchwork) cross-fading smoothly across `z11.8–z13.6` into pre-warmed **Esri World Imagery** (`minzoom: 10`, `maxzoom: 17` overscaled to `z18`), with converged tonal endpoints (`brightness-min: 0.12`, `brightness-max: 0.91`, `contrast: -0.05`, `saturation: -0.33`) and a continuous Mapterhorn DEM hillshade glaze (`satellite-hillshade-glaze`) binding terrain shading across zoom bands.
+- 3D Oblique LOD: Calibrated via `map.setSourceTileLodParams(6.0, 2.5)` to prevent MapLibre from downgrading pitched mountain faces to coarse zoom levels when looking toward the horizon. `raster-fade-duration` set to 0.
 
 **Key layers (in order):**
 1. Terrain (DEM source)
@@ -343,10 +343,11 @@ To prevent undoing previous sanitization work or re-introducing upstream bugs, f
 3. **Nordic Acreage Hygiene**:
    - Upstream OpenSkiData often assigns entire national park boundary acreage to Nordic centers (e.g. 30,000 acres to Pyhätunturi-Luosto or 19,000 acres to Katahdin).
    - Ensure `category === 'nordic'` entries have `skiable_acres` zeroed out so they do not falsely outrank major alpine downhill resorts. Trail network length (`trail_km` / `trail_mi`) is the metric for Nordic centers.
-4. **Geometry Filtering (Piste Casing Lines)**:
-   - When importing piste lines, ensure `LineString` and `MultiLineString` geometry filters are preserved on `live-pistes-casing`, `live-pistes-lines`, and `live-pistes-labels` to prevent polygon boundary strokes (3-parallel-line visual glitch).
-5. **Resort Name Sanitization**:
-   - Verify `cleanResortName()` in `src/utils/classification.ts` runs on ingestion to suppress multilingual script concatenation (e.g., Cyrillic/CJK concatenations when English Latin names exist).
+4. **Geometry Filtering & Topological Label Stitching**:
+   - Ensure `LineString` and `MultiLineString` geometry filters are preserved on `live-pistes-casing`, `live-pistes-lines`, and `live-pistes-labels` to prevent polygon boundary strokes.
+   - Run `npm run purify:trails` (`scripts/purify_trail_labels.ts`) after any `trails.db` re-export so stacked OSM `route=piste` relation lists are de-concatenated, non-Latin scripts are romanized, and lowercase labels are title-cased. At runtime, `buildMergedTrailLabelFeatures()` (`src/utils/trailLabelMerger.ts`) stitches contiguous degree-2 named segments onto `live-pistes-labels-source` to prevent duplicate labels on split OSM ways.
+5. **Catalog Purification & Name De-Concatenation**:
+   - Run `npm run purify:catalog` (`scripts/purify_catalog_and_names.ts`) followed by `npm run db:export` and `npm run db:check` to de-concatenate echoed multilingual resort names, merge orphaned flagship twins, strip disconnected multi-valley tariff umbrellas (`> 35 km` lift span), suppress resort-echoing village labels (`resort_echo` in `geo_reference.geojson`), and deduplicate same-stem peer pins.
 
 ---
 

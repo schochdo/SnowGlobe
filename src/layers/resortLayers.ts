@@ -2,6 +2,13 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { BasemapMode } from '../types';
 import { SOURCE_IDS, LAYER_IDS } from './types';
 
+function ensureMarkerDotGuardImage(map: MapLibreMap): void {
+  if (typeof document === 'undefined' || map.hasImage('marker-dot-guard')) return;
+  const size = 24; // 12px @ 2x DPI collision guard matching resort/POI dot footprint
+  const data = new Uint8Array(size * size * 4); // 100% transparent RGBA
+  map.addImage('marker-dot-guard', { width: size, height: size, data }, { pixelRatio: 2 });
+}
+
 /**
  * Registers curated flagship resorts, selected resort pin, and global OpenSkiData clustered markers
  */
@@ -11,6 +18,7 @@ export function registerResortLayers(
   globalFeatures: any[],
   basemapMode: BasemapMode
 ): void {
+  ensureMarkerDotGuardImage(map);
   const isDark = basemapMode === 'satellite' || basemapMode === 'cloudless';
 
   // 1. Curated Seed Resorts Source
@@ -69,6 +77,11 @@ export function registerResortLayers(
     maxzoom: 14.2,
     filter: ['!=', ['get', 'category'], 'heli_cat'],
     layout: {
+      'icon-image': 'marker-dot-guard',
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': false,
+      'icon-rotation-alignment': 'viewport',
+      'icon-pitch-alignment': 'viewport',
       'text-field': ['get', 'name'],
       'text-font': ['Open Sans Bold'],
       'text-size': [
@@ -78,11 +91,16 @@ export function registerResortLayers(
         12, 15,
         15, 17,
       ],
-      'text-offset': [0, 1.4],
-      'text-anchor': 'top',
+      'text-variable-anchor': ['top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'],
+      'text-radial-offset': 0.95,
+      'text-justify': 'auto',
       'text-letter-spacing': 0.02,
       'text-max-width': 18,
-      'symbol-sort-key': 1,
+      'symbol-sort-key': [
+        '-',
+        100000,
+        ['+', ['*', ['coalesce', ['get', 'lift_count'], 0], 120], ['coalesce', ['get', 'equiv_size_acres'], 0]],
+      ],
       // viewport-y: foreground labels dominate; horizon clutter auto-drops via collision
       'symbol-z-order': 'viewport-y',
       'text-padding': [
@@ -162,6 +180,11 @@ export function registerResortLayers(
     minzoom: 5.0,
     filter: ['==', ['get', 'category'], 'heli_cat'],
     layout: {
+      'icon-image': 'marker-dot-guard',
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': false,
+      'icon-rotation-alignment': 'viewport',
+      'icon-pitch-alignment': 'viewport',
       'text-field': ['get', 'name'],
       'text-font': ['Open Sans Bold'],
       'text-size': [
@@ -171,8 +194,9 @@ export function registerResortLayers(
         13, 15,
         16, 17,
       ],
-      'text-offset': [0, 1.4],
-      'text-anchor': 'top',
+      'text-variable-anchor': ['top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'],
+      'text-radial-offset': 0.95,
+      'text-justify': 'auto',
       'text-max-width': 14,
       'symbol-sort-key': 1,
       'text-padding': 8,
@@ -397,6 +421,11 @@ export function registerResortLayers(
     minzoom: 6.5,
     maxzoom: 14.2,
     layout: {
+      'icon-image': 'marker-dot-guard',
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': false,
+      'icon-rotation-alignment': 'viewport',
+      'icon-pitch-alignment': 'viewport',
       'text-field': ['get', 'name'],
       'text-font': ['Open Sans Bold'],
       'text-size': [
@@ -406,9 +435,14 @@ export function registerResortLayers(
         12, 14,
         15, 15.5,
       ],
-      'text-offset': [0, 1.4],
-      'text-anchor': 'top',
-      'symbol-sort-key': 2,
+      'text-variable-anchor': ['top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'],
+      'text-radial-offset': 0.9,
+      'text-justify': 'auto',
+      'symbol-sort-key': [
+        '-',
+        200000,
+        ['+', ['*', ['coalesce', ['get', 'lift_count'], 0], 120], ['coalesce', ['get', 'equiv_size_acres'], 0]],
+      ],
       'symbol-z-order': 'viewport-y',
       'text-max-width': 16,
       'text-padding': [

@@ -772,15 +772,15 @@ export function registerBoundaryLayers(
   // Geographic Reference Places: 4-Tier Population & Alpine Horizon Hierarchy
   map.addSource(SOURCE_IDS.GEO_REFERENCE, {
     type: 'geojson',
-    data: getStaticDataUrl('data/geo_reference.geojson?v=20261106_hierarchy'),
+    data: getStaticDataUrl('data/geo_reference.geojson?v=20261215_no_echo'),
   });
 
-  // Tier 4: Alpine Valley Hubs & Mountain Towns
+  // Tier 4: Alpine Valley Hubs & Mountain Towns (excludes towns already labeled by an adjacent same-name resort pin)
   map.addLayer({
     id: LAYER_IDS.GEO_REFERENCE_ALPINE_HUBS,
     type: 'symbol',
     source: SOURCE_IDS.GEO_REFERENCE,
-    filter: ['==', ['get', 'tier'], 4],
+    filter: ['all', ['==', ['get', 'tier'], 4], ['!=', ['coalesce', ['get', 'resort_echo'], false], true]],
     minzoom: 6.8,
     maxzoom: 13.5,
     layout: {
@@ -815,7 +815,7 @@ export function registerBoundaryLayers(
     id: LAYER_IDS.GEO_REFERENCE_REGIONAL_CITIES,
     type: 'symbol',
     source: SOURCE_IDS.GEO_REFERENCE,
-    filter: ['==', ['get', 'tier'], 3],
+    filter: ['all', ['==', ['get', 'tier'], 3], ['!=', ['coalesce', ['get', 'resort_echo'], false], true]],
     minzoom: 7.0,
     maxzoom: 13.5,
     layout: {

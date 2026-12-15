@@ -82,6 +82,32 @@ function main() {
       }
     }
 
+    // Commercial-grade catalog hygiene assertions
+    const skiRows = db.prepare('SELECT id, name, category, lat, lng, lift_count, is_flagship, merged_curated_only FROM ski_areas').all();
+    for (const r of skiRows) {
+      // No uncleaned top-level comma-joined alias lists (commas inside parentheses are allowed)
+      const withoutParens = String(r.name || '').replace(/\([^)]*\)/g, '');
+      if (withoutParens.includes(',')) {
+        hardErrors.push(`ski_areas(${r.id}): uncleaned comma-concatenated resort name "${r.name}"`);
+      }
+      if (/\b(wypożyczalnia|wypozyczalnia|ski[-\s]+rental)\b/i.test(r.name) && !r.lift_count) {
+        hardErrors.push(`ski_areas(${r.id}): commercial rental storefront ghost "${r.name}"`);
+      }
+    }
+
+    // Zero exact same-name same-category duplicate pins within 10 km
+    for (let i = 0; i < skiRows.length; i++) {
+      for (let j = i + 1; j < skiRows.length; j++) {
+        const a = skiRows[i], b = skiRows[j];
+        if (a.category !== b.category) continue;
+        if (a.name.trim().toLowerCase() !== b.name.trim().toLowerCase()) continue;
+        const dKm = Math.hypot((a.lat - b.lat) * 111, (a.lng - b.lng) * 111 * Math.cos((a.lat * Math.PI) / 180));
+        if (dKm <= 10) {
+          hardErrors.push(`ski_areas: duplicate same-name pin "${a.name}" within ${dKm.toFixed(2)} km (${a.id} vs ${b.id})`);
+        }
+      }
+    }
+
     // Advisory Data-Quality Metrics
     console.log('=== Advisory Quality Metrics ===');
     const hutLinks = db.prepare(`
@@ -108,11 +134,15 @@ function main() {
 
     const htmlEntityCheck = db.prepare(`
       SELECT
+        (SELECT COUNT(*) FROM ski_areas WHERE name LIKE '%&amp;%' OR summary LIKE '%&amp;%') +
         (SELECT COUNT(*) FROM fire_lookouts WHERE agency LIKE '%&amp;%' OR name LIKE '%&amp;%') +
         (SELECT COUNT(*) FROM alpine_huts WHERE name LIKE '%&amp;%' OR operator LIKE '%&amp;%') +
         (SELECT COUNT(*) FROM world_heritage_sites WHERE name LIKE '%&amp;%' OR summary LIKE '%&amp;%') AS n
     `).get().n;
     console.log(`  Records w/ HTML "&amp;" ${htmlEntityCheck}\n`);
+    if (htmlEntityCheck > 0) {
+      hardErrors.push(`${htmlEntityCheck} record(s) still contain raw HTML "&amp;" entities`);
+    }
 
     if (hardErrors.length > 0) {
       console.error('HARD INTEGRITY FAILURES:');

@@ -49,10 +49,12 @@ export function isDuplicateAgainstCurated(
       const cClean = cr.cleanName;
       const cTokens = cr.tokens;
 
-      // Whole substring match after punctuation stripping
+      // Whole substring match after punctuation stripping (supports 3-letter names like "Åre" within 2km)
+      const minSubLen = dist < 0.02 ? 3 : 4;
       const subMatch =
-        (cClean.length >= 4 && gClean.includes(cClean)) ||
-        (gClean.length >= 4 && cClean.includes(gClean));
+        (cClean.length >= minSubLen && gClean.includes(cClean)) ||
+        (gClean.length >= minSubLen && cClean.includes(gClean)) ||
+        (dist < 0.012 && cClean.length >= 4 && gClean.length >= 4 && cClean.slice(0, 4) === gClean.slice(0, 4));
 
       if (subMatch) {
         return true;

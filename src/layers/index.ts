@@ -54,14 +54,50 @@ export function registerAllVectorLayers(
     options.showHeritage ?? false
   );
 
-  // 4b. Elevate OpenFreeMap vector labels and Pass/Notch/Gap labels above pistes, lifts, and long-distance trails
-  for (const labelId of [
-    'osm-vector-road-label',
+  // 4b. Enforce strict Ski-First Cartographic Symbol Collision Hierarchy:
+  // In MapLibre GL JS, symbol layers ordered LATER (higher in stack) win collision placement FIRST.
+  // Order from lowest collision priority (background reference) -> highest priority (active resorts & trails):
+  const orderedSymbolHierarchy = [
+    // Background basemap & political/geographic reference (yields to ski & mountain features)
     'osm-vector-water-label',
+    'osm-vector-road-label',
     'osm-vector-place-label',
+    LAYER_IDS.WATER_OCEAN_LABELS,
+    LAYER_IDS.WATER_SEA_LABELS,
+    LAYER_IDS.WATER_LAKE_LABELS,
+    LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS,
+    LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_FALLBACK_LEFT,
+    LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_FALLBACK_RIGHT,
+    LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_LEFT,
+    LAYER_IDS.WORLD_COUNTRY_BORDER_LABELS_RIGHT,
+    LAYER_IDS.GEO_REFERENCE_STATES,
+    LAYER_IDS.GEO_REFERENCE_REGIONAL_CITIES,
+    LAYER_IDS.GEO_REFERENCE_MAJOR_CITIES,
+    LAYER_IDS.GEO_REFERENCE_MEGACITIES,
+    LAYER_IDS.GEO_REFERENCE_ALPINE_HUBS,
+    LAYER_IDS.HIGHWAYS_LABELS,
+    LAYER_IDS.LONG_TRAILS_LABELS,
+    LAYER_IDS.MAJOR_NATIONAL_PARKS_LABEL,
+    // Secondary optional alpine POIs
+    LAYER_IDS.WORLD_HERITAGE_LABEL,
+    LAYER_IDS.FIRE_LOOKOUTS_LABEL,
+    LAYER_IDS.ALPINE_HUTS_LABEL,
     LAYER_IDS.MOUNTAIN_PASSES_LABELS,
+    // Primary topographic landmarks (major peaks & major passes)
     LAYER_IDS.MAJOR_PASSES_LABELS,
-  ]) {
+    LAYER_IDS.MAJOR_PEAKS_LABEL,
+    // Active ski runs & aerialways (minzoom 13.5+)
+    LAYER_IDS.PISTES_POLYGONS_LABELS,
+    LAYER_IDS.PISTES_LABELS,
+    LAYER_IDS.PISTES_LIFTS_LABELS,
+    // Ski areas & selected resort (fade out at z13.8->14.1 as trail labels take over)
+    LAYER_IDS.GLOBAL_UNCLUSTERED_LABEL,
+    LAYER_IDS.GLOBAL_CLUSTER_COUNT,
+    LAYER_IDS.RESORTS_HELI_CAT_LABELS,
+    LAYER_IDS.RESORTS_LABELS,
+    LAYER_IDS.SELECTED_RESORT_LABEL,
+  ];
+  for (const labelId of orderedSymbolHierarchy) {
     if (map.getLayer(labelId)) {
       map.moveLayer(labelId);
     }

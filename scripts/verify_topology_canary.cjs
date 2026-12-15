@@ -48,6 +48,7 @@ const edgeAssertions = {
   leviBaseTracksNordic: false,
   crestedButteDownhillBowlGlades: false,
   winterParkVasquezCirqueAccessDownhill: false,
+  trailLabelsCleanAndDeconcatenated: true,
 };
 
 // Raw un-pruned 4.1-mile Jackson Hole summer hiking path (id: 548d46ed)
@@ -300,6 +301,23 @@ for (const resort of TEST_RESORTS) {
     }
   }
 
+  // Verify zero stacked comma-list relation labels and zero all-lowercase alphabetic labels
+  for (const feat of originalFeatures) {
+    const nm = String(feat.properties?.name || '').trim();
+    if (!nm) continue;
+    const noParens = nm.replace(/\([^)]*\)/g, '').replace(/(\d),(\d)/g, '$1$2');
+    if (noParens.includes(',')) {
+      edgeAssertions.trailLabelsCleanAndDeconcatenated = false;
+      failures.push(`${resort.label}: uncleaned comma-concatenated label "${nm}"`);
+      break;
+    }
+    if (/[a-z]{3,}/.test(noParens) && noParens === noParens.toLowerCase() && !/^\d+[a-z]{1,2}$/.test(noParens)) {
+      edgeAssertions.trailLabelsCleanAndDeconcatenated = false;
+      failures.push(`${resort.label}: uncapitalized lowercase label "${nm}"`);
+      break;
+    }
+  }
+
   tableRows.push({
     Resort: resort.label,
     Downhill: counts.downhill,
@@ -329,6 +347,7 @@ console.log(`  ${check(edgeAssertions.revelstokeAndKickingHorseBowlsDownhill)} :
 console.log(`  ${check(edgeAssertions.leviBaseTracksNordic)} : Levi base tracks == 'nordic' (Strict Discipline Segregation)`);
 console.log(`  ${check(edgeAssertions.crestedButteDownhillBowlGlades)} : Crested Butte Phoenix Steps / Staircase / Treeline == 'downhill'`);
 console.log(`  ${check(edgeAssertions.winterParkVasquezCirqueAccessDownhill)} : Winter Park Vasquez Cirque Access == 'downhill' (Inbounds Ridge Traverse)`);
+console.log(`  ${check(edgeAssertions.trailLabelsCleanAndDeconcatenated)} : Canary trail & lift labels de-concatenated and properly cased`);
 
 console.log('='.repeat(78));
 
@@ -337,6 +356,6 @@ if (failures.length > 0) {
   failures.forEach(f => console.error(`  - ${f}`));
   process.exit(1);
 } else {
-  console.log('ALL 12 CANARY TOPOLOGY CHECKS PASSED DETERMINISTICALLY.\n');
+  console.log('ALL 13 CANARY TOPOLOGY & LABEL CHECKS PASSED DETERMINISTICALLY.\n');
   process.exit(0);
 }

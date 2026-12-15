@@ -6,6 +6,7 @@ import type { BasemapMode } from '../types';
 
 export const SOURCE_IDS = {
   LIVE_PISTES: 'live-pistes-vector',
+  LIVE_PISTES_LABELS: 'live-pistes-labels-source',
   SELECTED_TRAIL: 'selected-trail-source',
   WORLD_BOUNDARIES: 'world-boundaries-source',
   DE_AT_BORDERS: 'de-at-borders-source',

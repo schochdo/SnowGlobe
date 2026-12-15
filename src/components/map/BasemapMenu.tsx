@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { Menu, X, Layers, Mountain, Globe, Flame, Route, Satellite, Sun, Map, Signpost, Compass, Home, ArrowLeftRight, Landmark, TreePine } from 'lucide-react';
+import { Menu, X, Layers, Mountain, Globe, Flame, Route, Satellite, Map, Signpost, Compass, Home, ArrowLeftRight, Landmark, TreePine } from 'lucide-react';
 import type { BasemapMode, TerrainOverlayMode, EarthProjectionMode } from '../../types';
 
 interface BasemapMenuProps {
@@ -270,11 +270,13 @@ export const BasemapMenu: React.FC<BasemapMenuProps> = ({
                   <div className="space-y-1">
                     {[
                       { id: 'satellite', label: 'Satellite 3D', icon: Satellite },
-                      { id: 'cloudless', label: 'Satellite (Cloudless)', icon: Sun },
                       { id: 'osm', label: 'OpenStreetMap (Vector)', icon: Map },
                       { id: 'topo', label: 'Alpine Topo', icon: Mountain },
                     ].map((item) => {
-                      const isSelected = basemapMode === item.id;
+                      const isSelected =
+                        item.id === 'satellite'
+                          ? basemapMode === 'satellite' || basemapMode === 'cloudless'
+                          : basemapMode === item.id;
                       const Icon = item.icon;
                       return (
                         <button
