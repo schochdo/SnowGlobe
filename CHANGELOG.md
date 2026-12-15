@@ -6,6 +6,7 @@
   - Fixed double-translate horizontal shift (`-translate-x-1/2` stacking with inline `transform: translate(-50%, ...)`) and container-height mismatch (including X-axis height in `%` top) on the vertical change label; now anchors it directly inside the `88px` SVG container, centered at `left-1/2`, clearing the highest point of the profile line across its horizontal span (`36%–64%`) in the trail/lift color.
   - Centered all non-zero X-axis tick labels (`-translate-x-1/2`) directly beneath their tick marks so spacing remains visually uniform.
   - Enabled line wrapping (`break-words`) on long trail/lift names in the card header instead of truncating with `...`, and removed the lift `Cap /hr` bottom strip.
+  - Replaced Unicode difficulty glyphs (`●`, `■`, `◆`, `◆◆`) with geometrically centered inline SVGs so symbols align vertically with the card title without OS font-baseline drift, and decoupled the trailing X-axis unit (`ft`/`m`) so the final tick number stays centered directly beneath its tick mark.
 
 ### Changed
 - **Centered Vertical Change Label in `TrailProfileCard` Chart (`src/components/map/TrailProfileCard.tsx`)**:

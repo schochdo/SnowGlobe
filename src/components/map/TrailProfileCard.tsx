@@ -63,38 +63,77 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
     const d = (trail.difficulty || '').toLowerCase();
     const conv = trail.difficultyConvention || 'north_america';
 
+    const shapeSvg = (
+      shape: 'circle' | 'square' | 'diamond' | 'double-diamond',
+      color: string,
+      title: string,
+      label: string
+    ) => {
+      if (shape === 'double-diamond') {
+        return (
+          <svg viewBox="0 0 22 12" className="w-[20px] h-[11px] shrink-0 block" role="img" aria-label={label}>
+            <title>{title}</title>
+            <polygon points="5.5,0.5 10.5,6 5.5,11.5 0.5,6" fill={color} />
+            <polygon points="16.5,0.5 21.5,6 16.5,11.5 11.5,6" fill={color} />
+          </svg>
+        );
+      }
+      if (shape === 'diamond') {
+        return (
+          <svg viewBox="0 0 12 12" className="w-[11px] h-[11px] shrink-0 block" role="img" aria-label={label}>
+            <title>{title}</title>
+            <polygon points="6,0.5 11.5,6 6,11.5 0.5,6" fill={color} />
+          </svg>
+        );
+      }
+      if (shape === 'square') {
+        return (
+          <svg viewBox="0 0 12 12" className="w-[10px] h-[10px] shrink-0 block" role="img" aria-label={label}>
+            <title>{title}</title>
+            <rect x="1.5" y="1.5" width="9" height="9" rx="1" fill={color} />
+          </svg>
+        );
+      }
+      return (
+        <svg viewBox="0 0 12 12" className="w-[10px] h-[10px] shrink-0 block" role="img" aria-label={label}>
+          <title>{title}</title>
+          <circle cx="6" cy="6" r="5" fill={color} />
+        </svg>
+      );
+    };
+
     if (conv === 'europe') {
-      if (d === 'novice') return <span className="text-[#1B7D4B] text-sm leading-none shrink-0" title="Novice" aria-label="Novice">●</span>;
-      if (d === 'easy') return <span className="text-[#1E60A8] text-sm leading-none shrink-0" title="Easy (Blue)" aria-label="Easy">●</span>;
-      if (d === 'intermediate') return <span className="text-[#C82829] text-sm leading-none shrink-0" title="Intermediate (Red)" aria-label="Intermediate">●</span>;
-      if (d === 'advanced' || d === 'expert' || d === 'extreme') return <span className="text-[#1C1B18] text-sm leading-none shrink-0" title="Advanced (Black)" aria-label="Advanced">●</span>;
-      if (d === 'freeride') return <span className="text-[#CA8A04] text-xs leading-none shrink-0" title="Itinéraire / Skiroute (Yellow)" aria-label="Itinéraire">◆</span>;
+      if (d === 'novice') return shapeSvg('circle', '#1B7D4B', 'Novice', 'Novice');
+      if (d === 'easy') return shapeSvg('circle', '#1E60A8', 'Easy (Blue)', 'Easy');
+      if (d === 'intermediate') return shapeSvg('circle', '#C82829', 'Intermediate (Red)', 'Intermediate');
+      if (d === 'advanced' || d === 'expert' || d === 'extreme') return shapeSvg('circle', '#1C1B18', 'Advanced (Black)', 'Advanced');
+      if (d === 'freeride') return shapeSvg('diamond', '#CA8A04', 'Itinéraire / Skiroute (Yellow)', 'Itinéraire');
       return null;
     }
 
     if (conv === 'japan') {
-      if (d === 'novice' || d === 'easy') return <span className="text-[#1B7D4B] text-sm leading-none shrink-0" title="Easy (Green)" aria-label="Easy">●</span>;
-      if (d === 'intermediate') return <span className="text-[#C82829] text-sm leading-none shrink-0" title="Intermediate (Red)" aria-label="Intermediate">●</span>;
-      if (d === 'advanced' || d === 'expert' || d === 'extreme') return <span className="text-[#1C1B18] text-sm leading-none shrink-0" title="Advanced (Black)" aria-label="Advanced">●</span>;
-      if (d === 'freeride') return <span className="text-[#D9820B] text-xs leading-none shrink-0" title="Freeride" aria-label="Freeride">◆</span>;
+      if (d === 'novice' || d === 'easy') return shapeSvg('circle', '#1B7D4B', 'Easy (Green)', 'Easy');
+      if (d === 'intermediate') return shapeSvg('circle', '#C82829', 'Intermediate (Red)', 'Intermediate');
+      if (d === 'advanced' || d === 'expert' || d === 'extreme') return shapeSvg('circle', '#1C1B18', 'Advanced (Black)', 'Advanced');
+      if (d === 'freeride') return shapeSvg('diamond', '#D9820B', 'Freeride', 'Freeride');
       return null;
     }
 
     // North America & Southern Hemisphere
     if (d === 'novice' || d === 'easy') {
-      return <span className="text-[#1B7D4B] text-sm leading-none shrink-0" title={d === 'novice' ? 'Novice' : 'Easy'} aria-label="Easy">●</span>;
+      return shapeSvg('circle', '#1B7D4B', d === 'novice' ? 'Novice' : 'Easy', 'Easy');
     }
     if (d === 'intermediate') {
-      return <span className="text-[#1E60A8] text-xs leading-none shrink-0" title="Intermediate" aria-label="Intermediate">■</span>;
+      return shapeSvg('square', '#1E60A8', 'Intermediate', 'Intermediate');
     }
     if (d === 'expert' || d === 'extreme') {
-      return <span className="text-[#1C1B18] text-xs leading-none tracking-tighter shrink-0" title={d === 'extreme' ? 'Extreme' : 'Expert'} aria-label="Expert">◆◆</span>;
+      return shapeSvg('double-diamond', '#1C1B18', d === 'extreme' ? 'Extreme' : 'Expert', 'Expert');
     }
     if (d === 'advanced') {
-      return <span className="text-[#1C1B18] text-xs leading-none shrink-0" title="Advanced" aria-label="Advanced">◆</span>;
+      return shapeSvg('diamond', '#1C1B18', 'Advanced', 'Advanced');
     }
     if (d === 'freeride') {
-      return <span className="text-[#D9820B] text-xs leading-none shrink-0" title="Freeride" aria-label="Freeride">◆</span>;
+      return shapeSvg('diamond', '#D9820B', 'Freeride', 'Freeride');
     }
     return null;
   };
@@ -298,7 +337,12 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
                           style={{ left: `${pct.toFixed(2)}%` }}
                           className={`absolute top-0 whitespace-nowrap ${alignClass}`}
                         >
-                          {t.toLocaleString()}{isLast ? ` ${unitLabel}` : ''}
+                          {t.toLocaleString()}
+                          {isLast && (
+                            <span className={pct <= 85 ? 'absolute left-full ml-1' : 'ml-0.5'}>
+                              {unitLabel}
+                            </span>
+                          )}
                         </span>
                       );
                     })}
