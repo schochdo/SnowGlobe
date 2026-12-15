@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+- **Centered Vertical Change Label in `TrailProfileCard` Chart (`src/components/map/TrailProfileCard.tsx`)**:
+  - Relocated the vertical drop/gain label (`+862'` / `−206'`) from the upper corner to the center of the elevation profile chart (`left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2`) on top of the profile line, with a `#FAF8F3` multi-directional `text-shadow` halo for crisp legibility without obscuring the curve.
+
 ### Added & Fixed
 - **Added Automated Cartographic Label QA Script (`scripts/verify_map_labels.mjs`, `package.json`, `src/App.tsx`, `src/layers/boundaryLayers.ts`)**:
   - Added `npm run qa:labels` (`scripts/verify_map_labels.mjs`), which boots the app in headless Chrome, audits all `32` symbol layers against cartographic invariants (point viewport alignment, sloped 3D line draping + `text-keep-upright` + `text-max-angle <= 30`, flat water surface clamping, `text-halo-width <= 2.0`, crisp `<= 0.65`-zoom opacity fades, no red-on-red lifts), and verifies live viewpoint rendering via `queryRenderedFeatures`.
