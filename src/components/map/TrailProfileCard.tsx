@@ -1,7 +1,49 @@
-import React from 'react';
-import { X, CableCar } from 'lucide-react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { TrailInspectionData } from '../../types';
 import { formatVert } from '../../utils/formatters';
+
+function cleanDisplayName(raw: string): string {
+  return raw
+    .replace(/\s+,/g, ',')
+    .replace(/,([^\s])/g, ', $1')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function LiftTypeIcon({ aerialway }: { aerialway?: string }) {
+  const kind = (aerialway || '').toLowerCase();
+  // Surface lifts (t-bar, platter, j-bar, drag_lift, rope_tow, magic_carpet)
+  if (/drag|t-bar|t_bar|j-bar|j_bar|platter|rope|carpet/.test(kind)) {
+    return (
+      <svg viewBox="0 0 14 14" className="w-3.5 h-3.5 text-[#6B2158] shrink-0 block" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <line x1="1.5" y1="3" x2="12.5" y2="1.5" />
+        <line x1="7" y1="2.25" x2="7" y2="10.5" />
+        <line x1="4.5" y1="10.5" x2="9.5" y2="10.5" />
+      </svg>
+    );
+  }
+  // Chairlifts
+  if (/chair/.test(kind)) {
+    return (
+      <svg viewBox="0 0 14 14" className="w-3.5 h-3.5 text-[#6B2158] shrink-0 block" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <line x1="1.5" y1="2.5" x2="12.5" y2="1.5" />
+        <line x1="7" y1="2" x2="7" y2="6.5" />
+        <path d="M5 6.5v4h4.5" />
+        <line x1="9.5" y1="10.5" x2="10.5" y2="12.5" />
+      </svg>
+    );
+  }
+  // Gondola / cable car / funicular / mixed
+  return (
+    <svg viewBox="0 0 14 14" className="w-3.5 h-3.5 text-[#6B2158] shrink-0 block" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="1.5" y1="2.5" x2="12.5" y2="1.5" />
+      <line x1="7" y1="2" x2="7" y2="5" />
+      <rect x="3" y="5" width="8" height="6.5" rx="1.5" />
+      <line x1="3" y1="8.2" x2="11" y2="8.2" />
+    </svg>
+  );
+}
 
 interface TrailProfileCardProps {
   trail: TrailInspectionData;
@@ -21,6 +63,17 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
   isMobile = false,
 }) => {
   const isLift = trail.kind === 'lift';
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [measuredHeight, setMeasuredHeight] = useState<number>(200);
+
+  useLayoutEffect(() => {
+    if (cardRef.current) {
+      const h = cardRef.current.offsetHeight;
+      if (h > 0 && Math.abs(h - measuredHeight) > 2) {
+        setMeasuredHeight(h);
+      }
+    }
+  }, [trail.id, trail.name, isLift, measuredHeight]);
 
   const getProfileColor = (): string => {
     if (isLift) return '#6B2158';
@@ -51,10 +104,10 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
       const liftType = (trail.aerialway || 'lift').replace(/_/g, ' ');
       return (
         <span
-          className="inline-flex items-center gap-1 text-[11px] font-sans text-stone-500 capitalize shrink-0"
+          className="inline-flex items-center gap-1 text-[11px] font-sans text-[#5C5852] capitalize shrink-0"
           title={liftType}
         >
-          <CableCar className="w-3.5 h-3.5 text-[#6B2158]" />
+          <LiftTypeIcon aerialway={trail.aerialway} />
           <span>{trail.occupancy ? `${trail.occupancy}-person ${liftType}` : liftType}</span>
         </span>
       );
@@ -71,7 +124,7 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
     ) => {
       if (shape === 'double-diamond') {
         return (
-          <svg viewBox="0 0 24 14" className="w-[22px] h-[13px] shrink-0 block -translate-y-[1.5px]" role="img" aria-label={label}>
+          <svg viewBox="0 0 24 14" className="w-[21px] h-[12px] shrink-0 block -translate-y-[0.5px]" role="img" aria-label={label}>
             <title>{title}</title>
             <polygon points="6,0.5 11.5,7 6,13.5 0.5,7" fill={color} />
             <polygon points="18,0.5 23.5,7 18,13.5 12.5,7" fill={color} />
@@ -80,7 +133,7 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
       }
       if (shape === 'diamond') {
         return (
-          <svg viewBox="0 0 14 14" className="w-[13px] h-[13px] shrink-0 block -translate-y-[1.5px]" role="img" aria-label={label}>
+          <svg viewBox="0 0 14 14" className="w-[12px] h-[12px] shrink-0 block -translate-y-[0.5px]" role="img" aria-label={label}>
             <title>{title}</title>
             <polygon points="7,0.5 13.5,7 7,13.5 0.5,7" fill={color} />
           </svg>
@@ -88,14 +141,14 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
       }
       if (shape === 'square') {
         return (
-          <svg viewBox="0 0 14 14" className="w-[12px] h-[12px] shrink-0 block -translate-y-[1.5px]" role="img" aria-label={label}>
+          <svg viewBox="0 0 14 14" className="w-[11px] h-[11px] shrink-0 block -translate-y-[0.5px]" role="img" aria-label={label}>
             <title>{title}</title>
             <rect x="1" y="1" width="12" height="12" rx="1.25" fill={color} />
           </svg>
         );
       }
       return (
-        <svg viewBox="0 0 14 14" className="w-[13px] h-[13px] shrink-0 block -translate-y-[1.5px]" role="img" aria-label={label}>
+        <svg viewBox="0 0 14 14" className="w-[12px] h-[12px] shrink-0 block -translate-y-[0.5px]" role="img" aria-label={label}>
           <title>{title}</title>
           <circle cx="7" cy="7" r="6" fill={color} />
         </svg>
@@ -149,7 +202,7 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
       cardStyle.margin = '0 auto';
     } else if (screenPos) {
       const cardWidth = 320;
-      const cardHeight = 260;
+      const cardHeight = measuredHeight;
       const padding = 16;
       const minLeft = leftDockOpen ? 404 : 20;
 
@@ -169,26 +222,29 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
     }
   }
 
+  const displayName = cleanDisplayName(trail.name);
+
   return (
     <div
+      ref={cardRef}
       style={cardStyle}
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
-      className={`fixed z-40 w-[320px] max-w-[calc(100vw-32px)] bg-[#FCFAF7]/95 backdrop-blur-md border border-stone-300/80 rounded-lg shadow-xl shadow-stone-900/15 overflow-hidden text-stone-900 font-sans animate-in fade-in zoom-in-95 duration-150 ${
+      className={`fixed z-40 w-[320px] max-w-[calc(100vw-32px)] bg-[#FAF8F3] border border-[#D6D0C2] rounded-md shadow-[0_6px_20px_-4px_rgba(28,27,24,0.14),0_2px_6px_-1px_rgba(28,27,24,0.08)] overflow-hidden text-[#1C1B18] font-sans ${
         !screenPos && !isMobile ? 'bottom-6 right-6' : ''
       }`}
     >
-      {/* Top Header Row — name first, then compact difficulty symbol / lift type */}
-      <div className="flex items-start justify-between px-3.5 py-2.5 border-b border-stone-200/70 bg-stone-50/60 gap-2">
+      {/* Top Header Row — unified archival paper, no glassmorphism or heavy dividers */}
+      <div className="flex items-start justify-between px-3.5 pt-3 pb-2 gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <h3 className="font-serif font-bold text-[15px] text-stone-900 tracking-tight leading-tight break-words">
-              {trail.name}
+            <h3 className="font-sans font-bold text-[14.5px] text-[#1C1B18] tracking-[-0.01em] leading-snug break-words">
+              {displayName}
             </h3>
             {renderSymbol()}
           </div>
           {trail.romaji && (
-            <div className="text-[11px] italic text-stone-500 leading-tight mt-0.5">
+            <div className="text-[11px] italic text-[#5C5852] leading-tight mt-0.5">
               {trail.romaji}
             </div>
           )}
@@ -196,32 +252,34 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
         <button
           onClick={onClose}
           aria-label="Close trail inspection"
-          className="text-stone-400 hover:text-stone-800 p-1 -mr-1 -mt-0.5 rounded transition-colors hover:bg-stone-200/50 shrink-0"
+          className="text-[#8A847C] hover:text-[#1C1B18] p-1 -mr-1 -mt-0.5 rounded transition-colors hover:bg-[#EFECE4] shrink-0"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Editorial Elevation Profile + Compact Data Strip */}
-      <div className="px-3.5 py-3 space-y-2.5 text-xs text-stone-700">
-        {/* Elevation profile: y = elevation (top / base, with vertical drop), x = distance along the run */}
+      {/* Elevation Profile + Metadata */}
+      <div className="px-3.5 pt-1 pb-3 space-y-2.5 text-xs text-[#5C5852]">
+        {/* Elevation profile: 1:1 true vertical scale up to box height so steeper runs look steeper */}
         {(() => {
           const stat = (trail.lengthKm ?? 0) * 1000;
+          const fallbackBaseM = (trail.baseElevationFt ?? 0) * 0.3048;
+          const fallbackTopM = (trail.topElevationFt ?? 0) * 0.3048;
           const pts: Array<[number, number]> =
             trail.profilePoints && trail.profilePoints.length >= 2
               ? trail.profilePoints
               : isLift
-              ? [[0, trail.baseElevationFt ?? 0], [stat || 1, trail.topElevationFt ?? 0]]
-              : [[0, trail.topElevationFt ?? 0], [stat || 1, trail.baseElevationFt ?? 0]];
+              ? [[0, fallbackBaseM], [stat || 1, fallbackTopM]]
+              : [[0, fallbackTopM], [stat || 1, fallbackBaseM]];
           const totalM = trail.profilePoints && trail.profilePoints.length >= 2 ? pts[pts.length - 1][0] : stat;
           const zs = pts.map((q) => q[1]);
           const minZ = Math.min(...zs);
           const maxZ = Math.max(...zs);
           const span = Math.max(1, maxZ - minZ);
 
-          // Consistent X-axis units matching Y-axis (always ft on imperial, always m on metric)
+          // Consistent unit notation matching formatVert() (' on imperial, m on metric)
           const totalDisplay = Math.max(1, unitsMetric ? totalM : totalM * 3.28084);
-          const unitLabel = unitsMetric ? 'm' : 'ft';
+          const unitLabel = unitsMetric ? 'm' : "'";
           const steps = unitsMetric
             ? [100, 200, 250, 500, 1000, 2000, 2500, 5000]
             : [200, 250, 500, 1000, 2000, 2500, 5000, 10000];
@@ -232,11 +290,18 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
           }
 
           const maxD = Math.max(1, pts[pts.length - 1][0]);
-          const w = 240;
+          const w = 224;
           const h = 88;
+
+          // True 1:1 physical vertical scale (clamped to [20px, h] so flat trails remain legible
+          // and very steep pitches fit cleanly inside the frame).
+          const trueSpanPx = (span / maxD) * w;
+          const plotH = Math.max(20, Math.min(h, trueSpanPx));
+          const topY = h - plotH;
+
           const coords = pts.map(([d, z]) => {
             const x = (d / maxD) * w;
-            const y = (1 - (z - minZ) / span) * h;
+            const y = h - ((z - minZ) / span) * plotH;
             return { x, y };
           });
           const linePath = `M ${coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' L ')}`;
@@ -244,6 +309,7 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
           const strokeColor = getProfileColor();
           const lowFt = trail.baseElevationFt;
           const highFt = trail.topElevationFt;
+          const hasVertDrop = typeof trail.verticalDropFt === 'number' && trail.verticalDropFt > 0;
 
           // Sample the highest point of the line across the label's horizontal footprint (36%–64%)
           // so the label clears sloped lines on both uphill lifts and downhill runs.
@@ -268,78 +334,82 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
               maxZInBand = z;
             }
           }
-          const bandTopY = (1 - (maxZInBand - minZ) / span) * h;
-          const labelBottomY = Math.max(14, bandTopY - 4);
+          const bandTopY = h - ((maxZInBand - minZ) / span) * plotH;
+          const labelBottomY = Math.max(13, bandTopY - 4);
 
           return (
             <div aria-label="Trail elevation profile">
-              <div className="flex gap-1.5">
-                {/* Y axis: elevations */}
-                <div className="relative w-[46px] shrink-0 h-[88px] font-mono text-[10px] leading-none text-right">
-                  <span className="absolute right-0 top-0 -translate-y-1/2 text-stone-600">
+              <div className="flex gap-2">
+                {/* Y axis: elevations aligned to actual top & base of the 1:1 profile */}
+                <div className="relative w-[44px] shrink-0 h-[88px] font-sans tabular-nums text-[10.5px] leading-none text-right text-[#5C5852]">
+                  <span
+                    className="absolute right-0 -translate-y-1/2"
+                    style={{ top: `${topY.toFixed(1)}px` }}
+                  >
                     {formatVert(highFt, unitsMetric)}
                   </span>
-                  <span className="absolute right-0 bottom-0 translate-y-1/2 text-stone-600">
+                  <span className="absolute right-0 bottom-0 translate-y-1/2">
                     {formatVert(lowFt, unitsMetric)}
                   </span>
                 </div>
                 <div className="flex-1 min-w-0 pr-4">
                   <div className="relative h-[88px]">
-                    <span
-                      className="absolute left-1/2 font-mono text-[10.5px] font-semibold leading-none pointer-events-none select-none px-1 z-10 whitespace-nowrap"
-                      style={{
-                        top: `${labelBottomY.toFixed(1)}px`,
-                        transform: 'translate(-50%, -100%)',
-                        color: strokeColor,
-                        textShadow:
-                          '0 0 3px #FAF8F3, 0 0 6px #FAF8F3, 0 0 9px #FAF8F3, 1px 1px 0 #FAF8F3, -1px -1px 0 #FAF8F3, 1px -1px 0 #FAF8F3, -1px 1px 0 #FAF8F3',
-                      }}
-                    >
-                      {isLift ? '+' : '−'}{formatVert(trail.verticalDropFt, unitsMetric)}
-                    </span>
+                    {hasVertDrop && (
+                      <span
+                        className="absolute left-1/2 font-sans tabular-nums text-[11px] font-semibold leading-none pointer-events-none select-none px-1 z-10 whitespace-nowrap"
+                        style={{
+                          top: `${labelBottomY.toFixed(1)}px`,
+                          transform: 'translate(-50%, -100%)',
+                          color: strokeColor,
+                          textShadow:
+                            '0 0 3px #FAF8F3, 0 0 6px #FAF8F3, 0 0 9px #FAF8F3, 1px 1px 0 #FAF8F3, -1px -1px 0 #FAF8F3, 1px -1px 0 #FAF8F3, -1px 1px 0 #FAF8F3',
+                        }}
+                      >
+                        {isLift ? '+' : '−'}{formatVert(trail.verticalDropFt, unitsMetric)}
+                      </span>
+                    )}
                     <svg
                       viewBox={`0 0 ${w} ${h}`}
                       className="w-full h-[88px] overflow-visible block"
                       preserveAspectRatio="none"
                     >
-                    <line x1="0" y1="0" x2={w} y2="0" stroke="#A8A299" strokeWidth="1" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
-                    <line x1="0" y1={h} x2={w} y2={h} stroke="#78716C" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-                    <line x1="0" y1="0" x2="0" y2={h} stroke="#78716C" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-                    {ticks.map((t) => {
-                      const tx = (t / totalDisplay) * w;
-                      return (
-                        <line
-                          key={t}
-                          x1={tx.toFixed(1)}
-                          y1={h}
-                          x2={tx.toFixed(1)}
-                          y2={h + 3.5}
-                          stroke="#78716C"
-                          strokeWidth="1"
-                          vectorEffect="non-scaling-stroke"
-                        />
-                      );
-                    })}
+                      <line x1="0" y1={h} x2={w} y2={h} stroke="#8A847C" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                      <line x1="0" y1={topY.toFixed(1)} x2="0" y2={h} stroke="#8A847C" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                      <line x1="-3.5" y1={topY.toFixed(1)} x2="0" y2={topY.toFixed(1)} stroke="#8A847C" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                      <line x1="-3.5" y1={h} x2="0" y2={h} stroke="#8A847C" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                      {ticks.map((t) => {
+                        const tx = (t / totalDisplay) * w;
+                        return (
+                          <line
+                            key={t}
+                            x1={tx.toFixed(1)}
+                            y1={h}
+                            x2={tx.toFixed(1)}
+                            y2={h + 3.5}
+                            stroke="#8A847C"
+                            strokeWidth="1"
+                            vectorEffect="non-scaling-stroke"
+                          />
+                        );
+                      })}
                       <path d={areaPath} fill={strokeColor} fillOpacity="0.12" />
                       <path d={linePath} fill="none" stroke={strokeColor} strokeWidth="1.75" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
                     </svg>
                   </div>
-                  {/* X axis: proportional tick labels aligned directly beneath each tick mark */}
-                  <div className="relative h-3.5 font-mono text-[10px] leading-none text-stone-600 mt-1.5">
+                  {/* X axis: every tick number centered directly beneath its tick mark */}
+                  <div className="relative h-3.5 font-sans tabular-nums text-[10.5px] leading-none text-[#5C5852] mt-1.5">
                     {ticks.map((t, idx) => {
                       const pct = (t / totalDisplay) * 100;
-                      const isFirst = idx === 0;
                       const isLast = idx === ticks.length - 1;
-                      const alignClass = isFirst ? '' : '-translate-x-1/2';
                       return (
                         <span
                           key={t}
                           style={{ left: `${pct.toFixed(2)}%` }}
-                          className={`absolute top-0 whitespace-nowrap ${alignClass}`}
+                          className="absolute top-0 -translate-x-1/2 whitespace-nowrap"
                         >
                           {t.toLocaleString()}
                           {isLast && (
-                            <span className={pct <= 85 ? 'absolute left-full ml-1' : 'ml-0.5'}>
+                            <span className={unitsMetric ? 'absolute left-full ml-0.5' : 'absolute left-full'}>
                               {unitLabel}
                             </span>
                           )}
@@ -353,30 +423,28 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
           );
         })()}
 
-        {/* Single Compact Data Strip (Trails only; lifts omit capacity) */}
+        {/* Metadata Strip (Trails only; plain-English labels in tabular sans) */}
         {!isLift && (
-          <div className="flex items-center justify-between pt-2 border-t border-stone-200/70 font-mono text-[11px] text-stone-800 gap-2">
-            <>
-                <div className="flex items-center gap-2.5">
-                  <div>
-                    <span className="text-[10px] uppercase text-stone-400 mr-1">Avg</span>
-                    <span className="font-semibold">
-                      {trail.avgSlopeDeg !== undefined ? `${trail.avgSlopeDeg}°` : '—'}
-                    </span>
-                  </div>
-                  {trail.maxSlopeDeg !== undefined && trail.maxSlopeDeg > 0 && (
-                    <div>
-                      <span className="text-[10px] uppercase text-stone-400 mr-1">Max</span>
-                      <span className="font-semibold">{trail.maxSlopeDeg}°</span>
-                    </div>
-                  )}
-                </div>
-                {trail.aspect && (
-                  <div className="text-stone-500 text-[10.5px]">
-                    {trail.aspect}
-                  </div>
-                )}
-              </>
+          <div className="flex items-center justify-between pt-1.5 font-sans text-[11.5px] text-[#5C5852] gap-2">
+            <div className="flex items-center gap-1.5 tabular-nums">
+              <span>Slope</span>
+              <span className="font-semibold text-[#1C1B18]">
+                {trail.avgSlopeDeg !== undefined ? `${trail.avgSlopeDeg}°` : '—'}
+              </span>
+              <span>avg</span>
+              {trail.maxSlopeDeg !== undefined && trail.maxSlopeDeg > 0 && (
+                <>
+                  <span className="text-[#8A847C]">·</span>
+                  <span className="font-semibold text-[#1C1B18]">{trail.maxSlopeDeg}°</span>
+                  <span>max</span>
+                </>
+              )}
+            </div>
+            {trail.aspect && (
+              <div className="text-[#5C5852]">
+                {trail.aspect} facing
+              </div>
+            )}
           </div>
         )}
       </div>
