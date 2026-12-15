@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Added & Fixed
+- **Added Automated Cartographic Label QA Script (`scripts/verify_map_labels.mjs`, `package.json`, `src/App.tsx`, `src/layers/boundaryLayers.ts`)**:
+  - Added `npm run qa:labels` (`scripts/verify_map_labels.mjs`), which boots the app in headless Chrome, audits all `32` symbol layers against cartographic invariants (point viewport alignment, sloped 3D line draping + `text-keep-upright` + `text-max-angle <= 30`, flat water surface clamping, `text-halo-width <= 2.0`, crisp `<= 0.65`-zoom opacity fades, no red-on-red lifts), and verifies live viewpoint rendering via `queryRenderedFeatures`.
+  - Fixed the `5` sluggish opacity fade ramps it caught on first run (`water-ocean-labels`, `water-sea-labels`, `water-lake-labels`, and `major-national-parks-label` in `boundaryLayers.ts`). All `32` symbol layers and live canary checks now pass with `0` violations.
+
 ### Fixed
 - **Clamped Lake & Water Labels Flat to the Water Surface (`src/layers/boundaryLayers.ts`, `src/utils/mapStyles.ts`)**:
   - Switched `text-pitch-alignment` from `'viewport'` to `'map'` on `WATER_LAKE_LABELS` and `osm-vector-water-label` so lake labels sit flat on the water surface instead of standing up/floating in 3D pitched views.

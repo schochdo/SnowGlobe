@@ -1623,6 +1623,9 @@ export default function App() {
     window.visualViewport?.addEventListener('resize', handleViewportSettle);
 
     mapRef.current = map;
+    if (typeof window !== 'undefined') {
+      (window as any).__SNOWGLOBE_MAP__ = map;
+    }
     (window as any)._skiMap = map;
     (window as any).__snowGlobeMap = map;
 

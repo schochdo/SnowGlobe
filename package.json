@@ -15,6 +15,7 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "canary": "node scripts/verify_topology_canary.cjs",
+    "qa:labels": "node scripts/verify_map_labels.mjs",
     "db:import": "node scripts/db/import.mjs",
     "db:export": "node scripts/db/export.mjs",
     "db:check": "node scripts/db/check.mjs"
