@@ -71,8 +71,12 @@ export const CartographicLegend: React.FC<CartographicLegendProps> = ({
               <span>Advanced / Expert (Black)</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-3 h-1.5 rounded-xs bg-[#D9820B]" />
-              <span>Freeride / Itinéraire / Touring</span>
+              <span className="w-3 h-1.5 rounded-xs bg-[#EAB308]" />
+              <span>Itinéraire / Skiroute (Yellow)</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-1.5 rounded-xs bg-[#C2410C]" />
+              <span>Backcountry / Ski Touring</span>
             </div>
             <div className="flex items-center gap-2 pt-1 border-t border-[#D6D0C2]">
               <span className="w-3 border-t-2 border-dashed border-[#6B2158]" />

@@ -1064,7 +1064,9 @@ export function classifySkiAreaTopology<T extends TopologyFeature>(
       continue;
     }
 
-    if (!canReturnToLift.has(idx)) {
+    const isEuropeanItineraire = props.difficultyConvention === 'europe' && diff === 'freeride';
+
+    if (!canReturnToLift.has(idx) && !isEuropeanItineraire) {
       if (
         grooming === 'backcountry' ||
         ['path', 'footway', 'track'].includes(highway) ||

@@ -117,7 +117,7 @@ export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): vo
       'line-color': [
         'case',
         ['any', ['==', ['get', 'atlas_category'], 'touring'], ['==', ['get', 'piste:type'], 'skitour'], ['==', ['coalesce', ['get', 'is_touring'], false], true]],
-        '#D97706',
+        '#C2410C', // Burnt Orange for Ski Touring
         ['==', ['get', 'difficultyConvention'], 'europe'],
         [
           'match',
@@ -128,7 +128,7 @@ export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): vo
           'advanced', '#1C1B18',     // European Black
           'expert', '#1C1B18',       // European Black
           'extreme', '#1C1B18',      // European Black
-          'freeride', '#D9820B',     // European Yellow/Amber Itinéraire / Skiroute
+          'freeride', '#EAB308',     // European Yellow Itinéraire / Skiroute
           '#8A847C',
         ],
         ['==', ['get', 'difficultyConvention'], 'japan'],

@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Fixed
+- **Standardized Lift-Served European `freeride` *Itinéraires* / *Skirouten* & Separated Touring Color (`src/utils/pisteTopologyGraph.ts`, `src/layers/trailLayers.ts`, `src/components/map/TrailProfileCard.tsx`, `src/components/map/CartographicLegend.tsx`, `public/data/trails/*.json`)**:
+  - Kept all lift-served European `difficulty === 'freeride'` runs (`Itinéraires` / `Skirouten`) consistently in `downhill` even when exiting to a valley village without a return lift (updating `66` European resort files via `apply_piste_topology.cjs`).
+  - Distinguished European Yellow *Itinéraires* (`#EAB308`) from Backcountry / Ski Touring burnt orange (`#C2410C`) on the map and in `CartographicLegend.tsx`. All 12 canary checks pass.
+
 ### Feat & Fixed
 - **Adopted Native Regional Trail Difficulty Colors (`europe` / `japan` / `north_america`), Eliminated Red-on-Red Lifts, Cleaned Stacked European `skitour:` Prefixes & Tightened Label Opacity Fades (`data_pipeline/build_trails_db.cjs`, `src/utils/pisteTopologyGraph.ts`, `src/layers/trailLayers.ts`, `src/layers/boundaryLayers.ts`, `src/layers/resortLayers.ts`, `src/types/index.ts`, `src/utils/trailAnalysis.ts`, `src/components/map/TrailProfileCard.tsx`, `src/components/map/CartographicLegend.tsx`, `public/data/trails/*.json`)**:
   - **Regional trail conventions:** Preserved OpenSkiMap's `difficultyConvention` (`europe`, `japan`, `north_america`) in `trails.db` and re-exported all `5,637` trail datasets; updated `PISTES_LINES`, `TrailProfileCard`, and `CartographicLegend` to render native regional colors and symbols (Europe: Green/Blue/Red/Black/Yellow; Japan: Green/Red/Black/Amber; North America: Green/Blue/Black/Double Black/Amber).

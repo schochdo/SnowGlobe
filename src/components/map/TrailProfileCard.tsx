@@ -45,7 +45,7 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
       if (d === 'easy') return <span className="text-[#1E60A8] text-sm leading-none shrink-0" title="Easy (Blue)" aria-label="Easy">●</span>;
       if (d === 'intermediate') return <span className="text-[#C82829] text-sm leading-none shrink-0" title="Intermediate (Red)" aria-label="Intermediate">●</span>;
       if (d === 'advanced' || d === 'expert' || d === 'extreme') return <span className="text-[#1C1B18] text-sm leading-none shrink-0" title="Advanced (Black)" aria-label="Advanced">●</span>;
-      if (d === 'freeride') return <span className="text-[#D9820B] text-xs leading-none shrink-0" title="Itinéraire / Freeride" aria-label="Freeride">◆</span>;
+      if (d === 'freeride') return <span className="text-[#CA8A04] text-xs leading-none shrink-0" title="Itinéraire / Skiroute (Yellow)" aria-label="Itinéraire">◆</span>;
       return null;
     }
 
