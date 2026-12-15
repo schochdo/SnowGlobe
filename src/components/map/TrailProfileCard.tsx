@@ -291,25 +291,12 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
 
           const maxD = Math.max(1, pts[pts.length - 1][0]);
           const w = 224;
-          const h = 88;
+          const maxH = 88;
 
-          // True 1:1 physical vertical scale (clamped to [20px, h] so flat trails remain legible
+          // True 1:1 physical vertical scale (clamped to [20px, maxH] so flat trails remain legible
           // and very steep pitches fit cleanly inside the frame).
           const trueSpanPx = (span / maxD) * w;
-          const plotH = Math.max(20, Math.min(h, trueSpanPx));
-          const topY = h - plotH;
-
-          const coords = pts.map(([d, z]) => {
-            const x = (d / maxD) * w;
-            const y = h - ((z - minZ) / span) * plotH;
-            return { x, y };
-          });
-          const linePath = `M ${coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' L ')}`;
-          const areaPath = `${linePath} L ${w},${h} L 0,${h} Z`;
-          const strokeColor = getProfileColor();
-          const lowFt = trail.baseElevationFt;
-          const highFt = trail.topElevationFt;
-          const hasVertDrop = typeof trail.verticalDropFt === 'number' && trail.verticalDropFt > 0;
+          const plotH = Math.max(20, Math.min(maxH, trueSpanPx));
 
           // Sample the highest point of the line across the label's horizontal footprint (36%–64%)
           // so the label clears sloped lines on both uphill lifts and downhill runs.
@@ -334,14 +321,36 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
               maxZInBand = z;
             }
           }
-          const bandTopY = h - ((maxZInBand - minZ) / span) * plotH;
-          const labelBottomY = Math.max(13, bandTopY - 4);
+
+          // Size chart container dynamically to fit the 1:1 profile + minimal label headroom
+          const bandTopFromPeak = (1 - (maxZInBand - minZ) / span) * plotH;
+          const topPad = Math.max(8, Math.ceil(16 - bandTopFromPeak));
+          const svgH = Math.round(plotH + topPad);
+          const topY = svgH - plotH;
+
+          const coords = pts.map(([d, z]) => {
+            const x = (d / maxD) * w;
+            const y = svgH - ((z - minZ) / span) * plotH;
+            return { x, y };
+          });
+          const linePath = `M ${coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' L ')}`;
+          const areaPath = `${linePath} L ${w},${svgH} L 0,${svgH} Z`;
+          const strokeColor = getProfileColor();
+          const lowFt = trail.baseElevationFt;
+          const highFt = trail.topElevationFt;
+          const hasVertDrop = typeof trail.verticalDropFt === 'number' && trail.verticalDropFt > 0;
+
+          const bandTopY = svgH - ((maxZInBand - minZ) / span) * plotH;
+          const labelBottomY = Math.max(12, bandTopY - 4);
 
           return (
             <div aria-label="Trail elevation profile">
               <div className="flex gap-2">
                 {/* Y axis: elevations aligned to actual top & base of the 1:1 profile */}
-                <div className="relative w-[44px] shrink-0 h-[88px] font-sans tabular-nums text-[10.5px] leading-none text-right text-[#5C5852]">
+                <div
+                  className="relative w-[44px] shrink-0 font-sans tabular-nums text-[10.5px] leading-none text-right text-[#5C5852]"
+                  style={{ height: `${svgH}px` }}
+                >
                   <span
                     className="absolute right-0 -translate-y-1/2"
                     style={{ top: `${topY.toFixed(1)}px` }}
@@ -353,7 +362,7 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
                   </span>
                 </div>
                 <div className="flex-1 min-w-0 pr-4">
-                  <div className="relative h-[88px]">
+                  <div className="relative" style={{ height: `${svgH}px` }}>
                     {hasVertDrop && (
                       <span
                         className="absolute left-1/2 font-sans tabular-nums text-[11px] font-semibold leading-none pointer-events-none select-none px-1 z-10 whitespace-nowrap"
@@ -369,23 +378,24 @@ export const TrailProfileCard: React.FC<TrailProfileCardProps> = ({
                       </span>
                     )}
                     <svg
-                      viewBox={`0 0 ${w} ${h}`}
-                      className="w-full h-[88px] overflow-visible block"
+                      viewBox={`0 0 ${w} ${svgH}`}
+                      className="w-full overflow-visible block"
+                      style={{ height: `${svgH}px` }}
                       preserveAspectRatio="none"
                     >
-                      <line x1="0" y1={h} x2={w} y2={h} stroke="#8A847C" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-                      <line x1="0" y1={topY.toFixed(1)} x2="0" y2={h} stroke="#8A847C" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                      <line x1="0" y1={svgH} x2={w} y2={svgH} stroke="#8A847C" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                      <line x1="0" y1={topY.toFixed(1)} x2="0" y2={svgH} stroke="#8A847C" strokeWidth="1" vectorEffect="non-scaling-stroke" />
                       <line x1="-3.5" y1={topY.toFixed(1)} x2="0" y2={topY.toFixed(1)} stroke="#8A847C" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-                      <line x1="-3.5" y1={h} x2="0" y2={h} stroke="#8A847C" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                      <line x1="-3.5" y1={svgH} x2="0" y2={svgH} stroke="#8A847C" strokeWidth="1" vectorEffect="non-scaling-stroke" />
                       {ticks.map((t) => {
                         const tx = (t / totalDisplay) * w;
                         return (
                           <line
                             key={t}
                             x1={tx.toFixed(1)}
-                            y1={h}
+                            y1={svgH}
                             x2={tx.toFixed(1)}
-                            y2={h + 3.5}
+                            y2={svgH + 3.5}
                             stroke="#8A847C"
                             strokeWidth="1"
                             vectorEffect="non-scaling-stroke"
