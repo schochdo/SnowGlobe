@@ -2,6 +2,56 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import { SOURCE_IDS, LAYER_IDS } from './types';
 
 /**
+ * Canonical regional trail & bowl difficulty color expression (`europe`, `japan`, `north_america`)
+ * shared across line pistes, glade/bowl polygon fills, and dashed bowl outlines.
+ */
+function buildRegionalPisteColorExpr(): any {
+  return [
+    'case',
+    ['any', ['==', ['get', 'atlas_category'], 'touring'], ['==', ['get', 'piste:type'], 'skitour'], ['==', ['coalesce', ['get', 'is_touring'], false], true]],
+    '#C2410C', // Burnt Orange for Ski Touring
+    ['==', ['get', 'difficultyConvention'], 'europe'],
+    [
+      'match',
+      ['coalesce', ['get', 'difficulty'], ['get', 'piste:difficulty'], ''],
+      'novice', '#1B7D4B',       // Green (FR/ES beginner)
+      'easy', '#1E60A8',         // European Blue
+      'intermediate', '#C82829', // European Red
+      'advanced', '#1C1B18',     // European Black
+      'expert', '#1C1B18',       // European Black
+      'extreme', '#1C1B18',      // European Black
+      'freeride', '#EAB308',     // European Yellow Itinéraire / Skiroute
+      '#8A847C',
+    ],
+    ['==', ['get', 'difficultyConvention'], 'japan'],
+    [
+      'match',
+      ['coalesce', ['get', 'difficulty'], ['get', 'piste:difficulty'], ''],
+      'novice', '#1B7D4B',       // Japanese Green
+      'easy', '#1B7D4B',         // Japanese Green
+      'intermediate', '#C82829', // Japanese Red
+      'advanced', '#1C1B18',     // Japanese Black
+      'expert', '#1C1B18',       // Japanese Black
+      'extreme', '#1C1B18',      // Japanese Black
+      'freeride', '#D9820B',     // Freeride Amber
+      '#8A847C',
+    ],
+    [
+      'match',
+      ['coalesce', ['get', 'difficulty'], ['get', 'piste:difficulty'], ''],
+      'novice', '#1B7D4B',       // NA Green
+      'easy', '#1B7D4B',         // NA Green
+      'intermediate', '#1E60A8', // NA Blue
+      'advanced', '#1C1B18',     // NA Black Diamond
+      'expert', '#1C1B18',       // NA Double Black
+      'extreme', '#1C1B18',      // NA Extreme
+      'freeride', '#D9820B',     // Freeride Amber
+      '#8A847C',
+    ],
+  ];
+}
+
+/**
  * Registers local vector ski trails, aerial lifts, and selected trail highlight layers
  */
 export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): void {
@@ -27,6 +77,8 @@ export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): vo
     tolerance: 0,
   });
 
+  const regionalColorExpr = buildRegionalPisteColorExpr();
+
   // Translucent difficulty fill for freeride bowls, glades, and alpine areas
   map.addLayer({
     id: LAYER_IDS.PISTES_POLYGONS_FILL,
@@ -35,23 +87,7 @@ export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): vo
     filter: ['any', ['==', ['geometry-type'], 'Polygon'], ['==', ['geometry-type'], 'MultiPolygon']],
     layout: { visibility: 'none' },
     paint: {
-      'fill-color': [
-        'match',
-        ['coalesce', ['get', 'difficulty'], ['get', 'piste:difficulty'], ''],
-        'novice', '#2E7D32',       // Alpine Green
-        'easy', '#2E7D32',         // Alpine Green
-        'intermediate', '#1565C0', // Cobalt Blue
-        'advanced', '#1C1B18',     // Black Diamond
-        'expert', '#B84A39',       // Double Black Vermilion
-        'extreme', '#B84A39',      // Double Black Vermilion
-        'freeride', '#B84A39',     // Double Black / Freeride Vermilion
-        [
-          'case',
-          ['any', ['==', ['get', 'atlas_category'], 'touring'], ['==', ['get', 'piste:type'], 'skitour'], ['==', ['coalesce', ['get', 'is_touring'], false], true]],
-          '#D97706',
-          '#8A847C',
-        ]
-      ],
+      'fill-color': regionalColorExpr,
       'fill-opacity': [
         'interpolate',
         ['linear'],
@@ -72,23 +108,7 @@ export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): vo
     filter: ['any', ['==', ['geometry-type'], 'Polygon'], ['==', ['geometry-type'], 'MultiPolygon']],
     layout: { visibility: 'none' },
     paint: {
-      'line-color': [
-        'match',
-        ['coalesce', ['get', 'difficulty'], ['get', 'piste:difficulty'], ''],
-        'novice', '#2E7D32',
-        'easy', '#2E7D32',
-        'intermediate', '#1565C0',
-        'advanced', '#1C1B18',
-        'expert', '#B84A39',
-        'extreme', '#B84A39',
-        'freeride', '#B84A39',
-        [
-          'case',
-          ['any', ['==', ['get', 'atlas_category'], 'touring'], ['==', ['get', 'piste:type'], 'skitour'], ['==', ['coalesce', ['get', 'is_touring'], false], true]],
-          '#D97706',
-          '#8A847C',
-        ]
-      ],
+      'line-color': regionalColorExpr,
       'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 14, 1.4, 17, 2.0],
       'line-dasharray': [2, 2],
       'line-opacity': 0.75,
@@ -124,49 +144,7 @@ export function registerTrailLayers(map: MapLibreMap, showDownhill: boolean): vo
     filter: ['any', ['==', ['geometry-type'], 'LineString'], ['==', ['geometry-type'], 'MultiLineString']],
     layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
     paint: {
-      'line-color': [
-        'case',
-        ['any', ['==', ['get', 'atlas_category'], 'touring'], ['==', ['get', 'piste:type'], 'skitour'], ['==', ['coalesce', ['get', 'is_touring'], false], true]],
-        '#C2410C', // Burnt Orange for Ski Touring
-        ['==', ['get', 'difficultyConvention'], 'europe'],
-        [
-          'match',
-          ['coalesce', ['get', 'difficulty'], ['get', 'piste:difficulty'], ''],
-          'novice', '#1B7D4B',       // Green (FR/ES beginner)
-          'easy', '#1E60A8',         // European Blue
-          'intermediate', '#C82829', // European Red
-          'advanced', '#1C1B18',     // European Black
-          'expert', '#1C1B18',       // European Black
-          'extreme', '#1C1B18',      // European Black
-          'freeride', '#EAB308',     // European Yellow Itinéraire / Skiroute
-          '#8A847C',
-        ],
-        ['==', ['get', 'difficultyConvention'], 'japan'],
-        [
-          'match',
-          ['coalesce', ['get', 'difficulty'], ['get', 'piste:difficulty'], ''],
-          'novice', '#1B7D4B',       // Japanese Green
-          'easy', '#1B7D4B',         // Japanese Green
-          'intermediate', '#C82829', // Japanese Red
-          'advanced', '#1C1B18',     // Japanese Black
-          'expert', '#1C1B18',       // Japanese Black
-          'extreme', '#1C1B18',      // Japanese Black
-          'freeride', '#D9820B',     // Freeride Amber
-          '#8A847C',
-        ],
-        [
-          'match',
-          ['coalesce', ['get', 'difficulty'], ['get', 'piste:difficulty'], ''],
-          'novice', '#1B7D4B',       // NA Green
-          'easy', '#1B7D4B',         // NA Green
-          'intermediate', '#1E60A8', // NA Blue
-          'advanced', '#1C1B18',     // NA Black Diamond
-          'expert', '#1C1B18',       // NA Double Black
-          'extreme', '#1C1B18',      // NA Extreme
-          'freeride', '#D9820B',     // Freeride Amber
-          '#8A847C',
-        ],
-      ],
+      'line-color': regionalColorExpr,
       'line-width': [
         'interpolate', ['linear'], ['zoom'],
         10, 1.4,

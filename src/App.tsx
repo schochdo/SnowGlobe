@@ -1907,7 +1907,8 @@ export default function App() {
       }
 
       // Vector Layers Subsystem: Trails, Boundaries, Unified Resorts, Summits & Lookouts
-      const curatedFeatures: any[] = [];
+      const curatedFeatures = allGlobalFeaturesRef.current.filter((f) => !!f.properties?.is_flagship);
+      const nonFlagshipGlobalFeatures = allGlobalFeaturesRef.current.filter((f) => !f.properties?.is_flagship);
 
       registerAllVectorLayers(map, {
         showDownhill,
@@ -1923,14 +1924,16 @@ export default function App() {
         unitsMetric,
         basemapMode,
         curatedFeatures,
-        globalFeatures: allGlobalFeaturesRef.current,
+        globalFeatures: nonFlagshipGlobalFeatures,
       });
 
       // Work around MapLibre 6.14 OverscaledTileID.isChildOf RTT cache bug at z > 15:
       // bump source feature-state revision so TerrainTileManager invalidates stale drapes.
       map.on('sourcedata', (e: any) => {
         if (
-          (e.sourceId === 'live-pistes-vector' || e.sourceId === 'selected-trail-source') &&
+          (e.sourceId === 'live-pistes-vector' ||
+            e.sourceId === 'live-pistes-labels-source' ||
+            e.sourceId === 'selected-trail-source') &&
           e.tile &&
           e.tile.tileID?.isOverscaled?.() &&
           map.getTerrain()

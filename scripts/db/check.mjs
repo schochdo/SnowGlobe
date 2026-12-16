@@ -83,7 +83,7 @@ function main() {
     }
 
     // Commercial-grade catalog hygiene assertions
-    const skiRows = db.prepare('SELECT id, name, category, lat, lng, lift_count, is_flagship, merged_curated_only FROM ski_areas').all();
+    const skiRows = db.prepare('SELECT id, name, category, lat, lng, lift_count, infrastructure, is_flagship, merged_curated_only FROM ski_areas').all();
     for (const r of skiRows) {
       // No uncleaned top-level comma-joined alias lists (commas inside parentheses are allowed)
       const withoutParens = String(r.name || '').replace(/\([^)]*\)/g, '');
@@ -92,6 +92,20 @@ function main() {
       }
       if (/\b(wypożyczalnia|wypozyczalnia|ski[-\s]+rental)\b/i.test(r.name) && !r.lift_count) {
         hardErrors.push(`ski_areas(${r.id}): commercial rental storefront ghost "${r.name}"`);
+      }
+      if ((!r.lift_count || r.lift_count === 0) && r.infrastructure === 'Alpine lift network') {
+        hardErrors.push(`ski_areas(${r.id}): 0-lift entry falsely labeled "Alpine lift network" ("${r.name}")`);
+      }
+    }
+
+    // Zero pure non-Latin unromanized labels across all 10 tables
+    const nonLatinRe = /[\u0400-\u04FF\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF\u0370-\u03FF\u10A0-\u10FF\u0600-\u06FF\u0590-\u05FF\u0530-\u058F]/;
+    const latinWordRe = /[A-Za-z]{2,}/;
+    for (const t of emptyNameTables) {
+      for (const r of db.prepare(`SELECT name FROM "${t}"`).all()) {
+        if (nonLatinRe.test(r.name) && !latinWordRe.test(r.name)) {
+          hardErrors.push(`${t}: unromanized pure non-Latin label "${r.name}"`);
+        }
       }
     }
 

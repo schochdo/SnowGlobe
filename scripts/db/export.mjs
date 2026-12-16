@@ -112,6 +112,14 @@ function exportMountainPasses(db) {
       properties: props,
     };
   });
+  // Keep src/data/majorPassNames.ts synchronized so OpenFreeMap saddle labels never duplicate curated major passes
+  const uniqueNames = [...new Set(rows.map((r) => String(r.name || '').trim().toLowerCase()).filter(Boolean))].sort();
+  const tsPath = path.resolve(DATA_DIR, '../../src/data/majorPassNames.ts');
+  fs.writeFileSync(
+    tsPath,
+    `// Auto-generated from data/snowglobe.sqlite mountain_passes (${uniqueNames.length} unique curated pass names)\nexport const MAJOR_PASS_NAMES_LOWER: string[] = ${JSON.stringify(uniqueNames)};\n`,
+    'utf8'
+  );
   return writeFc('major_passes.geojson', features);
 }
 

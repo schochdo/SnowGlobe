@@ -17,6 +17,7 @@
     "canary": "node scripts/verify_topology_canary.cjs",
     "qa:labels": "node scripts/verify_map_labels.mjs",
     "purify:catalog": "tsx scripts/purify_catalog_and_names.ts",
+    "purify:sqlite": "tsx scripts/romanize_and_clean_sqlite.ts",
     "purify:trails": "tsx scripts/purify_trail_labels.ts",
     "db:import": "node scripts/db/import.mjs",
     "db:export": "node scripts/db/export.mjs",

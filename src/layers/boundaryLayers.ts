@@ -2,6 +2,7 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { BasemapMode } from '../types';
 import { SOURCE_IDS, LAYER_IDS } from './types';
 import { ISO3_COUNTRY_MATCH_ARGS } from '../data/iso3CountryNames';
+import { MAJOR_PASS_NAMES_LOWER } from '../data/majorPassNames';
 import { getStaticDataUrl } from '../utils/url';
 import { addLazyGeoJsonSource } from './lazySources';
 
@@ -1120,6 +1121,23 @@ export function registerBoundaryLayers(
       ['==', ['get', 'class'], 'saddle'],
       ['any', ['has', 'name'], ['has', 'name:en'], ['has', 'name:de']],
       ['any', ['<=', ['coalesce', ['get', 'rank'], 99], 4], ['has', 'ele']],
+      // True name deduplication: suppress raw OSM saddles already present in curated MAJOR_PASSES
+      [
+        '!',
+        [
+          'in',
+          ['downcase', ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name'], '']],
+          ['literal', MAJOR_PASS_NAMES_LOWER],
+        ],
+      ],
+      [
+        '!',
+        [
+          'in',
+          ['downcase', ['coalesce', ['get', 'name'], '']],
+          ['literal', MAJOR_PASS_NAMES_LOWER],
+        ],
+      ],
     ],
     minzoom: 12.5,
     layout: {
@@ -1173,12 +1191,7 @@ export function registerBoundaryLayers(
       'text-pitch-alignment': 'viewport',
       'text-keep-upright': true,
       'text-allow-overlap': false,
-      'text-padding': [
-        'interpolate', ['linear'], ['zoom'],
-        7.5, 40,
-        11.0, 40,
-        13.0, 40,
-      ],
+      'text-padding': 12,
     },
     paint: {
       'text-color': isDark ? '#A7F3D0' : '#115E59',
